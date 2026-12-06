@@ -1,0 +1,144 @@
+.archeus-orb {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.archeus-orb__canvas,
+.archeus-orb__still {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  display: block;
+}
+
+.archeus-orb__canvas {
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 280ms ease-out;
+}
+
+.archeus-orb__still {
+  block-size: var(--archeus-orb-size, 58%);
+  max-inline-size: 100%;
+  inline-size: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transition: opacity 280ms ease-out;
+}
+
+.archeus-orb--live > .archeus-orb__canvas {
+  opacity: 1;
+}
+
+.archeus-orb--live > .archeus-orb__still {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archeus-orb__canvas,
+  .archeus-orb__still {
+    transition: none;
+  }
+}
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  container-type: size;
+  background: #020204;
+  pointer-events: none;
+}
+.intro-wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 86% 17%, #68656a, transparent 60%),
+    radial-gradient(ellipse at 3% 96%, #ba8c63, transparent 56%),
+    linear-gradient(128deg, #7396b7, #111622 94%);
+}
+.intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(128deg,#040b159f,#080b14b4 48%,#02050cb2);
+}
+.signature {
+  position: absolute;
+  width: 97%;
+  height: min(55%, 51cqw);
+  top: 51%;
+  left: 50%;
+  translate: -50% -50%;
+  transform-origin: 80.5% calc(64% + 5.6cqh);
+  transform: scale(9.2,7.3);
+}
+.signature svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 80% 64%;
+  transform: skewX(26deg);
+  filter: blur(.69cqw);
+  opacity: .83;
+}
+.playing .signature {
+  will-change: transform;
+  animation: camera 2300ms cubic-bezier(.77,0,.67,1) 3300ms both;
+}
+.playing .signature svg { animation: defocus 1440ms cubic-bezier(.46,0,.48,1) 4170ms both,
+    refract 980ms ease-in-out 4630ms both; }
+.playing .refracted-ink { animation: appear 1500ms ease-in-out 3300ms both; }
+.playing .intro-wash { animation: wash 5890ms linear both; }
+.playing .intro::after { animation: appear 815ms cubic-bezier(.33,0,.39,1) 5660ms both; }
+.playing .ink-stroke {
+  stroke-dasharray: 1;
+  opacity: 0;
+  animation: pen var(--length) var(--speed, linear) var(--start) forwards;
+}
+.ink-h { --length: 790ms; --start: 160ms; --speed: cubic-bezier(.33,.09,.65,.73); }
+.ink-e { --length: 280ms; --start: 947ms; }
+.ink-l1 { --length: 488ms; --start: 1224ms; }
+.ink-l2 { --length: 498ms; --start: 1709ms; }
+.ink-o { --length: 570ms; --start: 2204ms; --speed: cubic-bezier(.28,.34,.67,1); }
+@keyframes refract { from { transform: skewX(0); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pen {
+  from { stroke-dashoffset: 1; opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes camera { from { transform: scale(1); } }
+@keyframes defocus {
+  from { filter: blur(0) drop-shadow(0 0 9px #90b9f33a); opacity: 1; }
+  to { filter: blur(.69cqw) drop-shadow(0 0 0 transparent); opacity: .83; }
+}
+@keyframes wash {
+  0%, 74% { opacity: 0; }
+  78% { opacity: .08; }
+  88% { opacity: .77; }
+  96%, 100% { opacity: 1; }
+}
+.sheen {
+  display: inline-block;
+  max-width: 100%;
+  padding-bottom: .14em;
+  margin-bottom: -.14em;
+  background-image:linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.12) 30%, rgba(255,255,255,0) 55%, rgba(9,15,28,0.3) 100%), linear-gradient(96deg, #c1ae80 0%, #f4ecda 9%, #ffffff 19%, #d3ded5 29%, #9ec3e8 43%, #ffffff 55%, #ffffff 61%, #dccfa6 72%, #a9c5e2 83%, #f1e7d0 93%, #c0b186 100%);
+  background-size:100% 100%,235% 100%;
+  background-position:0% 0%,0% 0%;
+  background-repeat:no-repeat;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  color:transparent;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(184,208,238,.30));
+  animation:cslSheen 7s ease-in-out infinite;
+}
+[data-phase=intro] .sheen { animation-play-state: paused; }
+@keyframes cslSheen {
+  0%,100% { background-position: 0% 0%, 0% 0%; }
+  50% { background-position: 0% 0%, 100% 0%; }
+}
