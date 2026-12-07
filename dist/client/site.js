@@ -349,3 +349,19 @@
     try {await player.play();} catch {player.controls=true;}
   };
 })();
+(() => {
+ const section=document.getElementById('siri');
+ const light=section.querySelector('.siri-light');
+ let bloom;
+ function swell(){
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   bloom?.cancel();
+   bloom=light.animate([{transform:'scaleY(1)',opacity:.78},
+     {transform:'scaleY(1.5)',opacity:1,offset:.32},
+     {transform:'scaleY(1)',opacity:.78}],{duration:1100,easing:'ease-in-out'});
+ }
+ section.addEventListener('click',event=>{if(event.target.closest('button'))swell()});
+ new IntersectionObserver(([entry])=>{
+   light.firstElementChild.style.animationPlayState=entry.isIntersecting?'running':'paused';
+ }).observe(section);
+})();

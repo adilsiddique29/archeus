@@ -414,3 +414,19 @@ dialog::backdrop{background:#04060bcb;backdrop-filter:blur(15px);-webkit-backdro
  .sticky-editor textarea{top:43.875cqw;height:10.32cqw}
  .sticky-editor textarea:focus{width:min(225px,90%);height:145px;left:auto;top:auto;bottom:63px;right:4%;padding:15px;border-radius:12px;font-size:16px;box-shadow:0 12px 30px #0006}
 }
+.voice{position:relative;isolation:isolate;overflow:hidden;background:#07090e}
+.voice .wrap{position:relative;z-index:1}
+.wake-siri{display:inline-flex;align-items:center;gap:10px;border-radius:16px}
+.siri-light{
+  pointer-events:none;position:absolute;inset:auto 0 0;height:43%;isolation:isolate;
+  transform-origin:bottom;opacity:.78;
+  mask-image:linear-gradient(0deg,#000 0%,#000d 11%,#0008 32%,#0003 58%,transparent 100%);
+}
+.siri-light>div{
+ position:absolute;inset:0;width:200%;
+ background:linear-gradient(100deg,#bc82f3,#f5b9ea 8%,#8d9fff 18%,#ff6778 29%,#ffba71 37%,#c686ff 46%,#bc82f3 50%,#f5b9ea 58%,#8d9fff 68%,#ff6778 79%,#ffba71 87%,#c686ff 96%,#bc82f3);
+ animation:siri-drift 11s ease-in-out infinite alternate;
+ mask-image:radial-gradient(ellipse 22% 79% at 16% 112%,black,transparent),radial-gradient(ellipse 24% 122% at 43% 108%,black,transparent),radial-gradient(ellipse 29% 83% at 70% 105%,black,transparent),radial-gradient(ellipse 28% 119% at 94% 118%,black,transparent),linear-gradient(0deg,#000d,transparent 67%);
+}
+@keyframes siri-drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.siri-light{height:36%}}
