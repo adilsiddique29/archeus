@@ -14,7 +14,7 @@
 }
 #account-pages section{width:min(982px,88%);margin:auto;animation:account-in .58s var(--ease)}
 @keyframes account-in{from{opacity:0;transform:translateY(13px)}}
-#account-pages h1{font:545 clamp(2.5rem,5.4vw,4.7rem)/1.05 Geist,system-ui;letter-spacing:-.064em}
+#account-pages h1{font:545 clamp(2.5rem,5.4vw,4.7rem)/1.05 FK,system-ui;letter-spacing:-.064em}
 .account-heading{text-align:center}
 .account-heading p,.auth-box p{color:var(--soft);font-size:clamp(1rem,1.35vw,1.18rem);max-width:35em;margin:19px auto 0;text-wrap:balance}
 .plan-layout{

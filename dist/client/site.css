@@ -1,4 +1,6 @@
-@font-face{font-family:Geist;src:url(assets/geist.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:FK;src:url(assets/FKGroteskTrial-Regular.otf) format("opentype");font-weight:100 469;font-display:swap}
+@font-face{font-family:FK;src:url(assets/FKGroteskTrial-Medium.otf) format("opentype");font-weight:470 649;font-display:swap}
+@font-face{font-family:FK;src:url(assets/FKGroteskTrial-Bold.otf) format("opentype");font-weight:650 900;font-display:swap}
 :root{
   color-scheme:dark;
   --paper:#07090d;
@@ -6,7 +8,7 @@
   --soft:#b8c1cd;
   --line:#e2eeff22;
   --ease:cubic-bezier(.2,.72,.22,1);
-  font:400 100%/1.52 Geist,system-ui,sans-serif;
+  font:400 100%/1.52 FK,system-ui,sans-serif;
   scroll-behavior:smooth;
   scroll-padding-top:70px;
   background:var(--paper);
@@ -194,7 +196,7 @@ body:has(dialog[open]){overflow:hidden}
 dialog{background:#12161f;color:var(--ink);border:1px solid #ffffff24;border-radius:26px;padding:30px;max-width:calc(100% - 24px);box-shadow:0 30px 120px #0007}
 dialog[open]{animation:focus .32s var(--ease)}
 dialog::backdrop{background:#04060bcb;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
-.close,.pager button{border-radius:100%;display:grid;place-items:center;width:40px;height:40px;font:400 24px/1 system-ui;background:#303644ca;color:white}
+.close,.pager button{border-radius:100%;display:grid;place-items:center;width:40px;height:40px;font:400 24px/1 FK,system-ui;background:#303644ca;color:white}
 .close{position:absolute;right:16px;top:16px;z-index:2}
 #viewer{background:transparent;border:0;box-shadow:none;width:min(94vw,1300px);max-height:98dvh;padding:10px 0}
 .zoom-box{display:grid;place-items:center;touch-action:pan-y pinch-zoom}
@@ -403,7 +405,7 @@ dialog::backdrop{background:#04060bcb;backdrop-filter:blur(15px);-webkit-backdro
 .sample-paper{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden}
 .sticky-editor textarea,.sample-paper{
   --paper-color:#f6dd6d;position:absolute;top:70.2%;left:66.55%;width:14.7%;height:16.5%;
-  border:0;border-radius:1cqw;resize:none;font:550 1.16cqw/1.4 Geist,system-ui;color:#262120;
+  border:0;border-radius:1cqw;resize:none;font:550 1.16cqw/1.4 FK,system-ui;color:#262120;
   padding:1cqw;background:linear-gradient(#ffffff36,transparent),var(--paper-color);box-shadow:0 0 0 1px #7fcdff;
 }
 @media(max-width:850px){
