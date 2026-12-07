@@ -434,6 +434,10 @@ dialog::backdrop{background:#04060bcb;backdrop-filter:blur(15px);-webkit-backdro
 @keyframes siri-breathe{from{scale:1 .68}to{scale:1 1.26}}
 @keyframes siri-drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.siri-light{height:36%}}
-.device-support{display:flex;flex-wrap:wrap;align-items:center;gap:9px 15px;margin:20px 0 0;padding:0;list-style:none;color:#c1cbd7}
-.device-support li{display:inline-flex;align-items:center;gap:5px;font-size:.875rem;line-height:1.35;white-space:nowrap}
-.device-support svg{width:21px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+.device-support{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 22px;margin:23px 0 2px;padding:0;list-style:none;color:#dce3ed}
+.device-support li{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:.875rem;line-height:1.15}
+.device-support img{height:44px;width:auto;object-fit:contain}
+.device-support span{display:flex;min-height:32px;flex-direction:column;align-items:center;justify-content:flex-end}
+.device-support small{font-size:.72rem;color:#adb8c6}
+@media(max-width:400px){.device-support{gap:14px}.device-support img{height:40px}}
