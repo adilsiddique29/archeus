@@ -307,7 +307,7 @@
       const row=document.createElement('div');
       row.className='platform';
       const mac=kind==='mac';
-      row.innerHTML=mac ? '<strong>Download for Mac</strong>' : '<div><strong>App Store</strong><small>iPhone &amp; iPad</small></div>';
+      row.innerHTML=mac ? '<strong>Download for Mac</strong>' : '<div><strong>App Store</strong><small>'+ (app.querySelector('[data-platform=ipad]') ? 'iPhone &amp; iPad' : 'iPhone') +'</small></div>';
       if(url.trim()) {
         const link=document.createElement('a');
         link.href=url;

@@ -95,7 +95,7 @@
       link.href='#'+app.id;
       link.append(choice.parentNode.querySelector('strong').cloneNode(true));
       const platforms=document.createElement('small');
-      platforms.textContent=(app.id==='ortho'?'Mac':'Mac, iPhone & iPad')+' · '+money(Number(choice.dataset.price))+'/mo';
+      platforms.textContent=(app.id==='ortho'?'Mac':app.querySelector('[data-platform=ipad]')?'Mac, iPhone & iPad':'Mac & iPhone')+' · '+money(Number(choice.dataset.price))+'/mo';
       link.append(platforms);
       const download=document.createElement('button');
       download.className='text-action';
