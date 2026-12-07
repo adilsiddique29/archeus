@@ -355,13 +355,18 @@
  let bloom;
  function swell(){
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   const current=getComputedStyle(light);
+   const start={transform:current.transform,opacity:current.opacity};
+   const peak=1.9 / (Number(current.scale.split(' ')[1]) || 1);
    bloom?.cancel();
-   bloom=light.animate([{transform:'scaleY(1)',opacity:.78},
-     {transform:'scaleY(1.5)',opacity:1,offset:.32},
-     {transform:'scaleY(1)',opacity:.78}],{duration:1100,easing:'ease-in-out'});
+   bloom=light.animate([start,
+     {transform:'scaleY('+peak+')',opacity:1,offset:.28},
+     {transform:'scaleY(1)',opacity:.78}],{duration:1550,easing:'ease-in-out'});
  }
  section.addEventListener('click',event=>{if(event.target.closest('button'))swell()});
  new IntersectionObserver(([entry])=>{
-   light.firstElementChild.style.animationPlayState=entry.isIntersecting?'running':'paused';
+   const state=entry.isIntersecting?'running':'paused';
+   light.style.animationPlayState=state;
+   light.firstElementChild.style.animationPlayState=state;
  }).observe(section);
 })();

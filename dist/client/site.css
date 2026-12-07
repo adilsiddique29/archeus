@@ -420,6 +420,7 @@ dialog::backdrop{background:#04060bcb;backdrop-filter:blur(15px);-webkit-backdro
 .siri-light{
   pointer-events:none;position:absolute;inset:auto 0 0;height:43%;isolation:isolate;
   transform-origin:bottom;opacity:.78;
+  animation:siri-breathe 5.6s ease-in-out infinite alternate;
   mask-image:linear-gradient(0deg,#000 0%,#000d 11%,#0008 32%,#0003 58%,transparent 100%);
 }
 .siri-light>div{
@@ -428,5 +429,6 @@ dialog::backdrop{background:#04060bcb;backdrop-filter:blur(15px);-webkit-backdro
  animation:siri-drift 11s ease-in-out infinite alternate;
  mask-image:radial-gradient(ellipse 22% 79% at 16% 112%,black,transparent),radial-gradient(ellipse 24% 122% at 43% 108%,black,transparent),radial-gradient(ellipse 29% 83% at 70% 105%,black,transparent),radial-gradient(ellipse 28% 119% at 94% 118%,black,transparent),linear-gradient(0deg,#000d,transparent 67%);
 }
+@keyframes siri-breathe{from{scale:1 .68}to{scale:1 1.26}}
 @keyframes siri-drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.siri-light{height:36%}}
