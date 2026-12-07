@@ -10,22 +10,25 @@
 <link rel="preload" href="assets/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="motion.css">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="account.css">
 <script defer src="orb.js"></script>
 <script defer src="download-links.js"></script>
 <script defer src="site.js"></script>
+<script defer src="account.js"></script>
 </head>
-<body id="top">
+<body id="top" data-hosted>
 <header>
  <nav class="wrap">
    <a href="#top" class="wordmark"><span id="orb"></span>archeus</a>
    <button type="button" id="app-menu" aria-expanded="false" aria-controls="navigation">Apps <i></i></button>
-   <a href="#pairing" class="siri-link">Pairing</a>
-   <a href="#siri" class="siri-link">Siri</a>
-   <button type="button" class="pill nav-button" data-download="">Downloads</button>
-   <div id="navigation" hidden><a href="#classroom"><img class="logo" src="assets/classroom.png" alt="" width="60" height="60"><span>Classroom</span></a><a href="#deck-tutor"><img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60"><span>Deck Tutor</span></a><a href="#omfs"><img class="logo" src="assets/omfs.png" alt="" width="60" height="60"><span>OMFS</span></a><a href="#clinical"><img class="logo" src="assets/clinical.png" alt="" width="60" height="60"><span>Clinical</span></a><a href="#ortho"><img class="logo" src="assets/ortho.png" alt="" width="60" height="60"><span>ORTHO</span></a><a href="#residency"><img class="logo" src="assets/residency.png" alt="" width="60" height="60"><span>Residency</span></a><a href="#duo">iPhone Duo</a><a class="mobile-siri" href="#pairing">Pairing</a><a href="#siri" class="mobile-siri">Siri</a></div>
+   <a class="wide-link" href="#ask">Ask archeus</a>
+   <button type="button" class="wide-link" data-download="">Downloads</button>
+   <a class="account-link" href="#sign-in" data-profile>Sign in</a>
+   <a class="pill bright start-link" href="#get-started">Get started</a>
+   <div id="navigation" hidden><a href="#classroom"><img class="logo" src="assets/classroom.png" alt="" width="60" height="60"><span>Classroom</span></a><a href="#deck-tutor"><img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60"><span>Deck Tutor</span></a><a href="#omfs"><img class="logo" src="assets/omfs.png" alt="" width="60" height="60"><span>OMFS</span></a><a href="#clinical"><img class="logo" src="assets/clinical.png" alt="" width="60" height="60"><span>Clinical</span></a><a href="#ortho"><img class="logo" src="assets/ortho.png" alt="" width="60" height="60"><span>ORTHO</span></a><a href="#residency"><img class="logo" src="assets/residency.png" alt="" width="60" height="60"><span>Residency</span></a><a href="#duo">iPhone Duo</a><a href="#pairing">Pairing</a><a href="#siri">Siri</a><a class="compact-link" href="#ask">Ask archeus</a><button class="compact-link" data-download="">Downloads</button><a class="compact-profile" href="#sign-in" data-profile>Sign in</a></div>
  </nav>
 </header>
-<main>
+<main id="overview">
  <section class="hero">
    <div class="intro" aria-hidden="true">
     <div class="intro-wash"></div>
@@ -80,6 +83,24 @@
  </div>
  </section>
  <div class="dock wrap" id="apps" aria-label="Choose an app"><a href="#classroom"><img class="logo" src="assets/classroom.png" alt="" width="60" height="60"><span>Classroom</span></a><a href="#deck-tutor"><img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60"><span>Deck Tutor</span></a><a href="#omfs"><img class="logo" src="assets/omfs.png" alt="" width="60" height="60"><span>OMFS</span></a><a href="#clinical"><img class="logo" src="assets/clinical.png" alt="" width="60" height="60"><span>Clinical</span></a><a href="#ortho"><img class="logo" src="assets/ortho.png" alt="" width="60" height="60"><span>ORTHO</span></a><a href="#residency"><img class="logo" src="assets/residency.png" alt="" width="60" height="60"><span>Residency</span></a></div>
+ <section id="ask" class="ask-film">
+ <div class="wrap">
+  <h2>Ask <span class="sheen">archeus.</span></h2>
+  <p>Open the orb on a slide and ask what’s on your mind. Follow the answer back to its source.</p>
+  <div class="film-stage">
+   <button type="button" id="film-play" aria-label="Play the sample Deck Tutor conversation">
+    <span id="film-orb" aria-hidden="true"></span>
+    <span class="film-prompt">How does diabetes affect gum health? <span class="play"></span></span>
+   </button>
+   <video id="chat-film" aria-label="Sample conversation in Deck Tutor" width="1600" height="1000" controls muted playsinline preload="none" poster="assets/chat-poster.webp" hidden><source src="assets/archeus-chat.mp4" type="video/mp4"></video>
+  </div>
+  <details class="transcript"><summary>Read the sample conversation</summary>
+   <p><strong>How does diabetes affect gum health?</strong></p>
+   <p>Diabetes raises the risk of gum disease. High blood sugar can make it more severe and slow healing. Gum disease can also make blood sugar harder to manage. <a href="https://www.nidcr.nih.gov/health-info/diabetes">NIDCR · Diabetes &amp; Oral Health</a></p>
+  </details>
+ </div>
+</section>
+
  <div class="collection"><section id="classroom" class="app  " style="--tint:#91bef7" data-name="Classroom" aria-label="Classroom">
      <div class="app-content wrap">
       <div class="app-intro">
@@ -288,9 +309,108 @@
    </div>
  </section>
 </main>
+<main id="account-pages" hidden>
+ <section id="get-started" hidden>
+   <div class="account-heading">
+     <h1>Choose <span class="sheen">your apps.</span></h1>
+     <p>Start with one or build a monthly plan. Each additional app saves another 0.5% on the whole plan.</p>
+   </div>
+   <div class="plan-layout">
+    <div>
+      <div class="list-heading"><h2>Apps</h2><button id="select-all" type="button">Select all</button></div>
+      <div class="app-picks" role="group" aria-label="Choose apps for your monthly plan"><label class="app-pick" style="--tint:#91bef7">
+      <img class="logo" src="assets/classroom.png" alt="" width="60" height="60">
+      <span><strong>Classroom</strong><small>Lecture quizzes & practice exams</small></span>
+      <b>$6<small>/mo</small></b>
+      <input type="checkbox" value="classroom" data-price="600" aria-label="Classroom, 6 dollars per month">
+    </label><label class="app-pick" style="--tint:#b2acfa">
+      <img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60">
+      <span><strong>Deck Tutor</strong><small>CBSE study & slide tools</small></span>
+      <b>$12<small>/mo</small></b>
+      <input type="checkbox" value="deck-tutor" data-price="1200" aria-label="Deck Tutor, 12 dollars per month">
+    </label><label class="app-pick" style="--tint:#8edbfb">
+      <img class="logo" src="assets/omfs.png" alt="" width="60" height="60">
+      <span><strong>OMFS</strong><small>Surgical study & recorded lectures</small></span>
+      <b>$14<small>/mo</small></b>
+      <input type="checkbox" value="omfs" data-price="1400" aria-label="OMFS, 14 dollars per month">
+    </label><label class="app-pick" style="--tint:#71d7cc">
+      <img class="logo" src="assets/clinical.png" alt="" width="60" height="60">
+      <span><strong>Clinical</strong><small>Chairside reference & scheduling</small></span>
+      <b>$9<small>/mo</small></b>
+      <input type="checkbox" value="clinical" data-price="900" aria-label="Clinical, 9 dollars per month">
+    </label><label class="app-pick" style="--tint:#9ebdf5">
+      <img class="logo" src="assets/ortho.png" alt="" width="60" height="60">
+      <span><strong>ORTHO</strong><small>Orthodontic study for Mac</small></span>
+      <b>$12<small>/mo</small></b>
+      <input type="checkbox" value="ortho" data-price="1200" aria-label="ORTHO, 12 dollars per month">
+    </label><label class="app-pick" style="--tint:#b6b5fc">
+      <img class="logo" src="assets/residency.png" alt="" width="60" height="60">
+      <span><strong>Residency</strong><small>Programs, interviews & deadlines</small></span>
+      <b>$7<small>/mo</small></b>
+      <input type="checkbox" value="residency" data-price="700" aria-label="Residency, 7 dollars per month">
+    </label></div>
+    </div>
+    <aside class="estimate" aria-labelledby="plan-heading">
+      <h2 id="plan-heading">Your plan</h2>
+      <div class="line-icons" aria-hidden="true"></div>
+      <div class="costs" aria-live="polite"></div>
+      <button class="pill bright" id="save-plan" type="button" disabled>Save plan</button>
+      <p>Proposed pricing in USD. Saving a plan won’t start a subscription or charge you.</p>
+    </aside>
+   </div>
+ </section>
+ <section id="sign-in" hidden>
+   <div class="auth-box">
+    <div id="login-orb" aria-hidden="true"></div>
+    <h1>Welcome to <span class="sheen">archeus.</span></h1>
+    <p id="login-copy"></p>
+    <div id="signin-summary" hidden></div>
+    <div class="auth-actions">
+      <a id="chatgpt-login" class="pill bright" target="_top" hidden>Continue with ChatGPT</a>
+      <button id="continue-account" class="pill bright" type="button" hidden></button>
+      <button id="continue-local" type="button" class="pill quiet">Continue on this device</button>
+    </div>
+    <a class="text-action" href="#get-started">Choose apps</a>
+   </div>
+ </section>
+ <section id="profile" hidden>
+  <div class="profile-top">
+   <div class="avatar" aria-hidden="true"></div>
+   <div class="identity">
+    <h1 id="display-name" dir="auto"></h1>
+    <p id="email"></p>
+   </div>
+   <button class="pill quiet" id="edit-name" type="button">Edit name</button>
+   <a class="text-action" id="sign-out" target="_top" hidden>Sign out</a>
+   <a class="text-action" id="use-account" href="#sign-in" hidden>Sign in</a>
+  </div>
+  <div class="plan-layout">
+    <div>
+      <div class="list-heading"><h2>Saved apps</h2></div>
+      <div class="app-picks" id="saved-apps"></div>
+    </div>
+    <aside class="estimate">
+      <h2>Saved plan</h2>
+      <div class="costs"></div>
+      <a href="#get-started" id="edit-plan" class="pill bright">Edit plan</a>
+      <p>Monthly estimate in USD. Billing is inactive.</p>
+    </aside>
+  </div>
+ </section>
+ <div id="account-status" role="status" hidden><span></span><button type="button" id="retry-account" hidden>Try again</button></div>
+</main>
+<dialog id="name-form" aria-labelledby="name-title">
+ <button class="close" type="button" aria-label="Close">×</button>
+ <form>
+   <h2 id="name-title">Display name</h2>
+   <input id="nick" autocomplete="nickname" maxlength="60" aria-label="Display name" placeholder="Name" autofocus>
+   <button type="submit" class="pill bright">Save name</button>
+ </form>
+</dialog>
+
 <footer class="wrap">
   <a href="#top" class="wordmark">archeus</a>
-  <button type="button" data-download="">Downloads</button><a href="#top">Back to top</a>
+  <a href="#get-started">Get started</a><button type="button" data-download="">Downloads</button><a href="#top">Back to top</a>
 </footer>
 <dialog id="viewer" aria-labelledby="caption">
   <button class="close" type="button" aria-label="Close preview">×</button>
@@ -310,6 +430,7 @@
   <div class="select-app"><img id="chosen-icon" class="logo" alt=""><select id="chosen" aria-label="Choose an app"><option value="classroom">Classroom</option><option value="deck-tutor">Deck Tutor</option><option value="omfs">OMFS</option><option value="clinical">Clinical</option><option value="ortho">ORTHO</option><option value="residency">Residency</option></select><i></i></div>
   <div id="platforms" aria-live="polite"></div>
   <a class="pill bright" id="preview-link" href="#classroom">Explore Classroom</a>
+  <a class="text-action" id="add-to-plan" href="#get-started">Add to plan</a>
 </dialog>
 </body>
 </html>

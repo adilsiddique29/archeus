@@ -233,6 +233,22 @@
   }
   const duo = byId('duo');
   const fold = duo.querySelector('.fold-device');
+  // Extrude the moving titanium edge along the measured contour of the inner bezel.
+  const edge = fold.querySelector('.flap-edge');
+  const corner = [[324,58],[260,61],[216,70],[168,90],[126,122],[91,166],[68,224],[60,278],[58,338]];
+  const contour = corner.concat(corner.map(([x,y]) => [x,2247-y]).reverse());
+  for (let index=1; index<contour.length; index++) {
+    const [x,y] = contour[index-1];
+    const dx = contour[index][0]-x;
+    const dy = contour[index][1]-y;
+    const strip = document.createElement('span');
+    strip.style.left = (200*x/3093)+'%';
+    strip.style.top = (100*y/2247)+'%';
+    strip.style.height = (100*(Math.hypot(dx,dy)+2)/2247)+'%';
+    strip.style.transform = 'rotateZ('+Math.atan2(-dx,dy)+'rad) rotateY(90deg)';
+    if (dx === 0) strip.className = 'rail';
+    edge.append(strip);
+  }
   const views = duo.querySelectorAll('[data-fold]');
   function openFold(amount) {
     fold.style.setProperty('--progress',amount);
@@ -319,4 +335,17 @@
   }
   chosen.onchange=showLinks;
   preview.onclick=()=>downloads.close();
+})();
+(() => {
+  const play=document.getElementById('film-play');
+  const player=document.getElementById('chat-film');
+  const globe=mountArcheusOrb(document.getElementById('film-orb'));
+  new IntersectionObserver(([entry])=>globe.setActive(entry.isIntersecting && !play.hidden)).observe(play);
+  play.onclick=async()=>{
+    play.hidden=true;
+    player.hidden=false;
+    globe.setActive(false);
+    player.focus();
+    try {await player.play();} catch {player.controls=true;}
+  };
 })();
