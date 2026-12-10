@@ -2,18 +2,23 @@
 // screen folded, inner screen open) with made-up data, set into Apple's iPhone Duo device art and folded in perspective.
 // It opens close on the map's northeast cluster, pulls back to the folded phone, unfolds to the whole country, moves in
 // on the programs on your list (ringed), narrows the map to your list, then steps through a program's page, Compare,
-// Deadlines, Externships and the Rank list, folds closed on your list and ends on the wordmark.
+// Deadlines, Externships and the Rank list; asks Siri about the list (the app's own Siri panel, recorded on the
+// Simulator); shows a request to Muse and one to Claude beside the phone, then the app's own Recent changes, where both
+// landed with Undo (the requests are the ones the film's connector test made); folds closed and ends on the wordmark.
 // Sharpness: each frame is drawn at twice the film's size and scaled down with Lanczos; every screen is pre-shrunk
 // with Lanczos to about its size on screen before it is put in perspective; and the map is the app's own SVG, rendered
-// at 8x (open) and 14x (folded) and laid over the screenshot exactly where the Simulator draws it (fitted to the dots,
-// within 0.2 px), with the screenshot's map area painted in the card's colour underneath. So the dots, the rings and the
-// state lines stay crisp however close the camera is.
+// at 8x (open) and 14x (folded) with nothing behind its shapes, and laid over the screenshot exactly where the Simulator
+// draws it (fitted to the dots, within 0.2 px). Under it, the screenshot's own map is taken out and filled with the
+// card's own colour around it (recorder/duo/cleanplate.swift), so the card keeps the app's tone with no box, and the
+// dots, the rings and the state lines stay crisp however close the camera is.
 // Usage: swiftc -O -swift-version 5 duo.swift -o duo
 //        ./duo <assets dir> <fonts dir> <orb dir> | ffmpeg -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i - ...
 // <assets dir>: bezel/mock-outer.png and mock-inner.png (the site's duo-outer/duo-inner art as PNG), bezel/mask0.png
 // and mask1.png (the Simulator's cover and inner screen shapes, from the iPhone Duo device type); cap/: the Simulator
-// screenshots (cover-map, cover-mylist at 1398x2034; open-*, o2-* at 2853x2007) and the sharp maps hi-cover*.png and
-// hi-open*.png from recorder/duo/maphi.cjs. <orb dir> holds orb-end/ (recorder/orb.cjs).
+// screenshots (cover-map, cover-mylist at 1398x2034; open-*, o2-* at 2853x2007), the sharp maps hi-cover*.png and
+// hi-open*.png from recorder/duo/maphi.cjs, and each map screenshot's clean plate (*-clean.png, cleanplate.swift);
+// siri/f001-f180.png (the Siri panel recorded at 30 fps), as-settings2 and as-recent (Settings › Assistants, Recent
+// changes), tile-muse and tile-claude (the app's own tiles, cut from as-settings2). <orb dir> holds orb-end/ (recorder/orb.cjs).
 // Optional: "t0-t1" renders only that range, and a 5th argument takes every nth frame.
 import Foundation
 import CoreGraphics
@@ -25,7 +30,7 @@ let args = CommandLine.arguments
 let assets = args[1], fontsDir = args[2], srcDir = args[3]
 let W = 1920, H = 1200, FPS = 30
 let Wd = Double(W), Hd = Double(H)
-let endAt = 36.4
+let endAt = 52.5
 let duration = endAt + 4.8
 
 // MARK: easing
@@ -88,7 +93,7 @@ func drawVignette(_ ctx: CGContext) {
 }
 
 enum Fill { case white, soft, sheen }
-struct Line { let text: String; let font: CTFont; let fill: Fill; let y: Double; let delay: Double }
+struct Line { let text: String; let font: CTFont; let fill: Fill; let y: Double; let delay: Double; var x: Double? = nil }   // x: left edge, else centred
 
 // One line of type, centred. White and soft lines arrive a word at a time; sheen lines arrive whole.
 func drawLine(_ ctx: CGContext, _ l: Line, age: Double, out: Double) {
@@ -101,7 +106,7 @@ func drawLine(_ ctx: CGContext, _ l: Line, age: Double, out: Double) {
     let t = age - l.delay
     let leave = smooth(out)
     if t <= 0 || leave >= 1 { return }
-    let x = (Wd - width) / 2
+    let x = l.x ?? (Wd - width) / 2
     let baseline = Hd - l.y - Double(ascent - descent) / 2 + 16 * leave
     ctx.saveGState()
     if l.fill == .sheen {
@@ -157,21 +162,6 @@ func ciImage(_ path: String) -> CIImage { CIImage(cgImage: loadImage(path)) }
 func bake(_ img: CIImage) -> CIImage { CIImage(cgImage: ci.createCGImage(img, from: img.extent)!) }
 func cap(_ name: String) -> String { assets + "/cap/" + name + ".png" }
 
-// A screenshot with its map area (`rect`, top-left px) painted in the map card's own colour, (18,21,27) at the top to
-// (16,19,24) at the bottom, as sampled from the captures; `clip` keeps the paint inside the card's rounded corners.
-func paintedShot(_ path: String, rect: CGRect, clip: CGRect? = nil, radius: Double = 0) -> CIImage {
-    let img = loadImage(path), w = img.width, h = img.height
-    let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
-                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    c.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
-    let flip = { (r: CGRect) in CGRect(x: r.minX, y: Double(h) - r.maxY, width: r.width, height: r.height) }
-    if let k = clip { c.addPath(CGPath(roundedRect: flip(k), cornerWidth: radius, cornerHeight: radius, transform: nil)); c.clip() }
-    c.clip(to: flip(rect))
-    let g = CGGradient(colorsSpace: space, colors: [rgb(0x12151B), rgb(0x101318)] as CFArray, locations: [0, 1])!
-    let fr = flip(rect)
-    c.drawLinearGradient(g, start: CGPoint(x: 0, y: fr.maxY), end: CGPoint(x: 0, y: fr.minY), options: [])
-    return CIImage(cgImage: c.makeImage()!)
-}
 func screenInto(_ art: CIImage, _ shot: CIImage, _ mask: CIImage, left: Double, top: Double) -> CIImage {
     let y = art.extent.height - top - shot.extent.height
     let m = mask.transformed(by: CGAffineTransform(scaleX: shot.extent.width / mask.extent.width, y: shot.extent.height / mask.extent.height))
@@ -193,9 +183,8 @@ struct Face { let art: CIImage; let hi: CIImage?; let hiRect: CGRect; var plain:
 // Folded: the map's SVG starts (56.461, 734.478) Simulator px into the cover screen at 3 px per CSS px. It stops short
 // of the native button rail (x 1195), which the Simulator draws over the map's right edge.
 let coverMapRect = CGRect(x: 56.461, y: 734.478, width: 1195 - 56.461, height: 245.25 * 3)
-let coverCard = CGRect(x: 58, y: 736, width: 1282, height: 734)
 func coverFace(_ shot: String, _ hi: String) -> Face {
-    let art = bake(screenInto(mockOuter, paintedShot(cap(shot), rect: coverMapRect, clip: coverCard, radius: 36), coverMask, left: 88, top: 80))
+    let art = bake(screenInto(mockOuter, ciImage(cap(shot + "-clean")), coverMask, left: 88, top: 80))
     let m = ciImage(cap(hi)), cut = (1195 - 56.461) / 3 * 14
     let crop = m.cropped(to: CGRect(x: 0, y: 0, width: cut, height: m.extent.height))
     return Face(art: art, hi: crop, hiRect: CGRect(x: 88 + coverMapRect.minX, y: 80 + coverMapRect.minY, width: cut * 3 / 14, height: m.extent.height * 3 / 14))
@@ -204,7 +193,7 @@ func coverFace(_ shot: String, _ hi: String) -> Face {
 let openMapRect = CGRect(x: 420.092, y: 768.512, width: 586.594 * 3, height: 366.984 * 3)
 func innerFace(_ shot: String, _ hi: String? = nil) -> Face {
     guard let hi = hi else { return Face(art: bake(screenInto(mockInner, ciImage(cap(shot)), innerMask, left: 120, top: 120)), hi: nil, hiRect: .zero) }
-    let art = bake(screenInto(mockInner, paintedShot(cap(shot), rect: openMapRect), innerMask, left: 120, top: 120))
+    let art = bake(screenInto(mockInner, ciImage(cap(shot + "-clean")), innerMask, left: 120, top: 120))
     let m = ciImage(cap(hi))
     return Face(art: art, hi: m, hiRect: CGRect(x: 120 + openMapRect.minX, y: 120 + openMapRect.minY, width: m.extent.width * 3 / 8, height: m.extent.height * 3 / 8),
                 plain: bake(screenInto(mockInner, ciImage(cap(shot)), innerMask, left: 120, top: 120)))
@@ -213,13 +202,25 @@ let coverStart = coverFace("cover-map", "hi-cover"), coverEnd = coverFace("cover
 let mapAll = innerFace("open-map-hidden", "hi-open"), mapMine = innerFace("open-map-mylist", "hi-open-mylist")
 let program = innerFace("o2-program-p072"), compare = innerFace("o2-view-compare"), deadlines = innerFace("o2-view-deadlines")
 let externships = innerFace("o2-view-externships"), rank = innerFace("o2-view-rank")
+let assistants = innerFace("as-settings2"), recent = innerFace("as-recent")
+// Siri: the recording runs at 30 fps; f020 is 0.6 s before the field opens, so the panel opens about 1.5 s in.
+let siriAt = 31.8
+var siriCache: (Int, Face)? = nil
+func siriFace(_ t: Double) -> Face {
+    let i = min(180, max(1, 20 + Int(((t - siriAt) * 30).rounded())))
+    if let c = siriCache, c.0 == i { return c.1 }
+    let f = innerFace(String(format: "siri/f%03d", i))
+    siriCache = (i, f)
+    return f
+}
 
 // The open screen over time: each change dissolves over 0.4 s, centred on its time.
-let innerSeq: [(Double, Face)] = [(0, mapAll), (15.4, mapMine), (17.8, program), (20.6, compare), (23.4, deadlines), (26.2, externships), (29.0, rank)]
+let innerSeq: [(Double, (Double) -> Face)] = [(0, { _ in mapAll }), (15.4, { _ in mapMine }), (17.8, { _ in program }), (20.6, { _ in compare }),
+    (23.4, { _ in deadlines }), (26.2, { _ in externships }), (29.0, { _ in rank }), (siriAt, siriFace), (36.9, { _ in assistants }), (45.1, { _ in recent })]
 func innerAt(_ t: Double) -> [(Face, Double)] {
     let i = innerSeq.lastIndex(where: { $0.0 - 0.2 <= t }) ?? 0
     let w = i == 0 ? 1 : smooth((t - (innerSeq[i].0 - 0.2)) / 0.4)
-    return w >= 1 ? [(innerSeq[i].1, 1)] : [(innerSeq[i - 1].1, 1), (innerSeq[i].1, w)]
+    return w >= 1 ? [(innerSeq[i].1(t), 1)] : [(innerSeq[i - 1].1(t), 1), (innerSeq[i].1(t), w)]
 }
 func coverAt(_ t: Double) -> Face { t < 20 ? coverStart : coverEnd }
 
@@ -344,7 +345,11 @@ let keys = [
     K(15.4, 1546, 1123, 0.42, 0, 0, -70),
     K(17.8, 1546, 1123, 0.42, 0, 0, -70), K(20.6, 1590, 1123, 0.43, -3, 1, -70), K(23.4, 1510, 1123, 0.43, 3, 0, -70),
     K(26.2, 1590, 1123, 0.435, -3, 1, -70), K(29.0, 1520, 1123, 0.43, 2, 0, -70), K(31.8, 1546, 1123, 0.42, 0, 0, -70),
-    K(33.6, 2290, 1123, 0.42, -12, 3, -70), K(36.4, 2290, 1123, 0.43, -6, 2, -70),       // folded again
+    K(33.3, 1546, 1123, 0.43, 0, 0, -70), K(34.5, 2010, 1290, 0.62), K(36.6, 2020, 1295, 0.645),   // Siri: in on its answer
+    K(37.6, 2640, 1123, 0.33, 0, 0, -40), K(44.6, 2600, 1123, 0.34, 0, 0, -40),         // Muse and Claude: the phone to the left
+    K(45.7, 1880, 1160, 0.6), K(47.0, 1890, 1162, 0.615),                                 // Recent changes
+    K(47.9, 1546, 1123, 0.42, 0, 0, -70),
+    K(49.7, 2290, 1123, 0.42, -12, 3, -70), K(52.5, 2290, 1123, 0.43, -6, 2, -70),       // folded again
 ]
 func camera(_ t: Double) -> Cam {
     guard let i = keys.lastIndex(where: { $0.t <= t }), i + 1 < keys.count else { return (t < keys[0].t ? keys.first! : keys.last!).c }
@@ -355,7 +360,7 @@ func camera(_ t: Double) -> Cam {
     return Cam(cx: mix(a.cx, b.cx, w), cy: mix(a.cy, b.cy, w), k: k, yaw: mix(a.yaw, b.yaw, s), pitch: mix(a.pitch, b.pitch, s),
                ox: mix(a.ox, b.ox, s), oy: mix(a.oy, b.oy, s))
 }
-func hingeAngle(_ t: Double) -> Double { 180 * smoother((t - 7.6) / 1.8) * (1 - smoother((t - 31.8) / 1.8)) }   // open flat on the downbeat at 9.4 s
+func hingeAngle(_ t: Double) -> Double { 180 * smoother((t - 7.6) / 1.8) * (1 - smoother((t - 47.9) / 1.8)) }   // open flat on the downbeat at 9.4 s
 
 // MARK: type
 struct Caption { let t0, t1: Double; let text: String }
@@ -370,8 +375,39 @@ let captions = [
     Caption(t0: 23.6, t1: 26.1, text: "Every deadline, counting down."),
     Caption(t0: 26.4, t1: 28.9, text: "Externships, clashes caught."),
     Caption(t0: 29.2, t1: 31.7, text: "Rank them by fit."),
-    Caption(t0: 34.0, t1: 36.2, text: "Folded or open."),
+    Caption(t0: 31.95, t1: 34.2, text: "Ask Siri about your list."),
+    Caption(t0: 45.6, t1: 47.7, text: "Every change listed, each with Undo."),
+    Caption(t0: 50.1, t1: 52.3, text: "Folded or open."),
 ]
+
+// Muse and Claude, beside the phone: the app's own tile, the assistant's name, what was asked (the very changes the
+// film's connector test made through each one's sign-in) and what happens to it, as the app's Settings explain.
+struct Ask { let t0, t1: Double; let tile: CGImage; let name: String; let quote: [String]; let then: String }
+let askName = font("FKGroteskTrial-Medium.otf", 40), askQuote = font("FKGroteskTrial-Medium.otf", 54), askThen = font("FKGroteskTrial-Regular.otf", 30)
+let asks = [
+    Ask(t0: 37.4, t1: 41.3, tile: loadImage(cap("tile-muse")), name: "Muse",
+        quote: ["\u{201C}Add a note to Tufts:", "ask about the OR", "schedule on interview day.\u{201D}"], then: "Muse queues it. Residency applies it."),
+    Ask(t0: 41.6, t1: 44.9, tile: loadImage(cap("tile-claude")), name: "Claude & Duet",
+        quote: ["\u{201C}Add a to-do for my", "Michigan externship:", "book housing by June 15.\u{201D}"], then: "Claude queues it. Residency applies it."),
+]
+let askX = 1150.0
+func drawAsk(_ ctx: CGContext, _ a: Ask, _ t: Double) {
+    guard t >= a.t0 && t < a.t1 else { return }
+    let age = t - a.t0, out = (t - (a.t1 - 0.4)) / 0.4, leave = smooth(out)
+    let s = 76.0, y = 352.0, rise = 24 * (1 - easeOutQuint(age / 0.9))
+    let r = CGRect(x: askX, y: Hd - y - s / 2 - rise + 16 * leave, width: s, height: s)
+    ctx.saveGState()
+    ctx.setAlpha(smooth(age / 0.5) * (1 - leave))
+    ctx.addPath(CGPath(roundedRect: r, cornerWidth: s * 0.235, cornerHeight: s * 0.235, transform: nil)); ctx.clip()
+    ctx.interpolationQuality = .high
+    ctx.draw(a.tile, in: r)
+    ctx.restoreGState()
+    drawLine(ctx, Line(text: a.name, font: askName, fill: .white, y: y, delay: 0.1, x: askX + s + 24), age: age, out: out)
+    for (k, q) in a.quote.enumerated() {
+        drawLine(ctx, Line(text: q, font: askQuote, fill: .white, y: 500 + Double(k) * 70, delay: 0.45 + Double(k) * 0.22, x: askX), age: age, out: out)
+    }
+    drawLine(ctx, Line(text: a.then, font: askThen, fill: .soft, y: 500 + Double(a.quote.count) * 70 + 30, delay: 1.5, x: askX), age: age, out: out)
+}
 
 func render(_ ctx: CGContext, _ t: Double) {
     drawBackdrop(ctx)
@@ -389,6 +425,7 @@ func render(_ ctx: CGContext, _ t: Double) {
     for cap in captions where t >= cap.t0 && t < cap.t1 {
         drawLine(ctx, Line(text: cap.text, font: capFont, fill: .white, y: 1108, delay: 0), age: t - cap.t0, out: (t - (cap.t1 - 0.35)) / 0.35)
     }
+    for a in asks { drawAsk(ctx, a, t) }
     if t >= endAt {
         let age = t - endAt
         drawOrb(ctx, orbEnd.frame(0.35 + age), centerY: 455, sphere: 190 * mix(0.86, 1, easeOutQuint(age / 1.2)), alpha: smooth(age / 0.6))

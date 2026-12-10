@@ -17,6 +17,9 @@ const state = JSON.parse(fs.readFileSync(STATE, 'utf8'));
   await page.waitForTimeout(600);
   if (MINE === 'mylist') { await page.locator('label:has(#map-mine)').first().click(); await page.waitForTimeout(500); }
   await page.addStyleTag({content: 'svg.usmap{width:' + SVGW + 'px !important;max-width:none !important;height:auto !important}'});
+  // Only the map's own shapes: the card and page backgrounds behind the SVG are made transparent, so the image lays over
+  // the screen's real card colour without adding a second layer of it.
+  await page.addStyleTag({content: 'html,body,*:not(svg):not(svg *){background:transparent !important;background-image:none !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}'});
   await page.evaluate(() => window.dispatchEvent(new Event('resize')));
   await page.waitForTimeout(900);
   const info = await page.evaluate(() => {
