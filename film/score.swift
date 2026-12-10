@@ -1,9 +1,10 @@
 // Original score for the "Ask archeus" film: synthesized, so there is nothing to license.
-// 100 BPM (0.6 s beats) to match the cuts in cut.swift. Writes a 48 kHz stereo 16-bit WAV.
+// 100 BPM (0.6 s beats) to match the cuts in cut.swift; the key and mouse clicks sit on the exact frames
+// of the recording (shoot.cjs). Writes a 48 kHz stereo 16-bit WAV.
 // Usage: swiftc -O -swift-version 5 score.swift -o score && ./score out.wav
 import Foundation
 
-let rate = 48_000.0, duration = 31.2, beat = 0.6
+let rate = 48_000.0, duration = 33.6, beat = 0.6
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
 var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
@@ -14,16 +15,16 @@ func noise() -> Double { seed = seed &* 6364136223846793005 &+ 14426950408889634
 
 // Chords: start time, bass root, pad notes.
 let chords: [(Double, Double, [Double])] = [
-    (0.0, 38, [57, 61, 64, 66]),   // Dmaj9
-    (4.8, 35, [57, 62, 66, 73]),   // Bm9
-    (9.6, 31, [59, 62, 66, 69]),   // Gmaj9
-    (14.4, 33, [61, 64, 66, 71]),  // A6/9
-    (19.2, 35, [57, 62, 66, 69]),  // Bm7
-    (22.2, 31, [59, 62, 66, 74]),  // Gmaj7
-    (26.4, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
+    (0.0, 38, [57, 61, 64, 66]),   // Dmaj9: the question, the orb
+    (6.0, 35, [57, 62, 66, 73]),   // Bm9: "Ask archeus", typing
+    (10.2, 31, [59, 62, 66, 69]),  // Gmaj9: sent; the answer
+    (15.6, 33, [61, 64, 66, 71]),  // A6/9: the source
+    (20.4, 35, [57, 62, 66, 69]),  // Bm7: the note
+    (24.6, 31, [59, 62, 66, 74]),  // Gmaj7: the phone
+    (29.4, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
 ]
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
-let pulseOn = 6.6, pulseOff = 26.4, hatsOn = 11.4
+let pulseOn = 10.2, pulseOff = 29.4, hatsOn = 15.6, arpOn = 2.4
 
 // Sidechain: everything sustained dips a little after each kick.
 func duck(_ t: Double) -> Double {
@@ -97,20 +98,20 @@ func bell(_ at: Double, _ midi: Double, _ gain: Double, _ decay: Double, _ pan: 
         sendL[j] += x * 0.9 * (1 - pan); sendR[j] += x * 0.9 * pan
     }
 }
-// Arpeggio in eighths over the shots.
+// Arpeggio in eighths from the first shot, quiet until the question is sent.
 var step = 0
-t = pulseOn
+t = arpOn
 while t < pulseOff - 0.01 {
     let i = chords.lastIndex(where: { $0.0 <= t + 0.001 })!
     let notes = chords[i].2.map { $0 + 12 }
     let pattern = [0, 2, 1, 3, 2, 1, 3, 2]
     let note = notes[pattern[step % pattern.count] % notes.count]
-    let swell = smooth((t - pulseOn) / 4) * (step % 2 == 0 ? 1 : 0.7)
+    let swell = smooth((t - arpOn) / 3) * (t < pulseOn ? 0.62 : 1) * (step % 2 == 0 ? 1 : 0.7)
     bell(t, note, 0.04 * swell, 0.32, step % 2 == 0 ? 0.35 : 0.65)
     step += 1; t += beat / 2
 }
 // A chime as each title lands.
-for (at, notes) in [(0.35, [76.0, 81]), (5.1, [81.0, 88]), (11.6, [78.0, 85]), (16.35, [81.0, 86]), (20.6, [78.0, 83]), (27.1, [81.0, 88, 93])] {
+for (at, notes) in [(0.45, [76.0, 81]), (6.3, [81.0, 88]), (15.8, [78.0, 85]), (20.55, [81.0, 86]), (24.8, [78.0, 83]), (30.2, [81.0, 88, 93])] {
     for (k, m) in notes.enumerated() { bell(at + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
 }
 
@@ -125,11 +126,48 @@ func click(_ at: Double, _ gain: Double) {
         L[j] += x * 0.9; R[j] += x * 1.1
     }
 }
-for (start, end) in [(2.45, 4.35), (17.45, 20.0)] {
-    var c = start
-    while c < end { click(c, 0.10 + 0.04 * noise()); c += 0.048 + 0.02 * abs(noise()) + (abs(noise()) > 0.92 ? 0.09 : 0) }
+// Typing lands on the frames where each character appears (the same timing rules as shoot.cjs).
+do {
+    var k = 3.85 + 4.2
+    for (i, ch) in "If afterload rises, what happens to ESV?".enumerated() {
+        k += ch == " " ? 0.062 : 0.038 + (i % 7 == 3 ? 0.02 : 0) + (i % 5 == 1 ? 0.008 : 0)
+        if ch != " " { click(k, 0.085 + 0.03 * noise()) } else { click(k, 0.05) }
+    }
+    k = 15.2 + 7.2
+    for (i, ch) in "Afterload \u{2191} \u{2192} ESV \u{2191} \u{2192} stroke volume \u{2193}".enumerated() {
+        k += ch == " " ? 0.04 : 0.043 + (i % 4 == 2 ? 0.014 : 0)
+        click(k, ch == " " ? 0.045 : 0.08 + 0.03 * noise())
+    }
 }
-click(14.28, 0.16)
+// Mouse: the orb, send, the source, and the double-click that drops the note.
+for at in [4.2, 10.2, 18.6, 21.9, 22.02] { click(at, 0.17) }
+
+// Air: a filtered-noise swell that rises into a moment and cuts off there, or falls away from it.
+func air(_ at: Double, _ len: Double, _ gain: Double, rising: Bool) {
+    let j0 = max(0, Int((rising ? at - len : at) * rate)), j1 = min(n, j0 + Int(len * rate))
+    var lpL = 0.0, lpR = 0.0, hpL = 0.0, hpR = 0.0
+    for j in j0..<j1 {
+        let u = Double(j - j0) / (len * rate), shape = rising ? u * u * u : pow(1 - u, 3) * min(1, u * 40)
+        let cut = 0.04 + 0.22 * (rising ? u : 1 - u)
+        lpL += cut * (noise() - lpL); lpR += cut * (noise() - lpR)
+        hpL += 0.01 * (lpL - hpL); hpR += 0.01 * (lpR - hpR)
+        let l = (lpL - hpL) * shape * gain, r = (lpR - hpR) * shape * gain
+        L[j] += l; R[j] += r; sendL[j] += l * 0.8; sendR[j] += r * 0.8
+    }
+}
+air(4.2, 0.5, 0.16, rising: false)     // the orb lifts off to the chat
+air(10.2, 1.5, 0.15, rising: true)     // into the answer
+air(29.4, 1.2, 0.16, rising: true)     // into the end card
+air(30.05, 1.6, 0.10, rising: false)   // the orb opens into its wave
+// A soft low thump where the beat comes in and where it lets go.
+for at in [10.2, 29.4] {
+    let j0 = Int(at * rate)
+    for j in j0..<min(n, j0 + Int(1.2 * rate)) {
+        let u = Double(j - j0) / rate
+        let x = sin(2 * .pi * (38 * u + 30 / 14 * (1 - exp(-u * 14)))) * exp(-u * 3.2) * 0.19
+        L[j] += x; R[j] += x
+    }
+}
 
 // Reverb on the send: a small Schroeder network per side.
 func reverb(_ input: [Double], _ offset: Int) -> [Double] {
