@@ -1,0 +1,182 @@
+// Original score for the "Ask archeus" film: synthesized, so there is nothing to license.
+// 100 BPM (0.6 s beats) to match the cuts in cut.swift. Writes a 48 kHz stereo 16-bit WAV.
+// Usage: swiftc -O -swift-version 5 score.swift -o score && ./score out.wav
+import Foundation
+
+let rate = 48_000.0, duration = 31.2, beat = 0.6
+let n = Int(duration * rate)
+var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
+var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
+func hz(_ midi: Double) -> Double { 440 * pow(2, (midi - 69) / 12) }
+func smooth(_ x: Double) -> Double { let t = min(1, max(0, x)); return t * t * (3 - 2 * t) }
+var seed: UInt64 = 0x9E3779B97F4A7C15
+func noise() -> Double { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Double(Int64(bitPattern: seed >> 1) % 2_000_001) / 1_000_000 - 1 }
+
+// Chords: start time, bass root, pad notes.
+let chords: [(Double, Double, [Double])] = [
+    (0.0, 38, [57, 61, 64, 66]),   // Dmaj9
+    (4.8, 35, [57, 62, 66, 73]),   // Bm9
+    (9.6, 31, [59, 62, 66, 69]),   // Gmaj9
+    (14.4, 33, [61, 64, 66, 71]),  // A6/9
+    (19.2, 35, [57, 62, 66, 69]),  // Bm7
+    (22.2, 31, [59, 62, 66, 74]),  // Gmaj7
+    (26.4, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
+]
+func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
+let pulseOn = 6.6, pulseOff = 26.4, hatsOn = 11.4
+
+// Sidechain: everything sustained dips a little after each kick.
+func duck(_ t: Double) -> Double {
+    guard t >= pulseOn && t < pulseOff + 0.6 else { return 1 }
+    let tb = (t - pulseOn).truncatingRemainder(dividingBy: beat)
+    return 1 - 0.32 * exp(-tb * 9)
+}
+
+// Pad: detuned soft-saw voices, slow attack, long release, panned by note.
+for (i, chord) in chords.enumerated() {
+    let s = chord.0, e = chordEnd(i)
+    let a0 = max(0, Int((s - 0.2) * rate)), a1 = min(n, Int((e + 1.8) * rate))
+    for (k, note) in chord.2.enumerated() {
+        let f = hz(note), pan = 0.5 + 0.28 * (Double(k) / Double(max(1, chord.2.count - 1)) - 0.5)
+        let gain = 0.055 * (i == 0 ? 0.8 : 1)
+        for j in a0..<a1 {
+            let t = Double(j) / rate, local = t - s
+            let env = smooth(local / 1.3) * (t < e ? 1 : exp(-(t - e) / 0.7))
+            if env < 1e-4 { continue }
+            var v = 0.0
+            for d in [-0.0011, 0.0011] {
+                let ff = f * (1 + d)
+                for h in 1...5 { v += sin(2 * .pi * ff * Double(h) * t + Double(h)) / Double(h) * exp(-Double(h - 1) * 0.65) }
+            }
+            let x = v * env * gain * duck(t) * (0.9 + 0.1 * sin(t * 0.7 + Double(k)))
+            L[j] += x * (1 - pan); R[j] += x * pan
+            sendL[j] += x * 0.6 * (1 - pan); sendR[j] += x * 0.6 * pan
+        }
+    }
+    // Bass, entering with the pulse.
+    let fb = hz(chord.1)
+    for j in a0..<a1 {
+        let t = Double(j) / rate
+        guard t > pulseOn - 0.6 && t < duration else { continue }
+        let env = smooth((t - max(s, pulseOn - 0.6)) / 0.4) * (t < e ? 1 : exp(-(t - e) / 0.25)) * smooth((t - (pulseOn - 0.6)) / 1.2)
+        let endFade = t > pulseOff ? exp(-(t - pulseOff) / 1.6) : 1
+        let x = (sin(2 * .pi * fb * t) + 0.35 * sin(4 * .pi * fb * t)) * 0.11 * env * endFade * duck(t)
+        L[j] += x; R[j] += x
+    }
+}
+
+// Kick on every beat, soft hats on the off-beats.
+var t = pulseOn
+while t < pulseOff - 0.01 {
+    let j0 = Int(t * rate)
+    for j in j0..<min(n, j0 + Int(0.4 * rate)) {
+        let u = Double(j - j0) / rate
+        let x = sin(2 * .pi * (48 * u + 70 / 32 * (1 - exp(-u * 32)))) * exp(-u * 9) * 0.32
+        L[j] += x; R[j] += x
+    }
+    if t >= hatsOn {
+        let h0 = Int((t + beat / 2) * rate)
+        var prev = 0.0
+        for j in h0..<min(n, h0 + Int(0.05 * rate)) {
+            let w = noise(), hp = w - prev; prev = w
+            let x = hp * exp(-Double(j - h0) / rate * 70) * 0.03
+            L[j] += x * 0.8; R[j] += x * 1.2
+        }
+    }
+    t += beat
+}
+
+// Bell: sine partials with a quick decay.
+func bell(_ at: Double, _ midi: Double, _ gain: Double, _ decay: Double, _ pan: Double) {
+    let f = hz(midi), j0 = Int(at * rate)
+    for j in j0..<min(n, j0 + Int(decay * 5 * rate)) {
+        let u = Double(j - j0) / rate
+        let x = (sin(2 * .pi * f * u) + 0.28 * sin(2 * .pi * f * 2.01 * u) * exp(-u * 4) + 0.08 * sin(2 * .pi * f * 3.98 * u) * exp(-u * 9))
+            * exp(-u / decay) * min(1, u / 0.004) * gain
+        L[j] += x * (1 - pan); R[j] += x * pan
+        sendL[j] += x * 0.9 * (1 - pan); sendR[j] += x * 0.9 * pan
+    }
+}
+// Arpeggio in eighths over the shots.
+var step = 0
+t = pulseOn
+while t < pulseOff - 0.01 {
+    let i = chords.lastIndex(where: { $0.0 <= t + 0.001 })!
+    let notes = chords[i].2.map { $0 + 12 }
+    let pattern = [0, 2, 1, 3, 2, 1, 3, 2]
+    let note = notes[pattern[step % pattern.count] % notes.count]
+    let swell = smooth((t - pulseOn) / 4) * (step % 2 == 0 ? 1 : 0.7)
+    bell(t, note, 0.04 * swell, 0.32, step % 2 == 0 ? 0.35 : 0.65)
+    step += 1; t += beat / 2
+}
+// A chime as each title lands.
+for (at, notes) in [(0.35, [76.0, 81]), (5.1, [81.0, 88]), (11.6, [78.0, 85]), (16.35, [81.0, 86]), (20.6, [78.0, 83]), (27.1, [81.0, 88, 93])] {
+    for (k, m) in notes.enumerated() { bell(at + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
+}
+
+// Key clicks while typing (question, then the sticky note), and the tap on the source.
+func click(_ at: Double, _ gain: Double) {
+    let j0 = Int(at * rate)
+    var lp = 0.0
+    for j in j0..<min(n, j0 + Int(0.03 * rate)) {
+        let u = Double(j - j0) / rate
+        lp += 0.35 * (noise() - lp)
+        let x = (noise() - lp) * exp(-u * 260) * gain + sin(2 * .pi * 1900 * u) * exp(-u * 400) * gain * 0.4
+        L[j] += x * 0.9; R[j] += x * 1.1
+    }
+}
+for (start, end) in [(2.45, 4.35), (17.45, 20.0)] {
+    var c = start
+    while c < end { click(c, 0.10 + 0.04 * noise()); c += 0.048 + 0.02 * abs(noise()) + (abs(noise()) > 0.92 ? 0.09 : 0) }
+}
+click(14.28, 0.16)
+
+// Reverb on the send: a small Schroeder network per side.
+func reverb(_ input: [Double], _ offset: Int) -> [Double] {
+    var out = [Double](repeating: 0, count: n)
+    for (ms, fb) in [(29.7, 0.84), (37.1, 0.83), (41.1, 0.82), (43.7, 0.81)] {
+        let d = Int(ms * 48) + offset
+        var buf = [Double](repeating: 0, count: d), idx = 0, damp = 0.0
+        for j in 0..<n {
+            let y = buf[idx]
+            damp = y * 0.6 + damp * 0.4
+            buf[idx] = input[j] + damp * fb
+            idx = (idx + 1) % d
+            out[j] += y * 0.25
+        }
+    }
+    for ms in [5.0, 1.7] {
+        let d = Int(ms * 48) + offset / 3
+        var buf = [Double](repeating: 0, count: d), idx = 0
+        for j in 0..<n {
+            let y = buf[idx], x = out[j]
+            buf[idx] = x + y * 0.5
+            out[j] = y - 0.5 * x
+            idx = (idx + 1) % d
+        }
+    }
+    return out
+}
+let wetL = reverb(sendL, 0), wetR = reverb(sendR, 23)
+
+// Master: mix, gentle saturation, fades, normalise to -1 dBFS.
+var peak = 0.0
+for j in 0..<n {
+    let t = Double(j) / rate
+    let fade = smooth(t / 0.4) * (1 - smooth((t - (duration - 1.6)) / 1.6))
+    L[j] = tanh((L[j] + wetL[j] * 0.55) * 1.1) * fade
+    R[j] = tanh((R[j] + wetR[j] * 0.55) * 1.1) * fade
+    peak = max(peak, abs(L[j]), abs(R[j]))
+}
+let scale = 0.89 / peak
+var data = Data()
+func put32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { data.append(contentsOf: $0) } }
+func put16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { data.append(contentsOf: $0) } }
+data.append(contentsOf: Array("RIFF".utf8)); put32(UInt32(36 + n * 4)); data.append(contentsOf: Array("WAVEfmt ".utf8))
+put32(16); put16(1); put16(2); put32(48_000); put32(48_000 * 4); put16(4); put16(16)
+data.append(contentsOf: Array("data".utf8)); put32(UInt32(n * 4))
+var pcm = [Int16](repeating: 0, count: n * 2)
+for j in 0..<n { pcm[2 * j] = Int16(L[j] * scale * 32767); pcm[2 * j + 1] = Int16(R[j] * scale * 32767) }
+pcm.withUnsafeBytes { data.append(contentsOf: $0) }
+try! data.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+print("wrote \(CommandLine.arguments[1])")
