@@ -347,16 +347,18 @@
   };
 })();
 (() => {
-  // The Deck Tutor tour: the poster is the button; the film takes its place on the first tap.
-  const play=document.getElementById('tour-play');
-  const player=document.getElementById('tour-film');
-  if(!play||!player) return;
-  play.onclick=async()=>{
-    play.hidden=true;
-    player.hidden=false;
-    player.focus();
-    try {await player.play();} catch {player.controls=true;}
-  };
+  // The Deck Tutor tour and the Residency film: the poster is the button; the film takes its place on the first tap.
+  for(const [button,film] of [['tour-play','tour-film'],['duo-play','duo-film']]) {
+    const play=document.getElementById(button);
+    const player=document.getElementById(film);
+    if(!play||!player) continue;
+    play.onclick=async()=>{
+      play.hidden=true;
+      player.hidden=false;
+      player.focus();
+      try {await player.play();} catch {player.controls=true;}
+    };
+  }
 })();
 (() => {
   // Yearly billing is ten months' price: two months free.
