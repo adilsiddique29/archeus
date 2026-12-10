@@ -1,9 +1,10 @@
 // Original score for the Residency film on iPhone Duo (duo.swift): synthesized, so there is nothing to license.
-// 100 BPM (0.6 s beats); the beat comes in as the phone opens flat (9.6 s), and the fold closes on a soft click (16.8 s).
+// About 86 BPM (0.7 s beats): the beat comes in as the phone opens flat (9.4 s), each of the app's views lands on a bar
+// (every 2.8 s from 17.8 s), and the fold closes on a soft click (33.6 s) before the end card (36.4 s).
 // Writes a 48 kHz stereo 16-bit WAV.  Usage: swiftc -O -swift-version 5 duo-score.swift -o duo-score && ./duo-score out.wav
 import Foundation
 
-let rate = 48_000.0, duration = 24.6, beat = 0.6
+let rate = 48_000.0, duration = 41.2, beat = 0.7
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
 var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
@@ -16,14 +17,20 @@ func noise() -> Double { seed = seed &* 6364136223846793005 &+ 14426950408889634
 let chords: [(Double, Double, [Double])] = [
     (0.0, 38, [57, 61, 64, 66]),   // Dmaj9: close on the map
     (4.8, 35, [57, 62, 66, 73]),   // Bm9: "114 programs. One map."
-    (7.8, 31, [59, 62, 66, 69]),   // Gmaj9: it unfolds
-    (12.6, 33, [61, 64, 66, 71]),  // A6/9: into the northeast
-    (15.0, 35, [57, 62, 66, 69]),  // Bm7: it folds
-    (17.4, 31, [59, 62, 66, 74]),  // Gmaj7: "Folded or open."
-    (19.8, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
+    (7.6, 31, [59, 62, 66, 69]),   // Gmaj9: it unfolds
+    (12.2, 33, [61, 64, 66, 71]),  // A6/9: into your list
+    (15.0, 35, [57, 62, 66, 69]),  // Bm7: narrowed to your list
+    (17.8, 31, [59, 62, 66, 74]),  // Gmaj7: a program in depth
+    (20.6, 38, [57, 61, 64, 66]),  // Dmaj9: Compare
+    (23.4, 35, [57, 62, 66, 73]),  // Bm9: Deadlines
+    (26.2, 31, [59, 62, 66, 69]),  // Gmaj9: Externships
+    (29.0, 33, [61, 64, 66, 71]),  // A6/9: the Rank list
+    (31.8, 35, [57, 62, 66, 69]),  // Bm7: it folds
+    (33.9, 31, [59, 62, 66, 74]),  // Gmaj7: "Folded or open."
+    (36.4, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
 ]
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
-let pulseOn = 9.6, pulseOff = 19.8, hatsOn = 12.6, arpOn = 1.2
+let pulseOn = 9.4, pulseOff = 36.0, hatsOn = 13.6, arpOn = 1.2
 
 // Sidechain: everything sustained dips a little after each kick.
 func duck(_ t: Double) -> Double {
@@ -110,7 +117,7 @@ while t < pulseOff - 0.01 {
     step += 1; t += beat / 2
 }
 // A chime as each title lands.
-for (at, notes) in [(4.75, [76.0, 81]), (9.65, [78.0, 85]), (17.35, [81.0, 86]), (20.6, [81.0, 88, 93])] {
+for (at, notes) in [(4.75, [76.0, 81]), (9.45, [78.0, 85]), (17.75, [81.0, 86]), (33.85, [81.0, 86]), (37.2, [81.0, 88, 93])] {
     for (k, m) in notes.enumerated() { bell(at + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
 }
 
@@ -138,13 +145,13 @@ func air(_ at: Double, _ len: Double, _ gain: Double, rising: Bool) {
         L[j] += l; R[j] += r; sendL[j] += l * 0.8; sendR[j] += r * 0.8
     }
 }
-air(9.6, 1.8, 0.16, rising: true)      // the cover half swings open
-air(9.6, 1.4, 0.08, rising: false)
-air(16.8, 1.8, 0.12, rising: true)     // and closes again
-air(19.8, 1.2, 0.14, rising: true)     // into the end card
-air(20.45, 1.6, 0.09, rising: false)   // the orb opens into its wave
+air(9.4, 1.8, 0.16, rising: true)      // the cover half swings open
+air(9.4, 1.4, 0.08, rising: false)
+air(33.6, 1.8, 0.12, rising: true)     // and closes again
+air(36.4, 1.2, 0.14, rising: true)     // into the end card
+air(37.05, 1.6, 0.09, rising: false)   // the orb opens into its wave
 // A soft low thump as it lies flat, as it closes, and where the beat lets go.
-for (at, g) in [(9.6, 0.19), (16.8, 0.13), (19.8, 0.17)] {
+for (at, g) in [(9.4, 0.19), (33.6, 0.13), (36.4, 0.17)] {
     let j0 = Int(at * rate)
     for j in j0..<min(n, j0 + Int(1.2 * rate)) {
         let u = Double(j - j0) / rate
@@ -152,7 +159,7 @@ for (at, g) in [(9.6, 0.19), (16.8, 0.13), (19.8, 0.17)] {
         L[j] += x; R[j] += x
     }
 }
-click(16.8, 0.12); click(16.83, 0.06)
+click(33.6, 0.12); click(33.63, 0.06)
 let V = [Double](repeating: 0, count: n), duckEnv = [Double](repeating: 1, count: n)
 
 // Reverb on the send: a small Schroeder network per side.

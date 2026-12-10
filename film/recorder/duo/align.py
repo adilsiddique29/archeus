@@ -44,14 +44,17 @@ for y in range(y0,y1):
                 q=(a+dx,b+dy)
                 if q in seen or not(x0<=q[0]<x1 and y0<=q[1]<y1): continue
                 if hit(*q)==k: seen.add(q); st.append(q)
-        if len(pts)>=12: blobs.append((k,sum(p[0] for p in pts)/len(pts),sum(p[1] for p in pts)/len(pts),len(pts)))
+        if len(pts)>=12:
+            bw=max(p[0] for p in pts)-min(p[0] for p in pts)+1; bh=max(p[1] for p in pts)-min(p[1] for p in pts)+1
+            if k==2 and len(pts)/(bw*bh)<0.6: continue   # a white ring (on your list), not a filled dot
+            blobs.append((k,sum(p[0] for p in pts)/len(pts),sum(p[1] for p in pts)/len(pts),len(pts)))
 print('blobs',len(blobs), 'white', [b for b in blobs if b[0]==2])
 J=json.load(open(info)); dots=[d for d in J['dots'] if d['cls']=='d']
 def kind(f): return 2 if '230' in f else (0 if '127' in f else 1)
 # isolated dots only (no neighbour within 14 css px) to avoid merged blobs
 iso=[d for d in dots if all((d is e) or (d['x']-e['x'])**2+(d['y']-e['y'])**2>14**2 for e in dots)]
 # initial guess from the white dot and Puerto Rico (largest x among dots below 75% height)
-wd=[d for d in dots if kind(d['fill'])==2][0]; wb=[b for b in blobs if b[0]==2][0]
+wd=[d for d in dots if kind(d['fill'])==2][0]; wb=max([b for b in blobs if b[0]==2],key=lambda b:b[3])
 pr=max([d for d in dots if d['y']>0.8*J['rect'][3]], key=lambda d:d['x'])
 prb=max([b for b in blobs if b[2]>y0+0.8*(y1-y0)], key=lambda b:b[1])
 s=(prb[1]-wb[1])/(pr['x']-wd['x']); bx=wb[1]-s*wd['x']; by=wb[2]-s*wd['y']

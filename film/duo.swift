@@ -1,14 +1,20 @@
-// Renders the Residency film for iPhone Duo: the real app's Map, captured from the iOS Simulator on the iPhone Duo
-// (cover screen folded, inner screen open), set into Apple's iPhone Duo device art and folded in perspective.
-// It opens close on the map's northeast cluster, pulls back to the folded phone, unfolds to the whole country,
-// pushes in, folds again, and ends on the wordmark. Same type, backdrop and orb as cut.swift and tour.swift.
+// Renders the Residency film for iPhone Duo: the real app, captured from the iOS Simulator on the iPhone Duo (cover
+// screen folded, inner screen open) with made-up data, set into Apple's iPhone Duo device art and folded in perspective.
+// It opens close on the map's northeast cluster, pulls back to the folded phone, unfolds to the whole country, moves in
+// on the programs on your list (ringed), narrows the map to your list, then steps through a program's page, Compare,
+// Deadlines, Externships and the Rank list, folds closed on your list and ends on the wordmark.
+// Sharpness: each frame is drawn at twice the film's size and scaled down with Lanczos; every screen is pre-shrunk
+// with Lanczos to about its size on screen before it is put in perspective; and the map is the app's own SVG, rendered
+// at 8x (open) and 14x (folded) and laid over the screenshot exactly where the Simulator draws it (fitted to the dots,
+// within 0.2 px), with the screenshot's map area painted in the card's colour underneath. So the dots, the rings and the
+// state lines stay crisp however close the camera is.
 // Usage: swiftc -O -swift-version 5 duo.swift -o duo
 //        ./duo <assets dir> <fonts dir> <orb dir> | ffmpeg -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i - ...
-// <assets dir> holds bezel/mock-outer.png and mock-inner.png (the site's duo-outer/duo-inner art as PNG),
-// bezel/mask0.png and mask1.png (the Simulator's own cover and inner screen shapes, from the iPhone Duo device type),
-// screens/cover-map.png (1398x2034) and open-map.png (2853x2007) from the Simulator, and screens/map-hi.png:
-// the app's own map SVG at 14x, rendered at the width the Simulator lays it out at (recorder/duo/maphi.cjs).
-// <orb dir> holds orb-end/ (recorder/orb.cjs). Optional: "t0-t1" renders only that range, and a 5th takes every nth frame.
+// <assets dir>: bezel/mock-outer.png and mock-inner.png (the site's duo-outer/duo-inner art as PNG), bezel/mask0.png
+// and mask1.png (the Simulator's cover and inner screen shapes, from the iPhone Duo device type); cap/: the Simulator
+// screenshots (cover-map, cover-mylist at 1398x2034; open-*, o2-* at 2853x2007) and the sharp maps hi-cover*.png and
+// hi-open*.png from recorder/duo/maphi.cjs. <orb dir> holds orb-end/ (recorder/orb.cjs).
+// Optional: "t0-t1" renders only that range, and a 5th argument takes every nth frame.
 import Foundation
 import CoreGraphics
 import CoreText
@@ -19,7 +25,8 @@ let args = CommandLine.arguments
 let assets = args[1], fontsDir = args[2], srcDir = args[3]
 let W = 1920, H = 1200, FPS = 30
 let Wd = Double(W), Hd = Double(H)
-let duration = 24.6
+let endAt = 36.4
+let duration = endAt + 4.8
 
 // MARK: easing
 func clamp(_ x: Double, _ a: Double = 0, _ b: Double = 1) -> Double { min(b, max(a, x)) }
@@ -141,12 +148,30 @@ func drawOrb(_ ctx: CGContext, _ img: CGImage, centerY: Double, sphere: Double, 
 
 
 // MARK: the device
-// Device space is the open phone's art (3093x2247 px): the hinge is the vertical line x = 1546; the cover half
-// folds about it. Cover art (1574x2194) sits with its hinge edge (x = 36) on that line and its body 26 px lower.
-let ci = CIContext(options: [.workingColorSpace: space, .outputColorSpace: space])
+// Device space is the open phone's art (3093x2247 px): the hinge is the vertical line x = 1546; the cover half folds
+// about it. Cover art (1574x2194) sits with its hinge edge (x = 36) on that line and its body 26 px lower.
+let SS = 2.0
+let Ws = Wd * SS, Hs = Hd * SS
+let ci = CIContext(options: [.workingColorSpace: space, .outputColorSpace: space, .cacheIntermediates: false])
 func ciImage(_ path: String) -> CIImage { CIImage(cgImage: loadImage(path)) }
 func bake(_ img: CIImage) -> CIImage { CIImage(cgImage: ci.createCGImage(img, from: img.extent)!) }
-// A screenshot into the art: CI is bottom-up, so `top` counts from the art's top edge.
+func cap(_ name: String) -> String { assets + "/cap/" + name + ".png" }
+
+// A screenshot with its map area (`rect`, top-left px) painted in the map card's own colour, (18,21,27) at the top to
+// (16,19,24) at the bottom, as sampled from the captures; `clip` keeps the paint inside the card's rounded corners.
+func paintedShot(_ path: String, rect: CGRect, clip: CGRect? = nil, radius: Double = 0) -> CIImage {
+    let img = loadImage(path), w = img.width, h = img.height
+    let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    c.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+    let flip = { (r: CGRect) in CGRect(x: r.minX, y: Double(h) - r.maxY, width: r.width, height: r.height) }
+    if let k = clip { c.addPath(CGPath(roundedRect: flip(k), cornerWidth: radius, cornerHeight: radius, transform: nil)); c.clip() }
+    c.clip(to: flip(rect))
+    let g = CGGradient(colorsSpace: space, colors: [rgb(0x12151B), rgb(0x101318)] as CFArray, locations: [0, 1])!
+    let fr = flip(rect)
+    c.drawLinearGradient(g, start: CGPoint(x: 0, y: fr.maxY), end: CGPoint(x: 0, y: fr.minY), options: [])
+    return CIImage(cgImage: c.makeImage()!)
+}
 func screenInto(_ art: CIImage, _ shot: CIImage, _ mask: CIImage, left: Double, top: Double) -> CIImage {
     let y = art.extent.height - top - shot.extent.height
     let m = mask.transformed(by: CGAffineTransform(scaleX: shot.extent.width / mask.extent.width, y: shot.extent.height / mask.extent.height))
@@ -155,34 +180,48 @@ func screenInto(_ art: CIImage, _ shot: CIImage, _ mask: CIImage, left: Double, 
     return shot.transformed(by: CGAffineTransform(translationX: left, y: y))
         .applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: art, kCIInputMaskImageKey: m]).cropped(to: art.extent)
 }
-let coverShot = ciImage(assets + "/screens/cover-map.png"), openShot = ciImage(assets + "/screens/open-map.png")
-let coverFace = bake(screenInto(ciImage(assets + "/bezel/mock-outer.png"), coverShot, ciImage(assets + "/bezel/mask0.png"), left: 88, top: 80))
-let innerMask = ciImage(assets + "/bezel/mask1.png").oriented(.right)
-let innerMask0 = innerMask.transformed(by: CGAffineTransform(translationX: -innerMask.extent.minX, y: -innerMask.extent.minY))
-let inner = bake(screenInto(ciImage(assets + "/bezel/mock-inner.png"), openShot, innerMask0, left: 120, top: 120))
-let hinge = 1546.0, innerH = inner.extent.height
-let innerLeft = inner.cropped(to: CGRect(x: 0, y: 0, width: hinge, height: innerH))
-let innerRight = inner.cropped(to: CGRect(x: hinge, y: 0, width: inner.extent.width - hinge, height: innerH))
-    .transformed(by: CGAffineTransform(translationX: -hinge, y: 0))
-let coverH = coverFace.extent.height, coverW = coverFace.extent.width
+let mockOuter = ciImage(assets + "/bezel/mock-outer.png"), mockInner = ciImage(assets + "/bezel/mock-inner.png")
+let coverMask = ciImage(assets + "/bezel/mask0.png")
+let innerMaskR = ciImage(assets + "/bezel/mask1.png").oriented(.right)
+let innerMask = innerMaskR.transformed(by: CGAffineTransform(translationX: -innerMaskR.extent.minX, y: -innerMaskR.extent.minY))
+let hinge = 1546.0, innerH = mockInner.extent.height, innerW = mockInner.extent.width
+let coverH = mockOuter.extent.height, coverW = mockOuter.extent.width
 let coverHingeX = 36.0, coverDrop = 26.0, freeEdge = 1488.0
 
-// The macro: the map's own SVG at 14 px per CSS px sits over the cover screen, 3 px per CSS px there, at the offset
-// the Simulator draws it (fitted to all 114 dots, within 0.11 px). Under it, the screenshot's map is softened so
-// only the sharp map reads. It fades out as the camera pulls back past 2.2x, where the screenshot alone is sharp.
-let hiMap = ciImage(assets + "/screens/map-hi.png")
-let mapOrigin = (x: 88 + 56.466, y: 80 + 734.483), hiScale = 3.0 / 14.0
-let hiPlaced = hiMap.transformed(by: CGAffineTransform(scaleX: hiScale, y: hiScale))
-    .transformed(by: CGAffineTransform(translationX: mapOrigin.x, y: coverH - mapOrigin.y - hiMap.extent.height * hiScale))
-    .cropped(to: CGRect(x: 0, y: 0, width: 88 + 1192, height: coverH))   // stop short of the native button rail
-let mapRect = CGRect(x: 88 + 50, y: coverH - (80 + 1478), width: 1150, height: 1478 - 730)
-let softMap = bake(coverFace.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: ["inputRadius": 9]).cropped(to: mapRect))
-func coverWithMacro(_ mix: Double) -> CIImage {
-    if mix <= 0.001 { return coverFace }
-    let a = CIVector(x: 0, y: 0, z: 0, w: CGFloat(mix))
-    let fade: (CIImage) -> CIImage = { $0.applyingFilter("CIColorMatrix", parameters: ["inputAVector": a]) }
-    return fade(hiPlaced).composited(over: fade(softMap).composited(over: coverFace))
+// A face of the phone with its screen in, and the sharp map laid over it: `hiRect` is where the map sits, in face px.
+struct Face { let art: CIImage; let hi: CIImage?; let hiRect: CGRect; var plain: CIImage? = nil }   // plain: the screen unpainted, for the fold
+// Folded: the map's SVG starts (56.461, 734.478) Simulator px into the cover screen at 3 px per CSS px. It stops short
+// of the native button rail (x 1195), which the Simulator draws over the map's right edge.
+let coverMapRect = CGRect(x: 56.461, y: 734.478, width: 1195 - 56.461, height: 245.25 * 3)
+let coverCard = CGRect(x: 58, y: 736, width: 1282, height: 734)
+func coverFace(_ shot: String, _ hi: String) -> Face {
+    let art = bake(screenInto(mockOuter, paintedShot(cap(shot), rect: coverMapRect, clip: coverCard, radius: 36), coverMask, left: 88, top: 80))
+    let m = ciImage(cap(hi)), cut = (1195 - 56.461) / 3 * 14
+    let crop = m.cropped(to: CGRect(x: 0, y: 0, width: cut, height: m.extent.height))
+    return Face(art: art, hi: crop, hiRect: CGRect(x: 88 + coverMapRect.minX, y: 80 + coverMapRect.minY, width: cut * 3 / 14, height: m.extent.height * 3 / 14))
 }
+// Open: the SVG starts (420.092, 768.512) Simulator px into the inner screen, 586.6 CSS px wide, at 3 px per CSS px.
+let openMapRect = CGRect(x: 420.092, y: 768.512, width: 586.594 * 3, height: 366.984 * 3)
+func innerFace(_ shot: String, _ hi: String? = nil) -> Face {
+    guard let hi = hi else { return Face(art: bake(screenInto(mockInner, ciImage(cap(shot)), innerMask, left: 120, top: 120)), hi: nil, hiRect: .zero) }
+    let art = bake(screenInto(mockInner, paintedShot(cap(shot), rect: openMapRect), innerMask, left: 120, top: 120))
+    let m = ciImage(cap(hi))
+    return Face(art: art, hi: m, hiRect: CGRect(x: 120 + openMapRect.minX, y: 120 + openMapRect.minY, width: m.extent.width * 3 / 8, height: m.extent.height * 3 / 8),
+                plain: bake(screenInto(mockInner, ciImage(cap(shot)), innerMask, left: 120, top: 120)))
+}
+let coverStart = coverFace("cover-map", "hi-cover"), coverEnd = coverFace("cover-mylist", "hi-cover-mylist")
+let mapAll = innerFace("open-map-hidden", "hi-open"), mapMine = innerFace("open-map-mylist", "hi-open-mylist")
+let program = innerFace("o2-program-p072"), compare = innerFace("o2-view-compare"), deadlines = innerFace("o2-view-deadlines")
+let externships = innerFace("o2-view-externships"), rank = innerFace("o2-view-rank")
+
+// The open screen over time: each change dissolves over 0.4 s, centred on its time.
+let innerSeq: [(Double, Face)] = [(0, mapAll), (15.4, mapMine), (17.8, program), (20.6, compare), (23.4, deadlines), (26.2, externships), (29.0, rank)]
+func innerAt(_ t: Double) -> [(Face, Double)] {
+    let i = innerSeq.lastIndex(where: { $0.0 - 0.2 <= t }) ?? 0
+    let w = i == 0 ? 1 : smooth((t - (innerSeq[i].0 - 0.2)) / 0.4)
+    return w >= 1 ? [(innerSeq[i].1, 1)] : [(innerSeq[i - 1].1, 1), (innerSeq[i].1, w)]
+}
+func coverAt(_ t: Double) -> Face { t < 20 ? coverStart : coverEnd }
 
 struct V3 { var x, y, z: Double }
 struct Cam { var cx, cy, k, yaw, pitch, ox, oy: Double }
@@ -194,30 +233,50 @@ func rotate(_ p: V3, _ c: Cam) -> V3 {
     (y, z) = (y * cos(b) - z * sin(b), y * sin(b) + z * cos(b))
     return V3(x: x + center.x, y: y + center.y, z: z)
 }
-// Film position (top-left origin) of a device point.
+// Position (top-left origin) of a device point in the twice-size frame.
 func project(_ p: V3, _ c: Cam) -> CGPoint {
     let r = rotate(p, c), t = rotate(V3(x: c.cx, y: c.cy, z: 0), c)
     let s = (Dp - t.z) / (Dp - r.z)
-    return CGPoint(x: Wd / 2 + c.ox + c.k * (r.x - t.x) * s, y: Hd / 2 + c.oy + c.k * (r.y - t.y) * s)
+    return CGPoint(x: SS * (Wd / 2 + c.ox + c.k * (r.x - t.x) * s), y: SS * (Hd / 2 + c.oy + c.k * (r.y - t.y) * s))
 }
 // A point on the folding half, `u` px from the hinge, `v` px down; theta 0 = closed over the right half, 180 = open.
 func fold(_ u: Double, _ v: Double, _ theta: Double, back: Double = 0) -> V3 {
     let th = theta * .pi / 180
     return V3(x: hinge + u * cos(th) + back * sin(th), y: v, z: u * sin(th) - back * cos(th))
 }
-func place(_ img: CIImage, _ q: [CGPoint]) -> CIImage {
-    let v = q.map { CIVector(x: $0.x, y: Hd - $0.y) }
-    return img.applyingFilter("CIPerspectiveTransform", parameters: ["inputTopLeft": v[0], "inputTopRight": v[1], "inputBottomRight": v[2], "inputBottomLeft": v[3]])
-}
 func area(_ q: [CGPoint]) -> Double {
     var s = 0.0
     for i in 0..<4 { let a = q[i], b = q[(i + 1) % 4]; s += Double(a.x * b.y - b.x * a.y) }
     return s / 2
 }
-func shade(_ img: CIImage, _ f: Double) -> CIImage {
+// Shrink an image with Lanczos to a little over the size it will have on screen, so the perspective never minifies by
+// much (a straight bilinear minify is what makes fine type and thin lines shimmer).
+func prescale(_ img: CIImage, _ q: [CGPoint]) -> CIImage {
+    func d(_ a: CGPoint, _ b: CGPoint) -> Double { hypot(Double(a.x - b.x), Double(a.y - b.y)) }
+    let s = max(max(d(q[0], q[1]), d(q[3], q[2])) / Double(img.extent.width), max(d(q[0], q[3]), d(q[1], q[2])) / Double(img.extent.height))
+    if s >= 0.75 { return img }
+    let base = img.transformed(by: CGAffineTransform(translationX: -img.extent.minX, y: -img.extent.minY))
+    return base.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: min(1, s * 1.3), kCIInputAspectRatioKey: 1])
+}
+func place(_ img: CIImage, _ q: [CGPoint]) -> CIImage {
+    let v = q.map { CIVector(x: $0.x, y: CGFloat(Hs) - $0.y) }
+    return prescale(img, q).applyingFilter("CIPerspectiveTransform", parameters: ["inputTopLeft": v[0], "inputTopRight": v[1], "inputBottomRight": v[2], "inputBottomLeft": v[3]])
+}
+func shade(_ img: CIImage, _ f: Double, alpha: Double = 1) -> CIImage {
     let g = CGFloat(f)
     return img.applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: g, y: 0, z: 0, w: 0),
-        "inputGVector": CIVector(x: 0, y: g, z: 0, w: 0), "inputBVector": CIVector(x: 0, y: 0, z: g, w: 0)])
+        "inputGVector": CIVector(x: 0, y: g, z: 0, w: 0), "inputBVector": CIVector(x: 0, y: 0, z: g, w: 0),
+        "inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(alpha))])
+}
+func quad(_ r: CGRect, _ map: (Double, Double) -> V3, _ c: Cam) -> [CGPoint] {
+    [map(r.minX, r.minY), map(r.maxX, r.minY), map(r.maxX, r.maxY), map(r.minX, r.maxY)].map { project($0, c) }
+}
+// A face and its sharp map, both carried by the same plane.
+func faceLayer(_ f: Face, _ map: (Double, Double) -> V3, _ c: Cam, light: Double, alpha: Double) -> CIImage {
+    let full = CGRect(x: 0, y: 0, width: f.art.extent.width, height: f.art.extent.height)
+    var img = place(shade(f.art, light, alpha: alpha), quad(full, map, c))
+    if let hi = f.hi { img = place(shade(hi, light, alpha: alpha), quad(f.hiRect, map, c)).composited(over: img) }
+    return img
 }
 // The titanium edge of the folding half, seen as it passes side-on.
 let edgeArt: CIImage = {
@@ -227,56 +286,65 @@ let edgeArt: CIImage = {
         "inputColor0": CIColor(red: 0.47, green: 0.55, blue: 0.68), "inputColor1": CIColor(red: 0.08, green: 0.1, blue: 0.14)])!.outputImage!
     return bake(h.cropped(to: CGRect(x: 64, y: 0, width: 64, height: 512)).composited(over: g.cropped(to: CGRect(x: 0, y: 0, width: 64, height: 512))))
 }()
+let hingeShadow = CIFilter(name: "CILinearGradient", parameters: ["inputPoint0": CIVector(x: 0, y: 0), "inputPoint1": CIVector(x: 900, y: 0),
+    "inputColor0": CIColor(red: 1, green: 1, blue: 1), "inputColor1": CIColor(red: 0, green: 0, blue: 0)])!.outputImage!
 
-func device(_ c: Cam, theta: Double, macro: Double) -> CIImage {
-    var out = CIImage.empty()
+func device(_ c: Cam, theta: Double, t: Double) -> CIImage {
     let th = theta * .pi / 180
     // The folding half's outer normal, after the phone's own turn: how squarely it faces the camera.
-    let n0 = rotate(V3(x: center.x - sin(th), y: center.y, z: cos(th)), c), facing = n0.z
+    let facing = rotate(V3(x: center.x - sin(th), y: center.y, z: cos(th)), c).z
+    let light = 0.42 + 0.58 * pow(abs(facing), 0.8)
+    if theta >= 179.95 {
+        // Open flat: the inner face is one plane, so its sharp map rides on it whole.
+        var out = CIImage.empty()
+        for (f, a) in innerAt(t) { out = faceLayer(f, { V3(x: $0, y: $1, z: 0) }, c, light: 1, alpha: a).composited(over: out) }
+        return out
+    }
+    var out = CIImage.empty()
+    let top = innerAt(t).last!.0, inner = top.plain ?? top.art
     if theta > 0.3 {
         // The right half of the inner screen, shadowed near the hinge while the cover half stands over it.
-        let q = [V3(x: hinge, y: 0, z: 0), V3(x: hinge + innerRight.extent.width, y: 0, z: 0),
-                 V3(x: hinge + innerRight.extent.width, y: innerH, z: 0), V3(x: hinge, y: innerH, z: 0)].map { project($0, c) }
+        let right = inner.cropped(to: CGRect(x: hinge, y: 0, width: innerW - hinge, height: innerH)).transformed(by: CGAffineTransform(translationX: -hinge, y: 0))
         let s = sin(th) * 0.6
-        var img = innerRight
+        var img = right
         if s > 0.01 {
-            let mask = CIFilter(name: "CILinearGradient", parameters: ["inputPoint0": CIVector(x: 0, y: 0), "inputPoint1": CIVector(x: 900, y: 0),
-                "inputColor0": CIColor(red: 1, green: 1, blue: 1), "inputColor1": CIColor(red: 0, green: 0, blue: 0)])!.outputImage!
-            img = shade(innerRight, 1 - s).applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: shade(innerRight, 1 - s * 0.35), kCIInputMaskImageKey: mask])
-                .cropped(to: innerRight.extent)
+            img = shade(right, 1 - s).applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: shade(right, 1 - s * 0.35), kCIInputMaskImageKey: hingeShadow])
+                .cropped(to: right.extent)
         }
-        out = place(img, q).composited(over: out)
+        out = place(img, quad(CGRect(x: 0, y: 0, width: innerW - hinge, height: innerH), { V3(x: hinge + $0, y: $1, z: 0) }, c)).composited(over: out)
         if abs(facing) < 0.6 {
-            let top = 58.0, bottom = 2188.0, t = 54.0
-            let e = [fold(freeEdge, top, theta), fold(freeEdge, top, theta, back: t), fold(freeEdge, bottom, theta, back: t), fold(freeEdge, bottom, theta)].map { project($0, c) }
+            let top = 58.0, bottom = 2188.0, d = 54.0
+            let e = [fold(freeEdge, top, theta), fold(freeEdge, top, theta, back: d), fold(freeEdge, bottom, theta, back: d), fold(freeEdge, bottom, theta)].map { project($0, c) }
             out = place(edgeArt, e).composited(over: out)
         }
     }
     // The folding half: its cover face while it faces the camera, then the left half of the inner screen.
-    let cq = [fold(-coverHingeX, coverDrop, theta), fold(coverW - coverHingeX, coverDrop, theta),
-              fold(coverW - coverHingeX, coverH + coverDrop, theta), fold(-coverHingeX, coverH + coverDrop, theta)].map { project($0, c) }
-    let light = 0.42 + 0.58 * pow(abs(facing), 0.8)
-    if area(cq) > 0 {
-        out = place(shade(coverWithMacro(macro), light), cq).composited(over: out)
+    let coverMap = { (x: Double, y: Double) in fold(x - coverHingeX, y + coverDrop, theta) }
+    if area(quad(CGRect(x: 0, y: 0, width: coverW, height: coverH), coverMap, c)) > 0 {
+        out = faceLayer(coverAt(t), coverMap, c, light: light, alpha: 1).composited(over: out)
     } else {
-        let lq = [fold(hinge, 0, theta), fold(0, 0, theta), fold(0, innerH, theta), fold(hinge, innerH, theta)].map { project($0, c) }
-        out = place(shade(innerLeft, light), lq).composited(over: out)
+        let left = inner.cropped(to: CGRect(x: 0, y: 0, width: hinge, height: innerH))
+        out = place(shade(left, light), quad(CGRect(x: 0, y: 0, width: hinge, height: innerH), { fold(hinge - $0, $1, theta) }, c)).composited(over: out)
     }
     return out
 }
 
-// MARK: camera keys (device px; k = film px per device px; yaw and pitch in degrees; ox, oy shift the framing)
+// MARK: camera keys (device px; k = film px per device px; yaw and pitch in degrees; oy shifts the framing)
 struct Key { let t: Double; let c: Cam }
 func K(_ t: Double, _ cx: Double, _ cy: Double, _ k: Double, _ yaw: Double = 0, _ pitch: Double = 0, _ oy: Double = 0) -> Key {
     Key(t: t, c: Cam(cx: cx, cy: cy, k: k, yaw: yaw, pitch: pitch, ox: 0, oy: oy))
 }
-// NE cluster on the cover screen: Simulator px (1100, 990) + screen (88, 80) + cover offset (1510, 26).
+// The northeast cluster: on the cover, Simulator px (1100, 990) + screen (88, 80) + cover offset (1510, 26);
+// on the open screen, Simulator px (1988, 1143) + screen (120, 120).
 let keys = [
     K(0.0, 2698, 1096, 4.0), K(1.2, 2688, 1094, 3.75),
     K(5.4, 2290, 1123, 0.40, -16, 5, -70), K(7.8, 2290, 1123, 0.41, -11, 3, -70),       // the folded phone
-    K(9.6, 1546, 1123, 0.48, -4, 1, -8), K(10.8, 1546, 1123, 0.49, 0, 0, -8),             // unfolded
-    K(12.9, 2104, 1286, 1.15), K(14.1, 2110, 1290, 1.21),                                 // into the northeast
-    K(15.0, 1546, 1123, 0.50, -3, 1, -8), K(16.8, 2290, 1123, 0.42, -12, 3, -70), K(19.8, 2290, 1123, 0.43, -6, 2, -70),
+    K(9.6, 1546, 1123, 0.42, -4, 1, -70), K(11.9, 1546, 1123, 0.43, 0, 0, -70),           // unfolded
+    K(13.5, 2108, 1263, 1.12), K(14.3, 2112, 1266, 1.18),                                 // into your list
+    K(15.4, 1546, 1123, 0.42, 0, 0, -70),
+    K(17.8, 1546, 1123, 0.42, 0, 0, -70), K(20.6, 1590, 1123, 0.43, -3, 1, -70), K(23.4, 1510, 1123, 0.43, 3, 0, -70),
+    K(26.2, 1590, 1123, 0.435, -3, 1, -70), K(29.0, 1520, 1123, 0.43, 2, 0, -70), K(31.8, 1546, 1123, 0.42, 0, 0, -70),
+    K(33.6, 2290, 1123, 0.42, -12, 3, -70), K(36.4, 2290, 1123, 0.43, -6, 2, -70),       // folded again
 ]
 func camera(_ t: Double) -> Cam {
     guard let i = keys.lastIndex(where: { $0.t <= t }), i + 1 < keys.count else { return (t < keys[0].t ? keys.first! : keys.last!).c }
@@ -287,31 +355,39 @@ func camera(_ t: Double) -> Cam {
     return Cam(cx: mix(a.cx, b.cx, w), cy: mix(a.cy, b.cy, w), k: k, yaw: mix(a.yaw, b.yaw, s), pitch: mix(a.pitch, b.pitch, s),
                ox: mix(a.ox, b.ox, s), oy: mix(a.oy, b.oy, s))
 }
-func hingeAngle(_ t: Double) -> Double { 180 * smoother((t - 7.8) / 1.8) * (1 - smoother((t - 15.0) / 1.8)) }
+func hingeAngle(_ t: Double) -> Double { 180 * smoother((t - 7.6) / 1.8) * (1 - smoother((t - 31.8) / 1.8)) }   // open flat on the downbeat at 9.4 s
 
 // MARK: type
-struct Caption { let t0, t1: Double; let lines: [Line] }
+struct Caption { let t0, t1: Double; let text: String }
 let capFont = font("FKGroteskTrial-Medium.otf", 54)
 let word = font("FKGroteskTrial-Medium.otf", 148), sub = font("FKGroteskTrial-Regular.otf", 38)
 let captions = [
-    Caption(t0: 4.6, t1: 7.7, lines: [Line(text: "114 programs. One map.", font: capFont, fill: .white, y: 1108, delay: 0)]),
-    Caption(t0: 17.2, t1: 19.6, lines: [Line(text: "Folded or open.", font: capFont, fill: .white, y: 1108, delay: 0)]),
+    Caption(t0: 4.6, t1: 7.7, text: "114 programs. One map."),
+    Caption(t0: 9.9, t1: 12.0, text: "Your list, circled."),
+    Caption(t0: 15.5, t1: 17.7, text: "Narrow it to your list."),
+    Caption(t0: 18.0, t1: 20.5, text: "Every program, in depth."),
+    Caption(t0: 20.8, t1: 23.3, text: "Compare them side by side."),
+    Caption(t0: 23.6, t1: 26.1, text: "Every deadline, counting down."),
+    Caption(t0: 26.4, t1: 28.9, text: "Externships, clashes caught."),
+    Caption(t0: 29.2, t1: 31.7, text: "Rank them by fit."),
+    Caption(t0: 34.0, t1: 36.2, text: "Folded or open."),
 ]
-let endAt = 19.8
 
 func render(_ ctx: CGContext, _ t: Double) {
     drawBackdrop(ctx)
-    let fade = 1 - smooth((t - 19.5) / 0.6)
+    let fade = 1 - smooth((t - (endAt - 0.3)) / 0.6)
     if fade > 0 {
         let c = camera(t)
-        var img = device(c, theta: hingeAngle(t), macro: smooth((c.k - 1.3) / 0.9))
-        let focus = 18 * (1 - smooth(t / 1.0))   // a rack focus onto the dots as the film opens
-        if focus > 0.2 { img = img.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: ["inputRadius": focus]) }
-        let cg = ci.createCGImage(img, from: full)!
+        var img = device(c, theta: hingeAngle(t), t: t)
+        let focus = 18 * SS * (1 - smooth(t / 1.0))   // a rack focus onto the dots as the film opens
+        if focus > 0.4 { img = img.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: ["inputRadius": focus]) }
+        let small = img.cropped(to: CGRect(x: 0, y: 0, width: Ws, height: Hs))
+            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: 1 / SS, kCIInputAspectRatioKey: 1])
+        let cg = ci.createCGImage(small, from: full)!
         ctx.saveGState(); ctx.setAlpha(fade); ctx.draw(cg, in: full); ctx.restoreGState()
     }
     for cap in captions where t >= cap.t0 && t < cap.t1 {
-        for l in cap.lines { drawLine(ctx, l, age: t - cap.t0, out: (t - (cap.t1 - 0.35)) / 0.35) }
+        drawLine(ctx, Line(text: cap.text, font: capFont, fill: .white, y: 1108, delay: 0), age: t - cap.t0, out: (t - (cap.t1 - 0.35)) / 0.35)
     }
     if t >= endAt {
         let age = t - endAt
