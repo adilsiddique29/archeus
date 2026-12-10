@@ -347,6 +347,18 @@
   };
 })();
 (() => {
+  // The Deck Tutor tour: the poster is the button; the film takes its place on the first tap.
+  const play=document.getElementById('tour-play');
+  const player=document.getElementById('tour-film');
+  if(!play||!player) return;
+  play.onclick=async()=>{
+    play.hidden=true;
+    player.hidden=false;
+    player.focus();
+    try {await player.play();} catch {player.controls=true;}
+  };
+})();
+(() => {
   // Yearly billing is ten months' price: two months free.
   const toggles=document.querySelectorAll('[data-billing]');
   const dollars=cents=>'$'+(cents/100).toFixed(2).replace(/\.00$/,'');
