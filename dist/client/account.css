@@ -131,8 +131,6 @@
   .list-heading{height:43px}
   .account-heading h1{font-size:10vw!important}
   .saved-row .text-action{font-size:.87rem}
-  footer{flex-wrap:wrap;justify-content:center;gap:14px;padding-block:24px}
-  footer .wordmark{width:100%;justify-content:center}
 }
 @media(max-width:370px){
   nav{gap:10px}

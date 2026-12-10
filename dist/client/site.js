@@ -6,9 +6,6 @@
   const orb = mountArcheusOrb(byId('orb'));
   const skip = byId('skip');
   const hero = document.querySelector('.hero');
-  let seenIntro = false;
-  try { seenIntro = sessionStorage.getItem('archeusHello') === 'seen'; } catch {}
-
   function finish(early = false) {
     if (skip.hidden) return;
     if (early) hero.classList.remove('playing');
@@ -16,7 +13,6 @@
     body.classList.remove('introducing');
     body.classList.add('opening-in');
     orb.setActive(true);
-    try { sessionStorage.setItem('archeusHello','seen'); } catch {}
   }
 
   function play() {
@@ -43,7 +39,8 @@
     if (scrollY > 24) finish(true);
     header.classList.toggle('solid',scrollY > 70);
   }, {passive:true});
-  if (!motion.matches && !seenIntro && !location.hash && scrollY < 2) play();
+  // The page opens straight onto the hero; the signature intro plays only on request.
+  if (!motion.matches && !location.hash && scrollY < 2) body.classList.add('opening-in');
 
   const nav = byId('navigation');
   const menu = byId('app-menu');
@@ -83,8 +80,8 @@
       target.classList.add('seen');
       observer.unobserve(target);
     }
-  },{rootMargin:'0px 0px -7% 0px'});
-  for (const section of document.querySelectorAll('.app,.voice,.tour,.sync')) {
+  },{rootMargin:'0px 0px 8% 0px'});
+  for (const section of document.querySelectorAll('.app,.voice,.tour,.sync,.journey,.closing,.pricing')) {
     section.classList.add('reveal');
     observer.observe(section);
   }
@@ -348,6 +345,30 @@
     player.focus();
     try {await player.play();} catch {player.controls=true;}
   };
+})();
+(() => {
+  // Yearly billing is ten months' price: two months free.
+  const toggles=document.querySelectorAll('[data-billing]');
+  const dollars=cents=>'$'+(cents/100).toFixed(2).replace(/\.00$/,'');
+  function bill(period) {
+    for(const toggle of toggles) toggle.setAttribute('aria-pressed',String(toggle.dataset.billing===period));
+    for(const card of document.querySelectorAll('.plan[data-plan]')) {
+      const monthly=Number(card.dataset.price);
+      const yearly=period==='year';
+      card.querySelector('[data-amount]').textContent=dollars(yearly ? Math.round(monthly*10/12) : monthly);
+      card.querySelector('[data-unit]').textContent=yearly ? '/ month, billed yearly' : '/ month';
+      card.querySelector('[data-note]').textContent=yearly ?
+        dollars(monthly*10)+' a year' : dollars(Number(card.dataset.separate))+'/mo if bought separately';
+    }
+  }
+  for(const toggle of toggles) toggle.onclick=()=>bill(toggle.dataset.billing);
+})();
+(() => {
+  const mark=document.querySelector('.closing-orb');
+  if(!mark) return;
+  const closingOrb=mountArcheusOrb(mark);
+  closingOrb.setActive(false);
+  new IntersectionObserver(([entry])=>closingOrb.setActive(entry.isIntersecting)).observe(mark);
 })();
 (() => {
  const section=document.getElementById('siri');

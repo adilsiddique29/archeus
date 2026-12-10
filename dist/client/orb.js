@@ -186,7 +186,7 @@ void main(){
       frameId = 0;
       if (!lens || document.hidden) return;
       if (lastFrame !== null && active && !reducedMotion.matches) {
-        elapsed += 0.32 * Math.min(0.05, (timestamp - lastFrame) / 1000);
+        elapsed += 0.16 * Math.min(0.05, (timestamp - lastFrame) / 1000);
       }
       lastFrame = timestamp;
       lens.draw(cssWidth, cssHeight, diameter, elapsed);

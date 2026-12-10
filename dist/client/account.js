@@ -4,6 +4,7 @@
   const picker = byId('get-started');
   const auth = byId('sign-in');
   const profile = byId('profile');
+  const legal = [byId('terms'),byId('privacy')];
   const save = byId('save-plan');
   const choices = [...picker.querySelectorAll('input')];
   const hosted = document.body.hasAttribute('data-hosted');
@@ -28,20 +29,38 @@
     if (text && !retry) toastTimer = setTimeout(()=>box.hidden=true,6500);
   }
 
+  // Stage plans come from the pricing cards, so prices live in one place.
+  const plans = [...document.querySelectorAll('.plan[data-plan]')].map(card=>({
+    name:card.dataset.name, apps:card.dataset.apps.split(' '), price:Number(card.dataset.price)
+  }));
+  const appName = key => byId(key)?.dataset.name || key;
+
+  // The cheapest way to cover the chosen apps: any mix of stage plans plus single apps.
   function quote(list) {
-    const subtotal = list.reduce((sum,item)=>sum + Number(item.dataset.price),0);
-    const rate = Math.max(0,list.length-1)*0.5;
-    const saving = Math.round(subtotal*rate/100);
-    return {subtotal,rate,saving,total:subtotal-saving};
+    const chosen = new Map(list.map(item=>[item.value,Number(item.dataset.price)]));
+    const subtotal = [...chosen.values()].reduce((sum,price)=>sum+price,0);
+    let best = {total:subtotal, used:[], covered:new Set()};
+    for (let mask=1; mask < 1<<plans.length; mask++) {
+      const used = plans.filter((_,index)=>mask & 1<<index);
+      if (!used.every(plan=>plan.apps.some(app=>chosen.has(app)))) continue;
+      const covered = new Set(used.flatMap(plan=>plan.apps));
+      const total = used.reduce((sum,plan)=>sum+plan.price,0) +
+        [...chosen].filter(([app])=>!covered.has(app)).reduce((sum,[,price])=>sum+price,0);
+      if (total < best.total) best = {total, used, covered};
+    }
+    const extras = [...best.covered].filter(app=>!chosen.has(app)).map(appName);
+    return {subtotal, total:best.total, saving:subtotal-best.total, used:best.used, extras};
   }
 
   function drawEstimate(view,list) {
-    const {subtotal, rate, saving, total} = quote(list);
+    const {subtotal, total, saving, used, extras} = quote(list);
     const count = list.length===1 ? '1 app' : list.length+' apps';
+    const planLabel = used.length ? used.map(plan=>plan.name).join(' + ')+(used.length>1?' plans':' plan') : 'Stage plan savings';
     view.querySelector('.costs').innerHTML =
-      '<div><span>'+count+'</span><span>'+money(subtotal)+'</span></div>'+
-      '<div><span>Bundle discount'+(rate ? ' · '+rate+'%' : '')+'</span>'+
+      '<div><span>'+count+' at single-app prices</span><span>'+money(subtotal)+'</span></div>'+
+      '<div><span>'+planLabel+'</span>'+
       (saving ? '<span class="saving">−'+money(saving)+'</span>' : '<span>'+money(0)+'</span>')+'</div>'+
+      (extras.length ? '<div class="extras"><span>Also included: '+extras.join(', ')+'</span></div>' : '')+
       '<div class="total"><b>'+money(total)+'</b><span>/ month</span></div>';
     return count+'  ·  '+money(total)+' / month';
   }
@@ -67,7 +86,13 @@
     setPicks(checked().length===choices.length ? [] : choices.map(c=>c.value));
   };
   picker.onchange = () => { editing = true; drawPicker(); };
-  byId('add-to-plan').onclick = () => {
+  for (const card of document.querySelectorAll('.plan[data-plan]')) {
+    card.querySelector('[data-choose]').onclick = () => {
+      editing = true;
+      setPicks(card.dataset.apps.split(' '));
+    };
+  }
+    byId('add-to-plan').onclick = () => {
     editing = true;
     setPicks([...keys(),byId('chosen').value]);
     byId('downloads').close();
@@ -128,7 +153,7 @@
 
   const originalTitle = document.title;
   function route() {
-    const view = [picker,auth,profile].find(page=>'#'+page.id===location.hash);
+    const view = [picker,auth,profile,...legal].find(page=>'#'+page.id===location.hash);
     const wasOverview = pages.hidden;
     if (view===profile && !active && ready) {
       if (user) active=true;
@@ -136,7 +161,7 @@
     }
     pages.hidden=!view;
     byId('overview').hidden=!!view;
-    for (const section of [picker,auth,profile]) section.hidden = section!==view || (section===profile && !active);
+    for (const section of [picker,auth,profile,...legal]) section.hidden = section!==view || (section===profile && !active);
     if (view===auth && !loginOrb) loginOrb=mountArcheusOrb(byId('login-orb'));
     loginOrb?.setActive(view===auth);
     if (view!==auth) pending=false;
@@ -144,7 +169,7 @@
       if (!byId('skip').hidden) byId('skip').click();
       document.querySelector('video')?.pause();
       updateAccount();
-      document.title = ({'get-started':'Get started','sign-in':'Welcome',profile:'Profile'})[view.id]+' · archeus';
+      document.title = ({'get-started':'Get started','sign-in':'Welcome',profile:'Profile',terms:'Terms of Service',privacy:'Privacy Policy'})[view.id]+' · archeus';
       window.scrollTo({top:0,behavior:'instant'});
     } else {
       document.title=originalTitle;
