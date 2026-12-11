@@ -7,7 +7,7 @@ const {boot} = require('./boot.cjs');
 const S = require('./script.cjs');
 const fs = require('node:fs');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
-const DSF = +arg('dsf', 3), EVERY = +arg('every', 1), OUT = arg('out', __dirname + '/frames2'), END = +arg('end', 27.6), FPS = 30;
+const DSF = +arg('dsf', 3), EVERY = +arg('every', 1), OUT = arg('out', __dirname + '/frames2'), END = +arg('end', 32.4), FPS = 30;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
@@ -70,8 +70,15 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
     const P1 = {n: 1, src: 'deck', i: 0, key: 'film-pv-1', title: 'The pressure–volume loop', unit: 'Cardiovascular physiology'};
     const P2 = {n: 1, src: 'deck', i: 1, key: 'film-pv-2', title: 'Afterload and ventricular emptying', unit: 'Cardiovascular physiology'};
     const W1 = {n: 2, src: 'web', i: 0, key: 'web:0', title: 'Afterload', unit: 'Web', topic: 'en.wikipedia.org', url: 'https://en.wikipedia.org/wiki/Afterload'};
+    const W2 = {n: 3, src: 'web', i: 1, key: 'web:1', title: 'Cardiac output', unit: 'Web', topic: 'en.wikipedia.org', url: 'https://en.wikipedia.org/wiki/Cardiac_output'};
     const words = s => { const t = s.match(/\*\*[^*]+\*\*[.,:]?\s*|\[S\d\]\s*|\S+\s*/g); const o = []; let c = ''; for (const k of t) { c += k; if (c.length >= 11 || /\n/.test(k)) { o.push(c); c = ''; } } if (c) o.push(c); return o; };
-    const A1 = '**Yes, it falls.** On your slide, a higher **afterload** means the ventricle empties less, so **stroke volume** drops. [S1]\n\n**Beyond your slides:** as afterload increases, **cardiac output decreases**. [S2]';
+    // Beyond: the slide's half of the answer, then what the two web pages add (each point is one those pages make).
+    const A1 = '**Yes, it falls.**\nOn your slide, a higher **afterload** means the ventricle empties less, so **stroke volume** drops. [S1]\n\n**Beyond your slides**\n'
+      + '- **The math:** cardiac output is heart rate × stroke volume, so a smaller stroke volume means less output unless the heart rate rises. [S3]\n'
+      + '- **The direction:** as afterload increases, **cardiac output decreases**. [S2]\n'
+      + '- **Over time:** a weak ventricle dilates, its wall stress rises, and the higher afterload limits output further. [S2]\n'
+      + '- **In the clinic:** this is the basis for **afterload reduction** as a treatment strategy in heart failure. [S2]\n\n'
+      + '**For the exam:** afterload ↑, ESV ↑, SV ↓. [S1]';
     const VG = ['STEM: A left ventricle fills to 120 mL and empties to 50 mL on each beat. [S1]\n', 'QUESTION: What is its stroke volume?\n', 'A. 50 mL\nB. 70 mL\nC. 120 mL\n', 'D. 170 mL\nE. 2.4 mL\n---\n',
       'ANSWER: B — 70 mL [S1]\nWHY: Stroke volume is the loop’s width, EDV − ESV: 120 − 50 = 70 mL. [S1]\n', 'WHY NOT: A — 50 mL is the end-systolic volume, the blood left behind. [S1]'];
     const A2 = '**Less emptying.** Higher aortic pressure opposes ejection, so with preload and contractility unchanged, **ESV rises** and **stroke volume falls**. [S1]';
@@ -82,27 +89,27 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
       {t: 3.0, aim: async () => (await page.evaluate(() => window.__mark('#cslMenuList button, #cslMenuList [role=option], #cslMenuList li', 'Claude Opus 5.5'))) && '[data-film]'},
       {t: 4.6, aim: () => '#cslWeb'},
       {t: 7.1, aim: () => '#cslSend'},
-      {t: 10.3, aim: () => '#cslWeb'},
-      {t: 11.4, aim: async () => (await page.evaluate(() => window.__mark('#cslPanel button', 'Vignette me', true))) && '[data-film]'},
-      {t: 14.4, aim: async () => (await page.evaluate(() => window.__mark('#cslBody .csl-vig button', 'B 70 mL', true))) && '[data-film]'},
-      {t: 17.3, aim: async () => (await page.evaluate(() => window.__mark('#cslBody button', 'Got it', true))) && '[data-film]'},
-      {t: 18.5, aim: () => '#cslIn', focus: true},
-      {t: 21.2, aim: () => '#cslSend'},
-      {t: 23.9, aim: async () => (await page.evaluate(() => window.__mark('#cslBody button[data-act=ffolder]', 'Add to folder', true))) && '[data-film]'},
-      {t: 25.2, aim: async () => (await page.evaluate(() => window.__mark('#fdPop button, #fdPop [role=option], #fdPop li', 'Cardio boards'))) && '[data-film]'},
+      {t: 15.1, aim: () => '#cslWeb'},
+      {t: 16.2, aim: async () => (await page.evaluate(() => window.__mark('#cslPanel button', 'Vignette me', true))) && '[data-film]'},
+      {t: 19.2, aim: async () => (await page.evaluate(() => window.__mark('#cslBody .csl-vig button', 'B 70 mL', true))) && '[data-film]'},
+      {t: 22.1, aim: async () => (await page.evaluate(() => window.__mark('#cslBody button', 'Got it', true))) && '[data-film]'},
+      {t: 23.3, aim: () => '#cslIn', focus: true},
+      {t: 26.0, aim: () => '#cslSend'},
+      {t: 28.7, aim: async () => (await page.evaluate(() => window.__mark('#cslBody button[data-act=ffolder]', 'Add to folder', true))) && '[data-film]'},
+      {t: 30.0, aim: async () => (await page.evaluate(() => window.__mark('#fdPop button, #fdPop [role=option], #fdPop li', 'Cardio boards'))) && '[data-film]'},
     ];
     const typing = [];
     { let k = 5.05; for (const ch of Q1) { k += ch === ' ' ? .058 : .036 + (typing.length % 7 === 3 ? .018 : 0); typing.push([k, ch]); } }
-    { let k = 18.85; for (const ch of Q2) { k += ch === ' ' ? .05 : .032 + (typing.length % 6 === 2 ? .016 : 0); typing.push([k, ch]); } }
+    { let k = 23.65; for (const ch of Q2) { k += ch === ' ' ? .05 : .032 + (typing.length % 6 === 2 ? .016 : 0); typing.push([k, ch]); } }
     const emits = [];
-    emits.push([7.6, 'cites', [P1, W1]], [7.6, 'widened', 'web'], [7.6, 'ground', {outside: 1, weak: false}]);
-    words(A1).forEach((c, i) => emits.push([7.7 + i * .075, 'delta', {t: c}]));
-    emits.push([7.7 + words(A1).length * .075 + .1, 'done', null]);
-    emits.push([11.9, 'cites', [P1]], [11.9, 'ground', {outside: 0, weak: false}]);
-    emits.push([12.3, 'delta', {t: VG.join('')}], [12.3, 'done', null]);
-    emits.push([21.7, 'cites', [P2]], [21.7, 'ground', {outside: 0, weak: false}]);
-    words(A2).forEach((c, i) => emits.push([21.8 + i * .075, 'delta', {t: c}]));
-    emits.push([21.8 + words(A2).length * .075 + .1, 'done', null]);
+    emits.push([7.6, 'cites', [P1, W1, W2]], [7.6, 'widened', 'web'], [7.6, 'ground', {outside: 2, weak: false}]);
+    words(A1).forEach((c, i) => emits.push([7.7 + i * .05, 'delta', {t: c}]));
+    emits.push([7.7 + words(A1).length * .05 + .1, 'done', null]);
+    emits.push([16.7, 'cites', [P1]], [16.7, 'ground', {outside: 0, weak: false}]);
+    emits.push([17.1, 'delta', {t: VG.join('')}], [17.1, 'done', null]);
+    emits.push([26.5, 'cites', [P2]], [26.5, 'ground', {outside: 0, weak: false}]);
+    words(A2).forEach((c, i) => emits.push([26.6 + i * .075, 'delta', {t: c}]));
+    emits.push([26.6 + words(A2).length * .075 + .1, 'done', null]);
     const geo = {clicks: []};
     let cx = 1040, cy = 560, ca = 0, last = [-1, -1], ci = 0, ti = 0, ei = 0, from = null, target = null, down = -1;
     const now = await page.evaluate(() => Date.now());
@@ -126,22 +133,25 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
       const idle = !target && (!nextC || nextC.t - t > 1.0) && down >= 0 && t - down > .5;
       if (idle) ca = Math.max(0, ca - 1 / (FPS * .25));
       if (ca > 0 && (Math.abs(cx - last[0]) > .2 || Math.abs(cy - last[1]) > .2)) { await page.mouse.move(cx, cy); last = [cx, cy]; }
-      // after the pick, the panel glides down to the grade row (rec 15.6 → 16.6)
-      if (t >= 15.6 && t <= 16.7) await page.evaluate(k => { const b = document.getElementById('cslBody'); if (window.__s0 === undefined) window.__s0 = b.scrollTop;
-        b.scrollTop = window.__s0 + (b.scrollHeight - b.clientHeight - window.__s0) * k; }, ease(prog(t, 15.6, 16.6)));
+      // once the Beyond answer is in, the panel glides down to its last lines and the sources, web ones labeled (rec 10.9 → 12.3)
+      if (t >= 10.9 && t <= 12.4) await page.evaluate(k => { const b = document.getElementById('cslBody'); if (window.__b0 === undefined) window.__b0 = b.scrollTop;
+        b.scrollTop = window.__b0 + (b.scrollHeight - b.clientHeight - window.__b0) * k; }, ease(prog(t, 10.9, 12.3)));
+      // after the pick, the panel glides down to the grade row (rec 20.4 → 21.4)
+      if (t >= 20.4 && t <= 21.5) await page.evaluate(k => { const b = document.getElementById('cslBody'); if (window.__s0 === undefined) window.__s0 = b.scrollTop;
+        b.scrollTop = window.__s0 + (b.scrollHeight - b.clientHeight - window.__s0) * k; }, ease(prog(t, 20.4, 21.4)));
       let typed = false; while (ti < typing.length && t >= typing[ti][0]) { await page.keyboard.insertText(typing[ti][1]); ti++; typed = true; }
       const typingNow = typing.some(([k]) => k > t - .25 && k < t + .25);
-      const caret = (t > 4.9 && t < 7.1) || (t > 18.55 && t < 21.2) ? 'ask' : null;
+      const caret = (t > 4.9 && t < 7.1) || (t > 23.35 && t < 26.0) ? 'ask' : null;
       await page.evaluate(v => { window.__typing = v; }, typed || typingNow);
       while (ei < emits.length && t >= emits[ei][0]) { const [, e, v] = emits[ei++];
         if (e === 'done') await page.evaluate(() => { window.__emit('done', {reason: 'ok', answered: true, cited: []}); window.__filmReply.close(); });
         else await page.evaluate(([e, v]) => window.__emit(e, v), [e, v]); }
       if (Math.abs(t - 3.9) < .02) geo.menuGone = await rect('#cslPanel');
       if (Math.abs(t - 2.4) < .02) geo.menu = await rect('#cslMenuList');
-      if (Math.abs(t - 10.5) < .02) { geo.ans1 = await rect('#cslBody .csl-a:last-of-type'); geo.body = await rect('#cslBody'); }
-      if (Math.abs(t - 13.5) < .02) geo.vig = await rect('#cslBody .csl-vig:last-of-type');
-      if (Math.abs(t - 25.0) < .02) geo.pop = await rect('#fdPop');
-      if (Math.abs(t - 26.5) < .02) geo.text = await page.evaluate(() => cslBody.innerText.slice(-400));
+      if (Math.abs(t - 14.5) < .02) { geo.ans1 = await rect('#cslBody .csl-a:last-of-type'); geo.body = await rect('#cslBody'); }
+      if (Math.abs(t - 18.3) < .02) geo.vig = await rect('#cslBody .csl-vig:last-of-type');
+      if (Math.abs(t - 29.8) < .02) geo.pop = await rect('#fdPop');
+      if (Math.abs(t - 31.3) < .02) geo.text = await page.evaluate(() => cslBody.innerText.slice(-400));
       await page.evaluate(a => { window.__paint(a); window.__sync(a.t * 1000); }, {cx, cy, ca, press, caret, t});
       if (i % EVERY === 0) fs.writeFileSync(OUT + '/' + String(i).padStart(5, '0') + '.jpg', await page.screenshot({type: 'jpeg', quality: 95}));
       if (i % 60 === 0) console.log('frame', i, 'of', total, ((Date.now() - t0) / 1000).toFixed(0) + 's');

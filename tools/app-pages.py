@@ -196,7 +196,7 @@ def extra(kind, a):
                  ('Keep what matters.', 'Under every answer: Simpler, Deeper, Teach it back, Ask me tomorrow, Note, and Add to folder for the slides it cited.')]
         grid = ''.join('<li><h3>%s</h3><p>%s</p></li>' % (h, p) for h, p in cards)
         return (film('ask', 'Ask archeus.', 'Open the orb on a slide and ask what’s on your mind. Follow the answer back to its source.',
-                     'chat-poster.webp?v=20261211a', 'archeus-chat.mp4?v=20261211b', 'Ask archeus', 'ask')
+                     'chat-poster.webp?v=20261211a', 'archeus-chat.mp4?v=20261211c', 'Ask archeus', 'ask')
                 .replace('</div></section>', '<ul class="pp-cards">%s</ul></div></section>' % grid, 1))
     if kind == 'annotate':
         shots = [('mac-select.webp', 'Select text', 'Select any phrase to bring up its tools: Explain, High-yield?, Flashcard, Read, Highlight and Note.'),

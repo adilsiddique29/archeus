@@ -18,7 +18,7 @@ let args = CommandLine.arguments
 let srcDir = args[1], fontsDir = args[2]
 let W = 1920, H = 1200, FPS = 30
 let Wd = Double(W), Hd = Double(H)
-let duration = 65.4
+let duration = 70.2
 
 // MARK: easing
 func clamp(_ x: Double, _ a: Double = 0, _ b: Double = 1) -> Double { min(b, max(a, x)) }
@@ -206,22 +206,23 @@ let cards = [
                                      Line(text: "Claude, GPT-OSS, Llama, Qwen and Kimi.", font: sub, fill: .soft, y: 680, delay: 0.55)], orb: nil, fadeOut: 0.28),
     Card(t0: 30.0, t1: 31.8, lines: [Line(text: "Go beyond your slides.", font: big, fill: .white, y: 560, delay: 0.15),
                                      Line(text: "Web answers, always labeled as web.", font: sub, fill: .soft, y: 680, delay: 0.55)], orb: nil, fadeOut: 0.28),
-    Card(t0: 37.8, t1: 39.0, lines: [Line(text: "Vignette me.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
-    Card(t0: 46.2, t1: 47.4, lines: [Line(text: "Keep what matters.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
-    Card(t0: 56.4, t1: 58.2, lines: [Line(text: "Pick up where you left off.", font: mid, fill: .white, y: 548, delay: 0.15),
+    Card(t0: 42.6, t1: 43.8, lines: [Line(text: "Vignette me.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
+    Card(t0: 51.0, t1: 52.2, lines: [Line(text: "Keep what matters.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
+    Card(t0: 61.2, t1: 63.0, lines: [Line(text: "Pick up where you left off.", font: mid, fill: .white, y: 548, delay: 0.15),
                                      Line(text: "On iPhone.", font: mid, fill: .soft, y: 666, delay: 0.5)], orb: nil, fadeOut: 0.28),
     // The orb opens into its speaking wave over the wordmark, then settles.
-    Card(t0: 61.2, t1: 65.4, lines: [Line(text: "archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
+    Card(t0: 66.0, t1: 70.2, lines: [Line(text: "archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
                                      Line(text: "Deck Tutor  ·  Mac and iPhone", font: sub, fill: .soft, y: 812, delay: 1.35)],
          orb: (orbEnd, 0.35, 455, 190), fadeOut: 0),
 ]
 let KM = [Key(t: 0.0, x: 1050, y: 430, z: 1.22), Key(t: 0.9, x: 1062, y: 600, z: 1.6), Key(t: 1.6, x: 1050, y: 455, z: 1.42), Key(t: 3.6, x: 1050, y: 450, z: 1.5)]
 let KB = [Key(t: 4.2, x: 1000, y: 650, z: 1.9), Key(t: 4.8, x: 1010, y: 662, z: 2.05), Key(t: 7.0, x: 1040, y: 655, z: 2.02),
-          Key(t: 7.7, x: 1050, y: 300, z: 1.75), Key(t: 10.2, x: 1050, y: 318, z: 1.82)]
-let KV = [Key(t: 10.8, x: 1050, y: 500, z: 1.5), Key(t: 11.7, x: 1050, y: 420, z: 1.45), Key(t: 13.2, x: 1050, y: 400, z: 1.62),
-          Key(t: 16.6, x: 1050, y: 480, z: 1.62), Key(t: 18.0, x: 1050, y: 560, z: 1.72)]
-let KF = [Key(t: 18.0, x: 1040, y: 640, z: 1.9), Key(t: 20.9, x: 1040, y: 652, z: 2.0), Key(t: 21.6, x: 1050, y: 400, z: 1.75),
-          Key(t: 23.2, x: 1060, y: 470, z: 1.85), Key(t: 24.4, x: 1010, y: 640, z: 1.65), Key(t: 25.6, x: 1010, y: 630, z: 1.65), Key(t: 27.0, x: 1050, y: 470, z: 1.8)]
+          Key(t: 7.7, x: 1050, y: 300, z: 1.75), Key(t: 9.2, x: 1050, y: 390, z: 1.62), Key(t: 10.9, x: 1050, y: 430, z: 1.52),
+          Key(t: 12.4, x: 1050, y: 440, z: 1.52), Key(t: 15.0, x: 1050, y: 446, z: 1.58)]
+let KV = [Key(t: 15.6, x: 1050, y: 500, z: 1.5), Key(t: 16.5, x: 1050, y: 420, z: 1.45), Key(t: 18.0, x: 1050, y: 400, z: 1.62),
+          Key(t: 21.4, x: 1050, y: 480, z: 1.62), Key(t: 22.8, x: 1050, y: 560, z: 1.72)]
+let KF = [Key(t: 22.8, x: 1040, y: 640, z: 1.9), Key(t: 25.7, x: 1040, y: 652, z: 2.0), Key(t: 26.4, x: 1050, y: 400, z: 1.75),
+          Key(t: 28.0, x: 1060, y: 470, z: 1.85), Key(t: 29.2, x: 1010, y: 640, z: 1.65), Key(t: 30.4, x: 1010, y: 630, z: 1.65), Key(t: 31.8, x: 1050, y: 470, z: 1.8)]
 let appShots = [
     // Opens close on the orb in its corner and draws back to the whole window; at the tap (4.2 s) the orb
     // flies to the chat's header as the panel grows in, all in frame, then the camera goes in after it.
@@ -244,14 +245,14 @@ let appShots = [
     // The features recording (app2). The model menu opens; Claude Opus 5.5 is picked (29.4 s).
     AppShot(t0: 26.4, t1: 30.0, offset: 26.4, keys: KM, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
     // Beyond on, a question the slides only half answer: the web source is labeled as web.
-    AppShot(t0: 31.8, t1: 37.8, offset: 27.6, keys: KB, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
+    AppShot(t0: 31.8, t1: 42.6, offset: 27.6, keys: KB, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
     // Vignette me: a board-style question from the slide, answered, graded.
-    AppShot(t0: 39.0, t1: 46.2, offset: 28.2, keys: KV, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
+    AppShot(t0: 43.8, t1: 51.0, offset: 28.2, keys: KV, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
     // A slide answer, then Add to folder.
-    AppShot(t0: 47.4, t1: 56.4, offset: 29.4, keys: KF, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
+    AppShot(t0: 52.2, t1: 61.2, offset: 29.4, keys: KF, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
 ]
 // Resume on the phone; the crop keeps the old burned-in caption out of frame.
-let phoneShot = (t0: 58.2, t1: 61.2, s0: 0.3, s1: 4.5)
+let phoneShot = (t0: 63.0, t1: 66.0, s0: 0.3, s1: 4.5)
 
 func render(_ ctx: CGContext, _ t: Double) {
     drawBackdrop(ctx)

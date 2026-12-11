@@ -4,7 +4,7 @@
 // Usage: swiftc -O -swift-version 5 score.swift -o score && ./score out.wav [narration-ask]
 import Foundation
 
-let rate = 48_000.0, duration = 65.4, beat = 0.6
+let rate = 48_000.0, duration = 70.2, beat = 0.6
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
 var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
@@ -22,13 +22,13 @@ let chords: [(Double, Double, [Double])] = [
     (20.4, 35, [57, 62, 66, 69]),  // Bm7: the note
     (24.6, 28, [55, 59, 62, 66]),  // Em9: choose your model
     (30.0, 31, [59, 62, 66, 69]),  // Gmaj9: beyond the slides
-    (37.8, 33, [61, 64, 66, 71]),  // A6/9: vignette me
-    (46.2, 35, [57, 62, 66, 73]),  // Bm9: keep what matters
-    (56.4, 31, [59, 62, 66, 74]),  // Gmaj7: the phone
-    (61.2, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
+    (42.6, 33, [61, 64, 66, 71]),  // A6/9: vignette me
+    (51.0, 35, [57, 62, 66, 73]),  // Bm9: keep what matters
+    (61.2, 31, [59, 62, 66, 74]),  // Gmaj7: the phone
+    (66.0, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
 ]
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
-let pulseOn = 10.2, pulseOff = 61.2, hatsOn = 15.6, arpOn = 2.4
+let pulseOn = 10.2, pulseOff = 66.0, hatsOn = 15.6, arpOn = 2.4
 
 // Sidechain: everything sustained dips a little after each kick.
 func duck(_ t: Double) -> Double {
@@ -115,7 +115,7 @@ while t < pulseOff - 0.01 {
     step += 1; t += beat / 2
 }
 // A chime as each title lands.
-for (at, notes) in [(0.45, [76.0, 81]), (6.3, [81.0, 88]), (15.8, [78.0, 85]), (20.55, [81.0, 86]), (24.8, [79.0, 86]), (30.2, [81.0, 88]), (38.0, [78.0, 85]), (46.4, [81.0, 86]), (56.6, [78.0, 83]), (62.0, [81.0, 88, 93])] {
+for (at, notes) in [(0.45, [76.0, 81]), (6.3, [81.0, 88]), (15.8, [78.0, 85]), (20.55, [81.0, 86]), (24.8, [79.0, 86]), (30.2, [81.0, 88]), (42.8, [78.0, 85]), (51.2, [81.0, 86]), (61.4, [78.0, 83]), (66.8, [81.0, 88, 93])] {
     for (k, m) in notes.enumerated() { bell(at + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
 }
 
@@ -149,14 +149,14 @@ do {
         k += ch == " " ? 0.058 : 0.036 + (n2 % 7 == 3 ? 0.018 : 0); n2 += 1
         click(k, ch == " " ? 0.05 : 0.08 + 0.03 * noise())
     }
-    k = 18.85 + 29.4
+    k = 23.65 + 29.4
     for ch in "Why does stroke volume fall when afterload rises?" {
         k += ch == " " ? 0.05 : 0.032 + (n2 % 6 == 2 ? 0.016 : 0); n2 += 1
         click(k, ch == " " ? 0.05 : 0.08 + 0.03 * noise())
     }
 }
 // Mouse: the orb, send, the source, and the double-click that drops the note.
-for at in [4.2, 10.2, 18.6, 21.9, 22.02, 27.6, 29.4, 32.2, 34.7, 39.6, 42.6, 45.5, 47.9, 50.6, 53.3, 54.6] { click(at, 0.17) }
+for at in [4.2, 10.2, 18.6, 21.9, 22.02, 27.6, 29.4, 32.2, 34.7, 44.4, 47.4, 50.3, 52.7, 55.4, 58.1, 59.4] { click(at, 0.17) }
 
 // Air: a filtered-noise swell that rises into a moment and cuts off there, or falls away from it.
 func air(_ at: Double, _ len: Double, _ gain: Double, rising: Bool) {
@@ -173,10 +173,10 @@ func air(_ at: Double, _ len: Double, _ gain: Double, rising: Bool) {
 }
 air(4.2, 0.5, 0.16, rising: false)     // the orb lifts off to the chat
 air(10.2, 1.5, 0.15, rising: true)     // into the answer
-air(61.2, 1.2, 0.16, rising: true)     // into the end card
-air(61.85, 1.6, 0.10, rising: false)   // the orb opens into its wave
+air(66.0, 1.2, 0.16, rising: true)     // into the end card
+air(66.65, 1.6, 0.10, rising: false)   // the orb opens into its wave
 // A soft low thump where the beat comes in and where it lets go.
-for at in [10.2, 61.2] {
+for at in [10.2, 66.0] {
     let j0 = Int(at * rate)
     for j in j0..<min(n, j0 + Int(1.2 * rate)) {
         let u = Double(j - j0) / rate
@@ -216,8 +216,8 @@ let wetL = reverb(sendL, 0), wetR = reverb(sendR, 23)
 // The narration (ask-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
 // second argument. Missing clips are skipped, so the score builds without a voice too. The music ducks under the voice.
 let VOICE: [(Double, String)] = [(2.7, "line-01.wav"), (9.4, "line-02.wav"), (17.5, "line-03.wav"), (21.75, "line-04.wav"),
-    (26.45, "line-05.wav"), (32.3, "line-06.wav"), (39.4, "line-07.wav"), (48.4, "line-08.wav"), (57.7, "line-09.wav"),
-    (61.7, "line-10.wav")]
+    (26.45, "line-05.wav"), (32.3, "line-06.wav"), (38.3, "line-06b.wav"), (44.2, "line-07.wav"), (53.2, "line-08.wav"),
+    (62.5, "line-09.wav"), (66.5, "line-10.wav")]
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))
