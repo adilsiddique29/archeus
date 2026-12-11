@@ -26,3 +26,14 @@
     }, {rootMargin: '0px 0px 8% 0px'}).observe(features);
   }
 })();
+(() => {
+  // The Ask archeus tile: the live orb, drawn at full screen resolution, with the wave moving as if it were answering.
+  const mark = document.getElementById('tile-orb');
+  if (!mark || !window.mountArcheusOrb) return;
+  const orb = mountArcheusOrb(mark, {
+    maxScale: 3, maxPixels: 1600, speed: 0.34,
+    level: t => 0.34 + 0.16 * Math.sin(t * 2.3) + 0.07 * Math.sin(t * 5.1 + 1.3),
+  });
+  orb.setActive(false);
+  new IntersectionObserver(([entry]) => orb.setActive(entry.isIntersecting)).observe(mark);
+})();

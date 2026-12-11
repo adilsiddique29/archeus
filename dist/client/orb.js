@@ -98,7 +98,7 @@ void main(){
     throw new Error(message);
   }
 
-  function createLens(canvas) {
+  function createLens(canvas, options = {}) {
     const attributes = { alpha: true, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true };
     const gl = canvas.getContext('webgl', attributes) || canvas.getContext('experimental-webgl', attributes);
     if (!gl) return null;
@@ -134,7 +134,8 @@ void main(){
 
     return {
       draw(cssWidth, cssHeight, diameter, seconds) {
-        const resolution = Math.min(window.devicePixelRatio || 1, 1.6, 780 / Math.max(cssWidth, cssHeight));
+        // Options: maxScale and maxPixels raise the drawing resolution; level(seconds) sets how lively the wave is.
+        const resolution = Math.min(window.devicePixelRatio || 1, options.maxScale || 1.6, (options.maxPixels || 780) / Math.max(cssWidth, cssHeight));
         const width = Math.max(1, Math.round(cssWidth * resolution));
         const height = Math.max(1, Math.round(cssHeight * resolution));
         if (canvas.width !== width || canvas.height !== height) {
@@ -145,7 +146,7 @@ void main(){
         gl.uniform2f(uniforms.u_res, width, height);
         gl.uniform1f(uniforms.u_orbR, diameter / 2);
         gl.uniform1f(uniforms.u_time, seconds);
-        gl.uniform1f(uniforms.u_level, 0.05 + 0.04 * Math.sin(seconds * 1.1));
+        gl.uniform1f(uniforms.u_level, options.level ? options.level(seconds) : 0.05 + 0.04 * Math.sin(seconds * 1.1));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       },
       dispose() {
@@ -155,7 +156,7 @@ void main(){
     };
   }
 
-  window.mountArcheusOrb = function mountArcheusOrb(root) {
+  window.mountArcheusOrb = function mountArcheusOrb(root, options = {}) {
     const canvas = document.createElement('canvas');
     const still = document.createElement('img');
     canvas.className = 'archeus-orb__canvas';
@@ -186,7 +187,7 @@ void main(){
       frameId = 0;
       if (!lens || document.hidden) return;
       if (lastFrame !== null && active && !reducedMotion.matches) {
-        elapsed += 0.16 * Math.min(0.05, (timestamp - lastFrame) / 1000);
+        elapsed += (options.speed || 0.16) * Math.min(0.05, (timestamp - lastFrame) / 1000);
       }
       lastFrame = timestamp;
       lens.draw(cssWidth, cssHeight, diameter, elapsed);
@@ -204,7 +205,7 @@ void main(){
 
     function loadLens() {
       try {
-        lens = createLens(canvas);
+        lens = createLens(canvas, options);
       } catch {
         lens = null;
       }
