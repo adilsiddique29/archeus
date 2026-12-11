@@ -14,11 +14,14 @@ async function portUp() {
   }
   throw new Error('server did not start');
 }
-exports.boot = async function ({width = 1440, height = 900, dsf = 2, fakeClock = false} = {}) {
+exports.boot = async function ({width = 1440, height = 900, dsf = 2, fakeClock = false, canned = false, consult = 'film'} = {}) {
   require('node:fs').rmSync(path.join(__dirname, 'state'), {recursive: true, force: true}); require('node:fs').mkdirSync(path.join(__dirname, 'state'));
+  // canned: the app's own offline demo engine, with throwaway test keys in a throwaway state folder (nothing leaves the Mac)
+  if (canned) require('node:fs').writeFileSync(path.join(__dirname, 'state', 'config.json'), JSON.stringify({claude_key: 'sk-ant-film-test-0000000000', groq_key: 'gsk_film_test_0000000000'}));
   const server = spawn('/usr/bin/python3', [APP + '/code/serve_tutor.py'], {
     env: {...process.env, TUTOR_DECK_DIR: path.join(__dirname, 'app'), TUTOR_STATE_DIR: path.join(__dirname, 'state'),
-          TUTOR_FONTS: APP + '/code/fonts', TUTOR_PORT: String(PORT), TUTOR_ASSETS: path.join(__dirname, 'app/tutor_assets')},
+          TUTOR_FONTS: APP + '/code/fonts', TUTOR_PORT: String(PORT), TUTOR_ASSETS: path.join(__dirname, 'app/tutor_assets'),
+          ...(canned ? {ARCHEUS_CANNED: '1', HTTPS_PROXY: 'http://127.0.0.1:9', HTTP_PROXY: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', http_proxy: 'http://127.0.0.1:9', NO_PROXY: '127.0.0.1,localhost'} : {})},
     stdio: ['ignore', 'pipe', 'pipe']});
   let slog = ''; server.stdout.on('data', d => slog += d); server.stderr.on('data', d => slog += d);
   await portUp();
@@ -30,10 +33,10 @@ exports.boot = async function ({width = 1440, height = 900, dsf = 2, fakeClock =
   await page.route(/.*/, route => {
     const u = route.request().url();
     if (!u.startsWith(ADDRESS)) return route.abort();
-    if (/\/(wake|siri|bridge|shell|tts|voices?|engine)\b/.test(new URL(u).pathname)) return route.abort();
+    if (/\/(wake|siri|bridge|shell|tts|voices?)\b/.test(new URL(u).pathname) || (!canned && /\/engine\b/.test(new URL(u).pathname))) return route.abort();
     return route.continue();
   });
-  await page.addInitScript(() => {
+  if (consult === 'film') await page.addInitScript(() => {
     const real = window.fetch.bind(window);
     window.fetch = function (resource, options) {
       const url = new URL(typeof resource === 'string' ? resource : resource.url, location.href);
