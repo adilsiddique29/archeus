@@ -296,7 +296,7 @@
     const key=chosen.value;
     const app=byId(key);
     byId('chosen-icon').src=app.querySelector('.logo').src;
-    preview.href='#'+key;
+    preview.href=key+'.html';
     preview.textContent='Explore '+app.dataset.name;
     const platforms=byId('platforms');
     platforms.replaceChildren();
