@@ -180,9 +180,11 @@ for (at, g) in [(8.6, 0.19), (26.6, 0.17), (44.4, 0.19), (75.9, 0.13), (78.9, 0.
 }
 // The narration (journey-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
 // second argument. Missing clips are skipped, so the score builds without a voice too. The music ducks under the voice.
-let VOICE: [(Double, String)] = [(2.9, "line-01.wav"), (6.0, "line-02.wav"), (11.6, "line-03.wav"), (17.0, "line-04.wav"), (21.55, "line-04b.wav"),
-    (29.8, "line-05.wav"), (37.4, "line-06.wav"), (47.2, "line-07.wav"), (53.0, "line-08.wav"), (61.6, "line-09.wav"),
-    (72.6, "line-10.wav"), (76.3, "line-11.wav")]
+let VOICE: [(Double, String)] = [(1.4, "line-01.wav"), (6.0, "line-02.wav"), (8.95, "line-03.wav"), (11.7, "line-04.wav"),
+    (17.0, "line-05.wav"), (22.7, "line-06.wav"), (26.95, "line-07.wav"), (31.3, "line-08.wav"),
+    (37.3, "line-09.wav"), (44.85, "line-10.wav"), (48.2, "line-11.wav"), (53.2, "line-12.wav"),
+    (59.3, "line-13.wav"), (63.4, "line-14.wav"), (70.6, "line-15.wav"), (76.15, "line-16.wav"),
+    (80.8, "line-17.wav")]
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))
