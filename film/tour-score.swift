@@ -1,7 +1,7 @@
 // Original score for the Deck Tutor tour (tour.swift): synthesized, so there is nothing to license.
 // 100 BPM (0.6 s beats) to match the cards; the key and mouse clicks sit on the exact frames of each
 // recording (recorder/tour/shoot.cjs, scene.json), moved by the shot's offset. Writes a 48 kHz stereo 16-bit WAV.
-// Usage: swiftc -O -swift-version 5 tour-score.swift -o tour-score && ./tour-score out.wav <teach frames dir>
+// Usage: swiftc -O -swift-version 5 tour-score.swift -o tour-score && ./tour-score out.wav <teach frames dir> [narration-tour]
 import Foundation
 
 let rate = 48_000.0, duration = 47.4, beat = 0.6
@@ -193,6 +193,22 @@ for (at, file) in VOICE {
     let x = wavSamples(voiceDir + "/" + file), j0 = Int(at * rate)
     for (i, v) in x.enumerated() where j0 + i < n { V[j0 + i] += v * 0.62 }
 }
+// The narrator (tour-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
+// third argument. It speaks only around the Teach shot, where the app's own voice reads the slide. Without the folder the
+// tour keeps its music and the app's voice alone.
+let NARR: [(Double, String)] = [(2.8, "line-01.wav"), (7.95, "line-02.wav"), (18.3, "line-03.wav"), (24.3, "line-04.wav"),
+    (29.55, "line-05.wav"), (34.5, "line-06.wav"), (40.3, "line-07.wav"), (43.8, "line-08.wav")]
+var voiced = false
+if CommandLine.arguments.count > 3 {
+    let dir = CommandLine.arguments[3]
+    for (at, file) in NARR where FileManager.default.fileExists(atPath: dir + "/" + file) {
+        let x = wavSamples(dir + "/" + file), j0 = Int(at * rate)
+        for (i, v) in x.enumerated() where j0 + i < n { V[j0 + i] += v }
+        voiced = true
+    }
+}
+// With the narrator, the music sits 6 dB lower overall and dips further under every voice, as in the other films.
+let musicGain = voiced ? 0.5 : 1.0, duckDepth = voiced ? 0.65 : 0.6
 // duck: follow the voice's level (fast attack, slow release), pull the music down by up to 60 %
 var duckEnv = [Double](repeating: 1, count: n)
 do {
@@ -205,7 +221,7 @@ do {
         let target = hold > 0 ? 1.0 : 0.0
         if hold > 0 { hold -= 1 }
         lvl += (target - lvl) * (target > lvl ? att : rel)
-        duckEnv[j] = 1 - 0.6 * lvl
+        duckEnv[j] = 1 - duckDepth * lvl
     }
 }
 
@@ -242,8 +258,9 @@ var peak = 0.0
 for j in 0..<n {
     let t = Double(j) / rate
     let fade = smooth(t / 0.4) * (1 - smooth((t - (duration - 1.6)) / 1.6))
-    L[j] = tanh(((L[j] + wetL[j] * 0.55) * duckEnv[j] + V[j]) * 1.1) * fade
-    R[j] = tanh(((R[j] + wetR[j] * 0.55) * duckEnv[j] + V[j]) * 1.1) * fade
+    let vfade = smooth(t / 0.4) * (1 - smooth((t - (duration - 0.5)) / 0.5))   // the voice skips the long closing fade
+    L[j] = tanh(((L[j] + wetL[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
+    R[j] = tanh(((R[j] + wetR[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
     peak = max(peak, abs(L[j]), abs(R[j]))
 }
 let scale = 0.89 / peak

@@ -2,7 +2,7 @@
 // About 86 BPM (0.7 s beats): the beat comes in as the phone opens flat (9.4 s), each of the app's views lands on a bar
 // (every 2.8 s from 17.8 s), Siri, Muse and Claude get their own bars (31.8 s to 47.9 s), and the fold closes on a soft
 // click (49.7 s) before the end card (52.5 s).
-// Writes a 48 kHz stereo 16-bit WAV.  Usage: swiftc -O -swift-version 5 duo-score.swift -o duo-score && ./duo-score out.wav
+// Writes a 48 kHz stereo 16-bit WAV.  Usage: swiftc -O -swift-version 5 duo-score.swift -o duo-score && ./duo-score out.wav [narration-duo]
 import Foundation
 
 let rate = 48_000.0, duration = 57.3, beat = 0.7
@@ -166,7 +166,48 @@ for (at, g) in [(9.4, 0.19), (49.7, 0.13), (52.5, 0.17)] {
     }
 }
 click(49.7, 0.12); click(49.73, 0.06)
-let V = [Double](repeating: 0, count: n), duckEnv = [Double](repeating: 1, count: n)
+// The narration (duo-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
+// second argument. Missing clips are skipped, so the score builds without a voice too (journey.swift uses these shots
+// under its own narration). The music ducks under the voice.
+let VOICE: [(Double, String)] = [(1.0, "line-01.wav"), (9.7, "line-02.wav"), (18.1, "line-03.wav"), (23.7, "line-04.wav"),
+    (29.2, "line-05.wav"), (34.5, "line-06.wav"), (37.7, "line-07.wav"), (45.5, "line-08.wav"), (48.3, "line-09.wav"),
+    (53.6, "line-10.wav")]
+var V = [Double](repeating: 0, count: n)
+func wavSamples(_ path: String) -> [Double] {
+    let d = try! Data(contentsOf: URL(fileURLWithPath: path))
+    func u32(_ o: Int) -> Int { Int(d[o]) | Int(d[o + 1]) << 8 | Int(d[o + 2]) << 16 | Int(d[o + 3]) << 24 }
+    var o = 12
+    while o + 8 <= d.count {
+        let id = String(decoding: d[o..<o + 4], as: UTF8.self), len = u32(o + 4)
+        if id == "fmt " { precondition(u32(o + 12) == 48_000 && d[o + 10] == 1, "voice clips must be 48 kHz mono") }
+        if id == "data" {
+            return stride(from: o + 8, to: min(d.count - 1, o + 8 + len), by: 2).map { Double(Int16(bitPattern: UInt16(d[$0]) | UInt16(d[$0 + 1]) << 8)) / 32768 }
+        }
+        o += 8 + len + (len & 1)
+    }
+    return []
+}
+let voiceDir = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "."
+var voiced = false
+for (at, file) in VOICE where CommandLine.arguments.count > 2 && FileManager.default.fileExists(atPath: voiceDir + "/" + file) {
+    let x = wavSamples(voiceDir + "/" + file), j0 = Int(at * rate)
+    for (i, v) in x.enumerated() where j0 + i < n { V[j0 + i] += v }
+    voiced = true
+}
+// With a voice, the music sits 6 dB lower overall and dips 9 dB more under each line, so the voice reads ~10 dB clear.
+let musicGain = voiced ? 0.5 : 1.0, duckDepth = 0.65
+var duckEnv = [Double](repeating: 1, count: n)
+do {
+    var lvl = 0.0, hold = 0
+    let att = 1 - exp(-1 / (0.03 * rate)), rel = 1 - exp(-1 / (0.45 * rate))
+    for j in 0..<n {
+        if abs(V[j]) > 0.02 { hold = Int(0.25 * rate) }
+        let target = hold > 0 ? 1.0 : 0.0
+        if hold > 0 { hold -= 1 }
+        lvl += (target - lvl) * (target > lvl ? att : rel)
+        duckEnv[j] = voiced ? 1 - duckDepth * lvl : 1
+    }
+}
 
 // Reverb on the send: a small Schroeder network per side.
 func reverb(_ input: [Double], _ offset: Int) -> [Double] {
@@ -201,8 +242,9 @@ var peak = 0.0
 for j in 0..<n {
     let t = Double(j) / rate
     let fade = smooth(t / 0.4) * (1 - smooth((t - (duration - 1.6)) / 1.6))
-    L[j] = tanh(((L[j] + wetL[j] * 0.55) * duckEnv[j] + V[j]) * 1.1) * fade
-    R[j] = tanh(((R[j] + wetR[j] * 0.55) * duckEnv[j] + V[j]) * 1.1) * fade
+    let vfade = smooth(t / 0.4) * (1 - smooth((t - (duration - 0.5)) / 0.5))   // the voice skips the long closing fade
+    L[j] = tanh(((L[j] + wetL[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
+    R[j] = tanh(((R[j] + wetR[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
     peak = max(peak, abs(L[j]), abs(R[j]))
 }
 let scale = 0.89 / peak
