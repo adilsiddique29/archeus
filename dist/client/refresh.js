@@ -150,7 +150,7 @@
     index = i;
     const chip = chips[i];
     chips.forEach(c => { c.setAttribute('aria-pressed', String(c === chip)); c.classList.remove('run'); });
-    done.querySelector('img').src = chip.dataset.icon;
+    done.querySelector('img').src = chip.querySelector('img').src;
     done.querySelector('span').textContent = chip.dataset.app;
     const n = render(chip);
     if (still.matches) { stage.dataset.state = 'done'; return; }
