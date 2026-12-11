@@ -164,13 +164,22 @@ def device(img, alt, kind, eager=False, notch=True):
     return '<div class="device phone%s"><div class="screen"><img src="assets/%s" alt="%s"%s></div></div>' % ('' if notch else ' no-notch', img, e(alt), load)
 
 
+def captions(src):
+    # narrated films carry a WebVTT file of the narration beside them (assets/<film>.vtt)
+    name, _, v = src.partition('?')
+    vtt = name[:-4] + '.vtt'
+    if not (ROOT / 'assets' / vtt).exists():
+        return ''
+    return '<track kind="captions" src="assets/%s%s" srclang="en" label="English">' % (vtt, '?' + v if v else '')
+
+
 def film(key, title, sub, poster, src, label, transcript_from):
     t = re.search(r'<details.*?</details>', section(transcript_from), re.S)
     return ('<section class="pp-film reveal" id="%s"><div class="wrap">'
             '<div class="pp-head"><h2><span class="sheen">%s</span></h2><p>%s</p></div>'
-            '<div class="pp-player"><video preload="none" playsinline poster="assets/%s" aria-label="%s"><source src="assets/%s" type="video/mp4"></video>'
+            '<div class="pp-player"><video preload="none" playsinline poster="assets/%s" aria-label="%s"><source src="assets/%s" type="video/mp4">%s</video>'
             '<button class="pp-play" type="button" aria-label="Play %s"><span aria-hidden="true"></span></button></div>%s'
-            '</div></section>') % (key, title, sub, poster, e(label), src, e(label), t.group(0) if t else '')
+            '</div></section>') % (key, title, sub, poster, e(label), src, captions(src), e(label), t.group(0) if t else '')
 
 
 def extra(kind, a):
@@ -187,7 +196,7 @@ def extra(kind, a):
                  ('Keep what matters.', 'Under every answer: Simpler, Deeper, Teach it back, Ask me tomorrow, Note, and Add to folder for the slides it cited.')]
         grid = ''.join('<li><h3>%s</h3><p>%s</p></li>' % (h, p) for h, p in cards)
         return (film('ask', 'Ask archeus.', 'Open the orb on a slide and ask what’s on your mind. Follow the answer back to its source.',
-                     'chat-poster.webp?v=20261211a', 'archeus-chat.mp4?v=20261211a', 'Ask archeus', 'ask')
+                     'chat-poster.webp?v=20261211a', 'archeus-chat.mp4?v=20261211b', 'Ask archeus', 'ask')
                 .replace('</div></section>', '<ul class="pp-cards">%s</ul></div></section>' % grid, 1))
     if kind == 'annotate':
         shots = [('mac-select.webp', 'Select text', 'Select any phrase to bring up its tools: Explain, High-yield?, Flashcard, Read, Highlight and Note.'),

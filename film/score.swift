@@ -1,7 +1,7 @@
 // Original score for the "Ask archeus" film: synthesized, so there is nothing to license.
 // 100 BPM (0.6 s beats) to match the cuts in cut.swift; the key and mouse clicks sit on the exact frames
 // of the recording (shoot.cjs). Writes a 48 kHz stereo 16-bit WAV.
-// Usage: swiftc -O -swift-version 5 score.swift -o score && ./score out.wav
+// Usage: swiftc -O -swift-version 5 score.swift -o score && ./score out.wav [narration-ask]
 import Foundation
 
 let rate = 48_000.0, duration = 65.4, beat = 0.6
@@ -213,13 +213,56 @@ func reverb(_ input: [Double], _ offset: Int) -> [Double] {
 }
 let wetL = reverb(sendL, 0), wetR = reverb(sendR, 23)
 
-// Master: mix, gentle saturation, fades, normalise to -1 dBFS.
+// The narration (ask-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
+// second argument. Missing clips are skipped, so the score builds without a voice too. The music ducks under the voice.
+let VOICE: [(Double, String)] = [(2.7, "line-01.wav"), (9.4, "line-02.wav"), (17.5, "line-03.wav"), (21.75, "line-04.wav"),
+    (26.45, "line-05.wav"), (32.3, "line-06.wav"), (39.4, "line-07.wav"), (48.4, "line-08.wav"), (57.7, "line-09.wav"),
+    (61.7, "line-10.wav")]
+var V = [Double](repeating: 0, count: n)
+func wavSamples(_ path: String) -> [Double] {
+    let d = try! Data(contentsOf: URL(fileURLWithPath: path))
+    func u32(_ o: Int) -> Int { Int(d[o]) | Int(d[o + 1]) << 8 | Int(d[o + 2]) << 16 | Int(d[o + 3]) << 24 }
+    var o = 12
+    while o + 8 <= d.count {
+        let id = String(decoding: d[o..<o + 4], as: UTF8.self), len = u32(o + 4)
+        if id == "fmt " { precondition(u32(o + 12) == 48_000 && d[o + 10] == 1, "voice clips must be 48 kHz mono") }
+        if id == "data" {
+            return stride(from: o + 8, to: min(d.count - 1, o + 8 + len), by: 2).map { Double(Int16(bitPattern: UInt16(d[$0]) | UInt16(d[$0 + 1]) << 8)) / 32768 }
+        }
+        o += 8 + len + (len & 1)
+    }
+    return []
+}
+let voiceDir = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "."
+var voiced = false
+for (at, file) in VOICE where FileManager.default.fileExists(atPath: voiceDir + "/" + file) {
+    let x = wavSamples(voiceDir + "/" + file), j0 = Int(at * rate)
+    for (i, v) in x.enumerated() where j0 + i < n { V[j0 + i] += v }
+    voiced = true
+}
+// With a voice, the music sits 6 dB lower overall and dips 9 dB more under each line, so the voice reads ~10 dB clear.
+let musicGain = voiced ? 0.5 : 1.0, duckDepth = voiced ? 0.65 : 0.5
+var duckEnv = [Double](repeating: 1, count: n)
+do {
+    var lvl = 0.0, hold = 0
+    let att = 1 - exp(-1 / (0.03 * rate)), rel = 1 - exp(-1 / (0.45 * rate))
+    for j in 0..<n {
+        if abs(V[j]) > 0.02 { hold = Int(0.25 * rate) }
+        let target = hold > 0 ? 1.0 : 0.0
+        if hold > 0 { hold -= 1 }
+        lvl += (target - lvl) * (target > lvl ? att : rel)
+        duckEnv[j] = voiced ? 1 - duckDepth * lvl : 1
+    }
+}
+
+// Master: mix, gentle saturation, fades, normalise to -1 dBFS. The voice skips the long closing fade.
 var peak = 0.0
 for j in 0..<n {
     let t = Double(j) / rate
     let fade = smooth(t / 0.4) * (1 - smooth((t - (duration - 1.6)) / 1.6))
-    L[j] = tanh((L[j] + wetL[j] * 0.55) * 1.1) * fade
-    R[j] = tanh((R[j] + wetR[j] * 0.55) * 1.1) * fade
+    let vfade = smooth(t / 0.4) * (1 - smooth((t - (duration - 0.5)) / 0.5))
+    L[j] = tanh(((L[j] + wetL[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
+    R[j] = tanh(((R[j] + wetR[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
     peak = max(peak, abs(L[j]), abs(R[j]))
 }
 let scale = 0.89 / peak
