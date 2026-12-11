@@ -15,7 +15,21 @@ let args = CommandLine.arguments
 let srcDir = args[1], fontsDir = args[2]
 let W = 1920, H = 1200, FPS = 30
 let Wd = Double(W), Hd = Double(H)
-let duration = 84.5
+let duration = 84.5   // story time; the film runs longer by the holds below
+
+// Holds: each chapter card, once its words have landed, plays its quiet middle slowly so the narrator can introduce the app.
+// Story time [at, at + span] fills span + add seconds of film. journey-score.swift shifts its events by the same holds.
+let holds: [(at: Double, span: Double, add: Double)] = [(10.1, 0.5, 3.0), (28.1, 0.5, 4.0), (45.9, 0.5, 4.0)]
+let filmDuration = duration + holds.reduce(0) { $0 + $1.add }
+func storyTime(_ T: Double) -> Double {
+    var t = T
+    for h in holds {
+        if t <= h.at { return t }
+        if t < h.at + h.span + h.add { return h.at + (t - h.at) * h.span / (h.span + h.add) }
+        t -= h.add
+    }
+    return t
+}
 
 // MARK: easing
 func clamp(_ x: Double, _ a: Double = 0, _ b: Double = 1) -> Double { min(b, max(a, x)) }
@@ -213,9 +227,9 @@ let cards = [
                                  Line(text: "The OR.", font: big, fill: .sheen, y: 740, delay: 2.25)], orb: nil, chapter: nil, fadeOut: 0.4),
     Card(t0: 5.6, t1: 8.6, lines: [Line(text: "One suite for every", font: mid, fill: .white, y: 548, delay: 0.2),
                                    Line(text: "stage of training.", font: mid, fill: .soft, y: 666, delay: 0.6)], orb: nil, chapter: nil, fadeOut: 0.3),
-    chapter(8.6, 11.0, icon("icon-dt.png"), 0xb2acfa, "Deck Tutor", "Boards.", "The CBSE to get in. Then Step 1, in residency."),
-    chapter(26.6, 29.0, icon("icon-res.png"), 0xb6b5fc, "Residency", "The Match.", "Programs, interviews and deadlines in one place."),
-    chapter(44.4, 46.8, icon("icon-omfs.png"), 0x8edbfb, "OMFS", "The OR.", "Surgical anatomy, approaches and recorded lectures."),
+    chapter(8.6, 11.0, icon("icon-dt.png"), 0xb2acfa, "Boards", "Deck Tutor", "The CBSE to get in. Then Step 1, in residency."),
+    chapter(26.6, 29.0, icon("icon-res.png"), 0xb6b5fc, "The Match", "Residency", "Programs, interviews and deadlines in one place."),
+    chapter(44.4, 46.8, icon("icon-omfs.png"), 0x8edbfb, "The OR", "OMFS", "Surgical anatomy, approaches and recorded lectures."),
     Card(t0: 58.8, t1: 60.8, lines: one("Record the lecture.", big, delay: 0.1), orb: nil, chapter: nil, fadeOut: 0.28),
     Card(t0: 70.2, t1: 72.0, lines: one("Keep what was said.", big, delay: 0.1), orb: nil, chapter: nil, fadeOut: 0.28),
     Card(t0: 75.9, t1: 78.9, lines: [Line(text: "From boards to the OR.", font: big, fill: .sheen, y: 600, delay: 0.25)], orb: nil, chapter: nil, fadeOut: 0.32),
@@ -341,7 +355,7 @@ func render(_ ctx: CGContext, _ t: Double) {
 }
 
 // MARK: write raw BGRA frames to stdout (pipe into ffmpeg: -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i -)
-var first = 0, last = Int(duration * Double(FPS))
+var first = 0, last = Int(filmDuration * Double(FPS))   // frames are film time; render() takes story time
 if args.count > 3 { let p = args[3].split(separator: "-").map { Double($0)! }; first = Int(p[0] * Double(FPS)); last = Int(p[1] * Double(FPS)) }
 let step = args.count > 4 ? Int(args[4])! : 1
 let bytesPerRow = W * 4
@@ -351,7 +365,7 @@ let ctx = CGContext(data: data, width: W, height: H, bitsPerComponent: 8, bytesP
 let out = FileHandle.standardOutput
 for f in stride(from: first, to: last, by: step) {
     autoreleasepool {
-        render(ctx, Double(f) / Double(FPS))
+        render(ctx, storyTime(Double(f) / Double(FPS)))
         out.write(Data(bytesNoCopy: data, count: bytesPerRow * H, deallocator: .none))
     }
     if f % 60 == 0 { FileHandle.standardError.write("frame \(f)/\(last)\n".data(using: .utf8)!) }

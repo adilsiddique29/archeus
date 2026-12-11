@@ -5,7 +5,15 @@
 // Writes a 48 kHz stereo 16-bit WAV.  Usage: swiftc -O -swift-version 5 journey-score.swift -o journey-score && ./journey-score out.wav [narration]
 import Foundation
 
-let rate = 48_000.0, duration = 84.5, beat = 0.6
+// Event times below are story times (the picture's, before journey.swift's holds); F() moves them onto the film's clock.
+// The same holds as journey.swift: story [at, at + span] fills span + add seconds of film.
+let holds: [(at: Double, span: Double, add: Double)] = [(10.1, 0.5, 3.0), (28.1, 0.5, 4.0), (45.9, 0.5, 4.0)]
+func F(_ t: Double) -> Double {
+    var out = t
+    for h in holds where t > h.at { out += t >= h.at + h.span ? h.add : (t - h.at) / h.span * h.add }
+    return out
+}
+let rate = 48_000.0, duration = F(84.5), beat = 0.6
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
 var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
@@ -48,9 +56,9 @@ let chords: [(Double, Double, [Double])] = [
     (74.6, 35, [57, 62, 66, 73]),
     (75.9, 31, [59, 62, 66, 69]),   // From boards to the OR.
     (78.9, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
-]
+].map { (F($0.0), $0.1, $0.2) }
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
-let pulseOn = 8.6, pulseOff = 75.8, hatsOn = 11.0, arpOn = 0.6
+let pulseOn = F(8.6), pulseOff = F(75.8), hatsOn = F(11.0), arpOn = 0.6
 
 // Sidechain: everything sustained dips a little after each kick.
 func duck(_ t: Double) -> Double {
@@ -138,7 +146,7 @@ while t < pulseOff - 0.01 {
 }
 // A chime as each title lands.
 for (at, notes) in [(0.5, [74.0, 78]), (1.4, [76.0, 81]), (2.3, [78.0, 85]), (8.95, [78.0, 85]), (26.95, [76.0, 81]), (44.75, [81.0, 86]), (58.9, [78.0, 83]), (70.3, [76.0, 81]), (76.15, [78.0, 85]), (79.65, [81.0, 88, 93])] {
-    for (k, m) in notes.enumerated() { bell(at + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
+    for (k, m) in notes.enumerated() { bell(F(at) + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
 }
 
 // A click: the hinge settling as the phone closes.
@@ -165,13 +173,13 @@ func air(_ at: Double, _ len: Double, _ gain: Double, rising: Bool) {
         L[j] += l; R[j] += r; sendL[j] += l * 0.8; sendR[j] += r * 0.8
     }
 }
-for at in [8.6, 26.6, 44.4] { air(at, 1.8, 0.15, rising: true); air(at, 1.4, 0.07, rising: false) }   // into each chapter
-air(75.9, 1.8, 0.12, rising: true)     // the beat lets go
-air(78.9, 1.2, 0.14, rising: true)     // into the end card
-air(79.55, 1.6, 0.09, rising: false)   // the orb opens into its wave
+for at in [8.6, 26.6, 44.4].map(F) { air(at, 1.8, 0.15, rising: true); air(at, 1.4, 0.07, rising: false) }   // into each chapter
+air(F(75.9), 1.8, 0.12, rising: true)     // the beat lets go
+air(F(78.9), 1.2, 0.14, rising: true)     // into the end card
+air(F(79.55), 1.6, 0.09, rising: false)   // the orb opens into its wave
 // A soft low thump on each chapter and where the beat lets go.
 for (at, g) in [(8.6, 0.19), (26.6, 0.17), (44.4, 0.19), (75.9, 0.13), (78.9, 0.17)] {
-    let j0 = Int(at * rate)
+    let j0 = Int(F(at) * rate)
     for j in j0..<min(n, j0 + Int(1.2 * rate)) {
         let u = Double(j - j0) / rate
         let x = sin(2 * .pi * (38 * u + 30 / 14 * (1 - exp(-u * 14)))) * exp(-u * 3.2) * g
@@ -180,11 +188,12 @@ for (at, g) in [(8.6, 0.19), (26.6, 0.17), (44.4, 0.19), (75.9, 0.13), (78.9, 0.
 }
 // The narration (journey-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
 // second argument. Missing clips are skipped, so the score builds without a voice too. The music ducks under the voice.
-let VOICE: [(Double, String)] = [(1.4, "line-01.wav"), (6.0, "line-02.wav"), (8.95, "line-03.wav"), (11.7, "line-04.wav"),
-    (17.0, "line-05.wav"), (22.7, "line-06.wav"), (26.95, "line-07.wav"), (31.3, "line-08.wav"),
-    (37.3, "line-09.wav"), (44.85, "line-10.wav"), (48.2, "line-11.wav"), (53.2, "line-12.wav"),
-    (59.3, "line-13.wav"), (63.4, "line-14.wav"), (70.6, "line-15.wav"), (76.15, "line-16.wav"),
-    (80.8, "line-17.wav")]
+// Film times (after the holds).
+let VOICE: [(Double, String)] = [(1.4, "line-01.wav"), (6.0, "line-02.wav"), (8.95, "line-03.wav"), (11.66, "line-04.wav"),
+    (15.2, "line-05.wav"), (20.0, "line-06.wav"), (25.7, "line-07.wav"), (29.95, "line-08.wav"),
+    (34.13, "line-09.wav"), (37.4, "line-10.wav"), (44.3, "line-11.wav"), (51.85, "line-12.wav"),
+    (55.14, "line-13.wav"), (59.3, "line-14.wav"), (64.2, "line-15.wav"), (70.3, "line-16.wav"),
+    (74.4, "line-17.wav"), (81.6, "line-18.wav"), (87.15, "line-19.wav"), (91.8, "line-20.wav")]
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))
