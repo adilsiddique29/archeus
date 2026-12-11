@@ -189,8 +189,9 @@ func coverFace(_ shot: String, _ hi: String) -> Face {
     let crop = m.cropped(to: CGRect(x: 0, y: 0, width: cut, height: m.extent.height))
     return Face(art: art, hi: crop, hiRect: CGRect(x: 88 + coverMapRect.minX, y: 80 + coverMapRect.minY, width: cut * 3 / 14, height: m.extent.height * 3 / 14))
 }
-// Open: the SVG starts (420.092, 768.512) Simulator px into the inner screen, 586.6 CSS px wide, at 3 px per CSS px.
-let openMapRect = CGRect(x: 420.092, y: 768.512, width: 586.594 * 3, height: 366.984 * 3)
+// Open (no bar above the page, the sidebar hidden): the SVG starts (100.006, 522.507) Simulator px into the inner
+// screen, 800 CSS px wide, at 3 px per CSS px.
+let openMapRect = CGRect(x: 100.006, y: 522.507, width: 800 * 3, height: 449 * 3)
 func innerFace(_ shot: String, _ hi: String? = nil) -> Face {
     guard let hi = hi else { return Face(art: bake(screenInto(mockInner, ciImage(cap(shot)), innerMask, left: 120, top: 120)), hi: nil, hiRect: .zero) }
     let art = bake(screenInto(mockInner, ciImage(cap(shot + "-clean")), innerMask, left: 120, top: 120))
@@ -341,13 +342,13 @@ let keys = [
     K(0.0, 2698, 1096, 4.0), K(1.2, 2688, 1094, 3.75),
     K(5.4, 2290, 1123, 0.40, -16, 5, -70), K(7.8, 2290, 1123, 0.41, -11, 3, -70),       // the folded phone
     K(9.6, 1546, 1123, 0.42, -4, 1, -70), K(11.9, 1546, 1123, 0.43, 0, 0, -70),           // unfolded
-    K(13.5, 2108, 1263, 1.12), K(14.3, 2112, 1266, 1.18),                                 // into your list
+    K(13.5, 2280, 1215, 0.9), K(14.3, 2284, 1218, 0.95),                                  // into your list
     K(15.4, 1546, 1123, 0.42, 0, 0, -70),
     K(17.8, 1546, 1123, 0.42, 0, 0, -70), K(20.6, 1590, 1123, 0.43, -3, 1, -70), K(23.4, 1510, 1123, 0.43, 3, 0, -70),
     K(26.2, 1590, 1123, 0.435, -3, 1, -70), K(29.0, 1520, 1123, 0.43, 2, 0, -70), K(31.8, 1546, 1123, 0.42, 0, 0, -70),
     K(33.3, 1546, 1123, 0.43, 0, 0, -70), K(34.5, 2010, 1290, 0.62), K(36.6, 2020, 1295, 0.645),   // Siri: in on its answer
     K(37.6, 2640, 1123, 0.33, 0, 0, -40), K(44.6, 2600, 1123, 0.34, 0, 0, -40),         // Muse and Claude: the phone to the left
-    K(45.7, 1880, 1160, 0.6), K(47.0, 1890, 1162, 0.615),                                 // Recent changes
+    K(45.7, 1880, 980, 0.6), K(47.0, 1890, 982, 0.615),                                   // Recent changes
     K(47.9, 1546, 1123, 0.42, 0, 0, -70),
     K(49.7, 2290, 1123, 0.42, -12, 3, -70), K(52.5, 2290, 1123, 0.43, -6, 2, -70),       // folded again
 ]

@@ -1,6 +1,6 @@
 // Takes the map out of a Simulator screenshot and fills the gap from the card around it, so the sharp map (the app's
 // own SVG, rendered at 8x or 14x by maphi.cjs) can be laid back over the card's true colour with no box around it.
-// Usage: cleanplate <screenshot.png> <hi map.png> <hi scale: px per CSS px> <x> <y> <clip right x> <out.png>
+// Usage: cleanplate <screenshot.png> <hi map.png> <hi scale: px per CSS px> <x> <y> <clip right x> <out.png> [sweep]
 //   x, y: where the SVG starts in the screenshot (Simulator px, 3 per CSS px), as align.py fits it.
 //   clip right x: screenshot pixels at or right of this are left alone (the cover's native rail).
 // Every pixel the SVG draws on (grown by 6 px) is filled with the smooth local average of the card around it (a wide
@@ -34,6 +34,15 @@ let cov = raster { $0.draw(hi, in: CGRect(x: ox, y: Double(h) - oy - mh, width: 
 // The map mask: anything the SVG draws, grown by 6 px.
 var m = [Bool](repeating: false, count: w * h)
 for i in 0..<(w * h) where cov[i * 4 + 3] > 0 { m[i] = true }
+// sweep (an optional last argument): also every bright pixel inside the SVG's box. A dot the app's layout put a few
+// px from where the SVG render puts it would otherwise leave a crescent of the screenshot's dot beside the sharp one.
+if a.count > 8, a[8] == "sweep" {
+    let x0 = max(0, Int(ox)), x1 = min(w, Int(ox + mw)), y0 = max(0, Int(oy)), y1 = min(h, Int(oy + mh))
+    for y in y0..<y1 { for x in x0..<x1 {
+        let i = (y * w + x) * 4
+        if max(px[i], px[i + 1], px[i + 2]) > 120 { m[y * w + x] = true }
+    } }
+}
 for _ in 0..<6 {
     var g = m
     for y in 1..<(h - 1) { for x in 1..<(w - 1) where !m[y * w + x] {
