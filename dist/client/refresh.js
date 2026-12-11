@@ -109,3 +109,66 @@
   }, {threshold: 0.35}).observe(demo);
   show(0, false);
 })();
+
+/* Ask Siri: listen, speak the phrase word by word, hand it to the app, then move to the next app while in view. */
+(() => {
+  const section = document.getElementById('siri');
+  const stage = section && section.querySelector('.siri-stage');
+  if (!stage) return;
+  const say = stage.querySelector('.siri-say');
+  const done = stage.querySelector('.siri-done');
+  const chips = [...section.querySelectorAll('.siri-apps [data-say]')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const STEP = 85, HOLD = 4200;
+  let index = 0, timers = [], visible = false;
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function render(chip) {
+    const text = chip.dataset.say, app = chip.dataset.app, at = text.indexOf(app);
+    const parts = at < 0 ? [['“' + text + '”', false]]
+      : [['“' + text.slice(0, at), false], [app, true], [text.slice(at + app.length) + '”', false]];
+    const line = document.createElement('span');
+    line.className = 'siri-line';
+    say.replaceChildren(line);
+    let n = 0;
+    for (const [chunk, isApp] of parts) {
+      for (const piece of chunk.split(/(\s+)/)) {
+        if (!piece) continue;
+        if (/^\s+$/.test(piece)) { line.append(' '); continue; }
+        const word = document.createElement('span');
+        word.className = isApp ? 'w nm' : 'w';
+        word.textContent = piece;
+        word.style.animationDelay = (n++ * STEP) + 'ms';
+        line.append(word);
+      }
+    }
+    return n;
+  }
+
+  function play(i) {
+    clear();
+    index = i;
+    const chip = chips[i];
+    chips.forEach(c => { c.setAttribute('aria-pressed', String(c === chip)); c.classList.remove('run'); });
+    done.querySelector('img').src = chip.dataset.icon;
+    done.querySelector('span').textContent = chip.dataset.app;
+    const n = render(chip);
+    if (still.matches) { stage.dataset.state = 'done'; return; }
+    stage.dataset.state = 'listen';
+    const heard = n * STEP + 750, total = heard + HOLD;
+    void chip.offsetWidth;
+    chip.style.setProperty('--dur', total + 'ms');
+    chip.classList.add('run');
+    timers.push(setTimeout(() => { stage.dataset.state = 'done'; }, heard));
+    timers.push(setTimeout(() => { if (visible) play((index + 1) % chips.length); }, total));
+  }
+
+  chips.forEach((chip, i) => chip.addEventListener('click', () => play(i)));
+  new IntersectionObserver(([entry]) => {
+    const now = entry.isIntersecting;
+    if (now === visible) return;
+    visible = now;
+    section.classList.toggle('on', now);
+    if (now) play(index); else { clear(); chips.forEach(c => c.classList.remove('run')); stage.dataset.state = 'done'; }
+  }, { threshold: .35 }).observe(stage);
+})();

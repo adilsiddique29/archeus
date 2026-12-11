@@ -219,3 +219,99 @@ footer .wrap{position:relative}
  .assist-switch button{padding:7px 14px 7px 8px}
 }
 @media(prefers-reduced-motion:reduce){.assist-scene,.assist-ring,.assist-status li{transition:none}.assist-demo .assist-shot{animation:none!important}.assist-undo{animation:none!important}}
+
+/* Ask Siri: a listening stage with the Siri edge glow, the phrase spoken word by word, and app chips */
+@property --siri-a{syntax:'<angle>';inherits:true;initial-value:0deg}
+.voice{background:none;padding:112px 0 120px}
+.voice .siri-light{display:none}
+.siri-head{display:flex;align-items:center;justify-content:center;gap:12px;margin:0;font-size:clamp(1.3rem,2vw,1.6rem);font-weight:560;letter-spacing:-.02em}
+.siri-head .siri-mark{width:34px;height:34px}
+.siri-sub{margin:10px 0 0;color:#98a1b0;font-size:1.05rem}
+.siri-stage{
+  --siri-glow:.4;position:relative;isolation:isolate;max-width:920px;margin:42px auto 0;border-radius:36px;
+  padding:clamp(44px,6vw,78px) clamp(22px,5vw,64px) clamp(28px,4vw,42px);
+  background:radial-gradient(120% 95% at 50% 0%,#141a26 0%,#0b0e15 55%,#07090d 100%);
+  box-shadow:inset 0 1px 0 #ffffff12,0 40px 120px -40px #000;
+  animation:siri-turn 9s linear infinite paused;
+}
+.voice.on .siri-stage{animation-play-state:running}
+.siri-stage[data-state=listen]{--siri-glow:1}
+.siri-stage::before,.siri-edge span{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:conic-gradient(from var(--siri-a),#bc82f3,#f5b9ea,#8d9fff,#ff6778,#ffba71,#c686ff,#bc82f3);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+}
+.siri-stage::before{padding:1.5px;z-index:1;opacity:calc(.3 + .7*var(--siri-glow));transition:opacity .9s}
+.siri-edge{position:absolute;inset:-12px;border-radius:48px;z-index:-1;pointer-events:none;filter:blur(24px);opacity:calc(.22 + .6*var(--siri-glow));transition:opacity 1s}
+.siri-edge span{padding:18px}
+@keyframes siri-turn{to{--siri-a:360deg}}
+.siri-say{
+  display:flex;align-items:center;justify-content:center;min-height:2.3em;max-width:15.5em;margin:0 auto;
+  font-size:clamp(1.85rem,4.3vw,3.55rem);line-height:1.14;letter-spacing:-.045em;font-weight:500;text-wrap:balance;color:#f4f2ee;
+}
+.siri-line{display:block;text-wrap:balance}
+.siri-say .w{animation:siri-word-soft .7s cubic-bezier(.25,.1,.25,1) backwards;color:#f3f2ef}
+.siri-say .w.nm{color:#e0ccff}
+.siri-say .w.nm+.w.nm{color:#b9c8ff}
+.siri-say .w.nm+.w.nm+.w.nm{color:#ffc9de}
+.siri-slot{display:grid;place-items:center;height:46px;margin-top:clamp(22px,3vw,34px)}
+.siri-wave,.siri-done{grid-area:1/1;transition:opacity .45s,transform .6s cubic-bezier(.22,1,.36,1),filter .45s}
+.siri-wave{display:flex;align-items:center;gap:5px;height:30px}
+.siri-wave span{width:4px;height:100%;border-radius:4px;background:linear-gradient(#f5b9ea,#8d9fff);transform:scaleY(.22);animation:siri-bar .8s ease-in-out infinite alternate}
+.siri-wave span:nth-child(2){animation-delay:-.3s;background:linear-gradient(#bc82f3,#8d9fff)}
+.siri-wave span:nth-child(3){animation-delay:-.55s;background:linear-gradient(#ff6778,#bc82f3)}
+.siri-wave span:nth-child(4){animation-delay:-.15s;background:linear-gradient(#ffba71,#ff6778)}
+.siri-wave span:nth-child(5){animation-delay:-.65s;background:linear-gradient(#f5b9ea,#c686ff)}
+.siri-wave span:nth-child(6){animation-delay:-.4s;background:linear-gradient(#8d9fff,#bc82f3)}
+.siri-wave span:nth-child(7){animation-delay:-.05s}
+@keyframes siri-bar{to{transform:scaleY(1)}}
+.siri-done{display:inline-flex;align-items:center;gap:10px;margin:0;padding:6px 15px 6px 6px;border-radius:999px;background:#ffffff0c;border:1px solid #ffffff1c;color:#e8ecf3;font-size:.98rem;font-weight:500}
+.siri-done img{width:28px;height:28px;border-radius:7px}
+.siri-done svg{width:16px;height:16px;color:#86e2a9}
+.siri-stage:not([data-state=listen]) .siri-wave{opacity:0;transform:scale(.6);filter:blur(4px)}
+.siri-stage:not([data-state=done]) .siri-done{opacity:0;transform:translateY(8px) scale(.96);filter:blur(4px)}
+.siri-apps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:30px}
+.siri-apps button{
+  position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:9px;padding:6px 16px 6px 6px;border-radius:999px;
+  border:1px solid #ffffff14;background:#ffffff07;color:#aab3c2;font:inherit;font-size:.95rem;font-weight:500;cursor:pointer;
+  transition:background .3s,color .3s,border-color .3s;
+}
+.siri-apps img{width:26px;height:26px;border-radius:7px}
+.siri-apps button:hover{color:#fff;background:#ffffff10}
+.siri-apps button[aria-pressed=true]{color:#fff;background:#ffffff16;border-color:#ffffff2e}
+.siri-apps button::after{content:"";position:absolute;left:16px;right:16px;bottom:2px;height:2px;border-radius:2px;background:linear-gradient(90deg,#bc82f3,#8d9fff,#ff6778,#ffba71);transform:scaleX(0);transform-origin:left;opacity:0}
+.siri-apps button.run::after{opacity:.85;animation:siri-prog var(--dur,6s) linear forwards}
+@keyframes siri-prog{to{transform:scaleX(1)}}
+@media (max-width:600px){
+  .voice{padding:76px 0 84px}
+  .siri-stage{border-radius:28px;margin-top:30px}
+  .siri-edge{border-radius:40px}
+  .siri-say{font-size:clamp(1.65rem,7.6vw,2.2rem)}
+  .siri-apps{gap:6px}
+  .siri-apps button{font-size:.88rem;padding:5px 13px 5px 5px}
+  .siri-apps img{width:22px;height:22px;border-radius:6px}
+}
+@media (prefers-reduced-motion:reduce){.siri-stage,.siri-say .w,.siri-wave span,.siri-apps button.run::after{animation:none}}
+/* Siri polish */
+.siri-eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:.95rem;font-weight:560;letter-spacing:.01em;color:#c9cfdb}
+.siri-eyebrow .siri-mark{width:22px;height:22px}
+.siri-title{margin:16px auto 0;font-size:clamp(2.5rem,5.6vw,4.6rem);line-height:1.04;letter-spacing:-.05em;font-weight:600}
+.siri-sub{margin:18px auto 0;max-width:30ch;color:#8e97a6;font-size:clamp(1.05rem,1.5vw,1.25rem);line-height:1.45}
+.siri-stage{margin-top:clamp(44px,6vw,72px);background:linear-gradient(180deg,#10141c 0%,#0b0e14 100%);box-shadow:inset 0 1px 0 #ffffff10,inset 0 0 0 1px #ffffff08,0 50px 140px -50px #000}
+.siri-stage::before{padding:1px;opacity:calc(.12 + .55*var(--siri-glow))}
+.siri-edge{inset:-22px;border-radius:58px;filter:blur(30px);opacity:calc(.16 + .7*var(--siri-glow))}
+.siri-edge span{padding:20px}
+.siri-say{font-weight:560;letter-spacing:-.05em}
+@keyframes siri-word-soft{from{opacity:0;filter:blur(12px)}}
+.siri-done{padding:6px 16px 6px 6px;background:#ffffff0a;border-color:#ffffff14;backdrop-filter:blur(20px);font-size:.95rem}
+.siri-apps{margin-top:26px}
+.siri-apps button{border-color:transparent;background:transparent;color:#8e97a6}
+.siri-apps button:hover{background:#ffffff0a;color:#e8ecf3}
+.siri-apps button[aria-pressed=true]{background:#ffffff12;border-color:#ffffff1c;color:#fff}
+.siri-apps button::after{left:18px;right:18px;bottom:3px;height:1.5px;background:#ffffffb0}
+@media (max-width:600px){.siri-title{font-size:clamp(2.2rem,10vw,2.8rem)}.siri-edge{inset:-16px;border-radius:44px}}
+.voice .siri-title{margin:14px auto 0;font-size:clamp(2.5rem,5.6vw,4.6rem);line-height:1.04;letter-spacing:-.05em;font-weight:600;display:block}
+.voice .siri-sub{max-width:40ch}
+@media (max-width:600px){.voice .siri-title{font-size:clamp(2.2rem,10vw,2.8rem)}}
+.siri-title .nw{white-space:nowrap}
