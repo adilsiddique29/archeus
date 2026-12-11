@@ -1,0 +1,250 @@
+/* The welcome door: the apps' own door (kit-surface.css, "Scrub in" and "The incision and the suture"),
+   lifted unchanged, then fitted to the site below: its fonts, its z-order, the greeting in the middle. */
+#scrub{--ease:cubic-bezier(.22,1,.36,1);--blue:#1fbcf5}
+/* ============ Scrub in ============================================================================
+   The theatre before the case. Deep vignette, the greeting in the deck's display face with the same
+   liquid-metal band the archeus card uses, and the case board: one wide card per person, their accent
+   as the disc and the ring. Everything transitions OUT in a stagger while the veil lifts — the orb,
+   which is Home's own hero at these exact coordinates, is the one thing that stays. */
+#scrub{position:fixed;inset:0;z-index:90}   /* above the z80 sheets: a locked door covers Scores/Settings too; below #pfOv (100), which lockNow closes first */
+#scrub[hidden]{display:none}
+.sc-veil{position:absolute;inset:0;background:
+  radial-gradient(1200px 700px at 50% 18%, rgba(31,188,245,.075), transparent 60%),
+  radial-gradient(1000px 800px at 50% 110%, rgba(90,60,200,.10), transparent 55%),
+  linear-gradient(180deg,#05070b 0%,#070a10 52%,#04060a 100%);
+  transition:opacity .7s var(--ease)}
+.sc-body{position:absolute;left:50%;top:340px;transform:translateX(-50%);width:min(680px,92vw);
+  display:flex;flex-direction:column;align-items:center;gap:0;text-align:center}
+.sc-kick{font-size:12px;letter-spacing:.22em;color:#7e93a1;text-transform:uppercase;font-weight:600;
+  transition:opacity .45s var(--ease),transform .45s var(--ease)}
+/* padding-bottom, not line-height: background-clip:text only paints glyphs where the BACKGROUND BOX
+   is, and at 1.05 line-height a descender hangs below it — "Night shift." shipped with the g sliced
+   off. The .14em of padding extends the painted box under the baseline; the margin gives it back. */
+.sc-hi{margin:10px 0 calc(30px - .14em);padding-bottom:.14em;
+  font:700 44px/1.08 'FK Display','FK Grotesk',sans-serif;letter-spacing:.01em;
+  background-image:linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.12) 30%, rgba(255,255,255,0) 55%, rgba(9,15,28,0.3) 100%), linear-gradient(96deg, #c1ae80 0%, #f4ecda 9%, #ffffff 19%, #d3ded5 29%, #9ec3e8 43%, #ffffff 55%, #ffffff 61%, #dccfa6 72%, #a9c5e2 83%, #f1e7d0 93%, #c0b186 100%);
+  background-size:100% 100%,235% 100%;background-position:0% 0%,0% 0%;background-repeat:no-repeat;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(184,208,238,.30));
+  animation:cslSheen 7s ease-in-out infinite;
+  transition:opacity .45s var(--ease),transform .45s var(--ease)}
+:root.rm .sc-hi{animation:none;background-position:0% 0%,42% 0%}
+@media (prefers-reduced-motion: reduce){:root:not(.mo-full) .sc-hi{animation:none;background-position:0% 0%,42% 0%}}
+:root.mo-full .sc-hi{animation:cslSheen 7s ease-in-out infinite}
+/* THE DOOR'S GREETING (owner, 19 Oct): a medical time-of-day line between the date and the countdown. Warm ink of the
+   headline's sheen, a size that never competes with the number; hidden when the headline is already a greeting. */
+.sc-greet{margin-top:14px;font:500 22px/1.25 'FK Display','FK Grotesk',sans-serif;letter-spacing:.005em;color:#e6dcc4;
+  text-shadow:0 1px 1px rgba(0,0,0,.55);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.sc-greet[hidden]{display:none}
+.sc-cards{display:flex;flex-direction:column;gap:10px;width:100%;max-height:264px;overflow-y:auto;
+  padding:2px}
+.sc-card{display:flex;align-items:center;gap:15px;width:100%;padding:13px 18px;border-radius:16px;
+  cursor:pointer;text-align:left;font:inherit;color:#eaf2f7;
+  background:rgba(255,255,255,.045);border:1.5px solid rgba(255,255,255,.09);
+  transition:background .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease),
+    opacity .4s var(--ease)}
+.sc-card:hover{background:rgba(255,255,255,.075)}
+.sc-card.sel{background:rgba(255,255,255,.08);
+  border-color:color-mix(in srgb,var(--pa,#1FBCF5) 75%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--pa,#1FBCF5) 22%,transparent),0 14px 34px rgba(0,0,0,.4)}
+.sc-disc{flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  font:700 17px/1 'FK Display','FK Grotesk',sans-serif;color:#0b1017;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--pa,#1FBCF5) 68%,#fff),var(--pa,#1FBCF5));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 12px color-mix(in srgb,var(--pa,#1FBCF5) 35%,transparent)}
+.sc-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sc-nm{font-size:16.5px;font-weight:650}
+.sc-ln{font-size:12px;color:#8fa3b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-tick{margin-left:auto;flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:none;
+  place-items:center;background:var(--pa,#1FBCF5);color:#0b1017;font-size:12px;font-weight:800}
+.sc-card.sel .sc-tick{display:grid}
+.sc-lock{margin-top:22px}
+.sc-lock[hidden]{display:none !important}
+.sc-pass{width:220px;text-align:center;border:1.5px solid rgba(255,255,255,.14);border-radius:999px;
+  background:rgba(255,255,255,.05);color:#eaf2f7;outline:none;padding:12px 18px;
+  font:600 16px/1 ui-monospace,monospace;letter-spacing:.35em;caret-color:var(--blue);
+  transition:border-color .2s var(--ease),transform .05s}
+.sc-pass::placeholder{letter-spacing:.02em;font:500 13px/1 'FK Grotesk',sans-serif;color:#7e93a1}
+.sc-pass:focus{border-color:rgba(31,188,245,.55)}
+/* a wrong guess: the field says no the way a head shakes */
+.sc-pass.no{animation:scNo .38s var(--ease);border-color:rgba(255,93,93,.7)}
+@keyframes scNo{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}55%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
+:root.rm .sc-pass.no{animation:none}
+.sc-go{margin-top:24px;padding:13px 46px;border-radius:999px;border:0;cursor:pointer;
+  font:650 16px/1 'FK Grotesk',sans-serif;letter-spacing:.02em;color:#06121b;
+  background:linear-gradient(172deg,#8fe3ff,var(--blue) 55%,#0e8fc4);
+  box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 32px rgba(31,188,245,.34),0 2px 8px rgba(0,0,0,.4);
+  transition:transform .18s var(--ease),box-shadow .25s var(--ease),opacity .4s var(--ease)}
+.sc-go:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 16px 40px rgba(31,188,245,.45),0 2px 8px rgba(0,0,0,.4)}
+.sc-go:active{transform:scale(.97)}
+.sc-sub{display:flex;align-items:center;gap:16px;margin-top:15px;
+  transition:opacity .4s var(--ease)}
+.sc-add{border:0;background:none;cursor:pointer;font:500 12.5px/1 'FK Grotesk',sans-serif;color:#8fa3b0;
+  padding:7px 10px;border-radius:999px;transition:color .18s,background .18s}
+.sc-add:hover{color:#eaf2f7;background:rgba(255,255,255,.07)}
+.sc-hint{font-size:11px;color:rgba(255,255,255,.55);letter-spacing:.04em}
+/* the deck teaching from the doorstep: one real pimp question, quietly, clickable */
+.sc-pimp{margin-top:26px;max-width:560px;border:0;background:none;cursor:pointer;font:400 12.5px/1.5 'FK Grotesk',sans-serif;
+  color:rgba(255,255,255,.6);font-style:italic;transition:color .2s var(--ease),opacity .4s var(--ease)}
+.sc-pimp:hover{color:rgba(255,255,255,.85)}
+.sc-pimp b{color:rgba(127,216,255,.8);font-weight:600;font-style:normal}
+/* the add-someone sheet, over the veil */
+.sc-new[hidden]{display:none !important}
+.sc-new{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:3;width:min(360px,90vw);
+  display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:20px;
+  background:rgba(13,17,24,.96);border:1px solid rgba(255,255,255,.13);
+  box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.sc-name{border:1px solid rgba(255,255,255,.14);border-radius:11px;background:rgba(255,255,255,.05);
+  color:#eaf2f7;font:500 15px/1 'FK Grotesk',sans-serif;padding:12px 14px;outline:none}
+.sc-name:focus{border-color:rgba(31,188,245,.55)}
+.sc-accents{display:flex;gap:10px;justify-content:center}
+.sc-acc{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sc-acc.on{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+.sc-newrow{display:flex;gap:10px;justify-content:flex-end}
+.sc-mk{border:0;border-radius:999px;padding:9px 22px;cursor:pointer;font:650 13px/1 'FK Grotesk',sans-serif;
+  color:#06121b;background:linear-gradient(172deg,#8fe3ff,var(--blue))}
+.sc-cxl{border:0;background:none;color:#8fa3b0;cursor:pointer;font:500 13px/1 'FK Grotesk',sans-serif}
+/* ============ The incision and the suture =========================================================
+   One diagonal, two directions: cut to enter, sew to leave. INCISION: a point of cyan-white light
+   draws the bottom-left-to-top-right line; the cut exists only where the blade has been. Blood
+   wells behind it station by station, heavier on the lower lip; the skin springs open by its own
+   elastic recoil, then the hooks draw the lips apart over a dark wet bed and the room shows
+   through. SUTURE (Command-L): the field drapes dark over an open wound; a curved needle rides
+   its own curve through the tissue, the thread follows it, each loop lies down and draws tight,
+   and the wound approximates behind it; a knot is thrown at each apex. While anything moves only
+   transform, opacity, stroke dashes and the SVG d the code draws per frame change. */
+.sc-half{position:absolute;inset:0;display:none;pointer-events:none;z-index:2;
+  background:
+    radial-gradient(1200px 700px at 50% 18%, rgba(31,188,245,.075), transparent 60%),
+    radial-gradient(1000px 800px at 50% 110%, rgba(90,60,200,.10), transparent 55%),
+    linear-gradient(180deg,#05070b 0%,#070a10 52%,#04060a 100%)}
+.sc-half-a{clip-path:polygon(0 0,100% 0,0 100%)}
+.sc-half-b{clip-path:polygon(100% 0,100% 100%,0 100%)}
+/* the cut face of each lip: a wet edge that catches the light above, the red of the dermis
+   under it, gone into shadow a few px in. Invisible until the lips part (no line before the cut). */
+.sc-half::after{content:"";position:absolute;left:50%;top:50%;width:max(160%,calc(var(--cut-len,2400px) + 80px));height:40px;opacity:0;
+  transform:translate(-50%,-50%) rotate(var(--cut-rot,-45deg));pointer-events:none}
+.sc-half-a::after{background:linear-gradient(to top,transparent 50%,rgba(214,236,250,.55) 50%,
+  rgba(120,150,170,.12) calc(50% + 1.1px),rgba(36,5,10,.72) calc(50% + 2.2px),rgba(18,2,5,.45) calc(50% + 5px),transparent calc(50% + 11px))}
+.sc-half-b::after{background:linear-gradient(to bottom,transparent 50%,rgba(150,176,196,.18) 50%,
+  rgba(34,5,10,.78) calc(50% + 1.4px),rgba(16,2,5,.5) calc(50% + 5px),transparent calc(50% + 12px))}
+/* the wound bed: under the halves, seen only in the gap — dark, wet, deepest red at the middle */
+.sc-bed{position:absolute;left:50%;top:50%;width:calc(var(--cut-len,2400px) + 80px);height:280px;display:none;
+  pointer-events:none;z-index:1;transform:translate(-50%,-50%) rotate(var(--cut-rot,-45deg));
+  background:linear-gradient(to bottom,transparent 0%,rgba(9,2,4,.5) 26%,rgba(12,2,5,.94) 43%,#140207 48.4%,
+    #1f040a 49.6%,#26060c 50%,#1d0409 50.5%,#110206 51.7%,rgba(12,2,5,.94) 57%,rgba(9,2,4,.5) 74%,transparent 100%)}
+.sc-blood,.sc-hot{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:3;overflow:visible}
+.sc-hot{z-index:4}
+.sc-bl-halo{fill:rgba(30,3,7,.45);stroke:none}
+.sc-bl-body{fill:#3d070f;stroke:none}
+.sc-bl-deep{fill:#2a0409;stroke:none}
+.sc-bl-wet{fill:none;stroke:rgba(255,220,228,.11);stroke-width:.7;stroke-linejoin:round;stroke-linecap:round}
+.sc-drop{fill:#5f0b17;transform-box:fill-box;transform-origin:50% 0;transform:scale(0)}
+#scCutLine{fill:none;stroke:rgba(2,2,4,.85);stroke-width:1.1}
+.sc-hot-g{fill:none;stroke-linecap:round}
+#scHotA{stroke:rgba(90,205,255,.10);stroke-width:9}
+#scHotB{stroke:rgba(120,220,255,.16);stroke-width:4.5}
+#scHotC{stroke:rgba(214,246,255,.75);stroke-width:1.5}
+#scHotD{stroke:#fff;stroke-width:1.6}
+/* the blade: a point of light with a short wake and a soft bloom that lights the lips it passes */
+.sc-blade{position:absolute;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none;z-index:5}
+.sc-blade::before{content:"";position:absolute;right:0;top:-1px;width:340px;height:2px;border-radius:1px;
+  background:linear-gradient(90deg,rgba(90,200,255,0),rgba(110,210,255,.16) 40%,rgba(170,232,255,.6) 82%,#fff 99%)}
+.sc-blade::after{content:"";position:absolute;left:-110px;top:-40px;width:220px;height:80px;border-radius:50%;
+  background:radial-gradient(closest-side,#fff 0,rgba(240,252,255,.96) 4%,rgba(160,230,255,.5) 12%,
+    rgba(60,200,255,.14) 40%,rgba(34,190,255,.04) 70%,rgba(34,190,255,0) 100%)}
+#scrub.cutting .sc-half,#scrub.cutting .sc-bed,#scrub.cutting .sc-blood,#scrub.cutting .sc-hot,
+#scrub.cutting .sc-blade{display:block}
+/* their own layers from the first frame of the cut, not when the lips start to move (that late promotion
+   was a 40-60 ms hitch at 2560x1440) */
+#scrub.cutting .sc-half,#scrub.cutting .sc-blood{will-change:transform}
+#scrub.cutting .sc-half::after{will-change:opacity}
+#scrub.cutting .sc-half::after{animation:scLip .34s cubic-bezier(.2,.7,.3,1) .42s both}
+@keyframes scLip{from{opacity:0}to{opacity:1}}
+#scrub.cutting .sc-bed{animation:scFade .5s cubic-bezier(.4,0,.6,1) .9s both}
+#scrub.cutting .sc-hot{animation:scFade .2s ease-out .4s both}
+@keyframes scFade{from{opacity:1}to{opacity:0}}
+/* THE CLOSURE. Everything inside #scSuture is drawn per frame by scrubWoundDraw from one clock. */
+.sc-suture{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:4;overflow:visible}
+#scrub.sealing .sc-suture{display:block;animation:scDrape .26s ease-out backwards}
+@keyframes scDrape{from{opacity:0}}
+#scGape{fill:#2e060d;stroke:none}
+#scGapeIn{fill:#0b0204;stroke:none}
+#scLipA{fill:none;stroke:rgba(214,234,248,.42);stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+#scLipB{fill:none;stroke:rgba(120,52,62,.42);stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+#scSeam{fill:none;stroke:rgba(44,9,15,.7);stroke-width:1.3;stroke-linecap:round}
+#scPuncta circle{fill:#4a0a14;stroke:rgba(150,40,52,.35);stroke-width:.6;opacity:0;transform-box:fill-box;transform-origin:center}
+.sc-th{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#scThreadSh,#scTailSh,#scKnotG .sh{stroke:rgba(2,8,14,.6);stroke-width:2.4}
+#scThread,#scTail,#scKnotG .th{stroke:#a9c6d8;stroke-width:1.6}
+#scThreadHi,#scTailHi{stroke:rgba(236,248,255,.42);stroke-width:.6}
+#scThreadHot{stroke:#effaff;stroke-width:1.5;opacity:0}
+#scKnotG path{opacity:0}
+#scKnotG .lp{stroke:#c3dae8;stroke-width:1.6;transform-box:fill-box;transform-origin:center}
+#scNeedleGlow{stroke:rgba(140,215,255,.13);stroke-width:9}
+#scNeedleSh{stroke:rgba(2,8,14,.55);stroke-width:3}
+#scNeedle{stroke:#d3e2ec;stroke-width:2.6}
+#scNeedlePt{stroke:#f4fbff;stroke-width:1.5}
+#scNeedleHi{stroke:#fff;stroke-width:1.2}
+#scNeedleG{opacity:0}
+#scrub.sealing .sc-body{opacity:0;transition:none}
+#scrub.sealed .sc-body{opacity:1;transition:opacity .55s var(--ease) .3s}
+#scrub.sealing .sc-veil{opacity:.9;transition:none;animation:scDrape .26s ease-out backwards}
+#scrub.sealed .sc-veil{opacity:1;transition:opacity .6s var(--ease)}
+#scrub.sealed .sc-suture{opacity:0;transition:opacity .6s var(--ease) .32s}
+/* the dissolve under the blade: the door's words lift away as the light crosses them */
+#scrub.out{pointer-events:none}
+#scrub.out .sc-veil{opacity:0}
+#scrub.out .sc-kick,#scrub.out .sc-greet,#scrub.out .sc-hi{opacity:0;transform:translateY(-14px)}
+#scrub.out .sc-card{opacity:0;transform:translateY(16px)}
+#scrub.out .sc-card:nth-child(2){transition-delay:.05s}
+#scrub.out .sc-card:nth-child(3){transition-delay:.1s}
+#scrub.out .sc-card:nth-child(4){transition-delay:.15s}
+#scrub.out .sc-go,#scrub.out .sc-sub,#scrub.out .sc-pimp{opacity:0}
+#scrub.cutting .sc-veil{opacity:0 !important;transition:opacity .16s ease-out}
+#scrub.cutting .sc-body{z-index:3;opacity:0 !important;transition:opacity .3s ease-out}
+/* motion off: no blade, no blood, no parting, no stitch — the door and its words simply fade (the words keep
+   their own opacity, so the body's .32 s fade carries them: their own .01 ms transitions would cut them) */
+:root.rm #scrub.cutting .sc-half,:root.rm #scrub.cutting .sc-blade,:root.rm #scrub.cutting .sc-blood,
+:root.rm #scrub.cutting .sc-bed,:root.rm #scrub.cutting .sc-hot,
+:root.rm #scrub.sealing .sc-suture{display:none !important}
+@media (prefers-reduced-motion: reduce){:root:not(.mo-full) #scrub.cutting .sc-half,:root:not(.mo-full) #scrub.cutting .sc-blade,
+:root:not(.mo-full) #scrub.cutting .sc-blood,:root:not(.mo-full) #scrub.cutting .sc-bed,:root:not(.mo-full) #scrub.cutting .sc-hot,
+:root:not(.mo-full) #scrub.sealing .sc-suture{display:none !important}}
+:root.rm #scrub *{transition-duration:.01ms !important;animation-duration:.01ms !important}
+@media (prefers-reduced-motion: reduce){:root:not(.mo-full) #scrub *{transition-duration:.01ms !important;animation-duration:.01ms !important}}
+:root.rm #scrub.cutting .sc-veil,:root.rm #scrub.cutting .sc-body{transition:opacity .32s ease-out !important}
+:root.rm #scrub.out .sc-kick,:root.rm #scrub.out .sc-greet,:root.rm #scrub.out .sc-hi,:root.rm #scrub.out .sc-card{transform:none !important}
+:root.rm #scrub.out .sc-kick,:root.rm #scrub.out .sc-greet,:root.rm #scrub.out .sc-hi,:root.rm #scrub.out .sc-card,
+:root.rm #scrub.out .sc-go,:root.rm #scrub.out .sc-sub,:root.rm #scrub.out .sc-pimp,:root.rm #scrub.out .sc-today{opacity:1 !important}
+@media (prefers-reduced-motion: reduce){:root:not(.mo-full) #scrub.cutting .sc-veil,:root:not(.mo-full) #scrub.cutting .sc-body{transition:opacity .32s ease-out !important}
+:root:not(.mo-full) #scrub.out .sc-kick,:root:not(.mo-full) #scrub.out .sc-greet,:root:not(.mo-full) #scrub.out .sc-hi,:root:not(.mo-full) #scrub.out .sc-card{transform:none !important}
+:root:not(.mo-full) #scrub.out .sc-kick,:root:not(.mo-full) #scrub.out .sc-greet,:root:not(.mo-full) #scrub.out .sc-hi,:root:not(.mo-full) #scrub.out .sc-card,
+:root:not(.mo-full) #scrub.out .sc-go,:root:not(.mo-full) #scrub.out .sc-sub,:root:not(.mo-full) #scrub.out .sc-pimp,
+:root:not(.mo-full) #scrub.out .sc-today{opacity:1 !important}}
+:root.mo-full #scrub .sc-veil{transition-duration:.7s !important}
+@media (max-height:760px){.sc-body{top:280px}.sc-hi{font-size:36px;margin-bottom:20px}.sc-greet{font-size:19px;margin-top:10px}}
+@keyframes cslSheen{0%{background-position:0% 0%,0% 0%}50%{background-position:0% 0%,100% 0%}100%{background-position:0% 0%,0% 0%}}
+
+/* ---- the site's door ---- */
+#scrub{z-index:9999}
+.no-door #scrub{display:none}
+html.door-up,html.door-up body{overflow:hidden}
+#scrub .sc-body{top:50%;transform:translate(-50%,-52%);z-index:2}
+#scrub .sc-kick,#scrub .sc-hi,#scrub .sc-greet,#scrub .sc-go,#scrub .sc-hint{font-family:FK,'FK Grotesk',sans-serif}
+#scrub .sc-hi{font-size:clamp(40px,6.4vw,76px);font-weight:600;letter-spacing:-.035em;margin-bottom:calc(14px - .14em)}
+#scrub .sc-greet{font-size:clamp(17px,1.9vw,21px);font-weight:400;color:#c9d2de;max-width:38ch;text-wrap:balance;margin-top:0}
+#scrub .sc-go{margin-top:34px;font-size:17px;padding:15px 54px}
+#scrub .sc-hint{margin-top:16px;transition:opacity .4s var(--ease)}
+#scrub.out .sc-hint{opacity:0}
+#door-orb{width:clamp(130px,17vw,190px);aspect-ratio:1;margin-bottom:18px;--archeus-orb-size:72%;
+  filter:drop-shadow(0 16px 50px #8f9bff55);transition:opacity .45s var(--ease),transform .6s var(--ease)}
+#scrub.out #door-orb{opacity:0;transform:scale(.9)}
+.door-in .sc-body>*{animation:door-rise .9s var(--ease) backwards}
+.door-in .sc-body>:nth-child(2){animation-delay:.08s}
+.door-in .sc-body>:nth-child(3){animation-delay:.16s}
+.door-in .sc-body>:nth-child(4){animation-delay:.24s}
+.door-in .sc-body>:nth-child(5){animation-delay:.36s}
+.door-in .sc-body>:nth-child(6){animation-delay:.5s}
+@keyframes door-rise{from{opacity:0;transform:translateY(16px);filter:blur(6px)}}
+.door-in .sc-body>.sc-hi{animation:door-rise .9s var(--ease) .16s backwards,cslSheen 7s ease-in-out 1s infinite}
+@media (hover:none){#scrub .sc-hint{display:none}}
