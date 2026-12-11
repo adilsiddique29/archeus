@@ -347,8 +347,8 @@
   };
 })();
 (() => {
-  // The Deck Tutor tour and the Residency film: the poster is the button; the film takes its place on the first tap.
-  for(const [button,film] of [['tour-play','tour-film'],['duo-play','duo-film']]) {
+  // The journey film, the Deck Tutor tour and the Residency film: the poster is the button; the film takes its place on the first tap.
+  for(const [button,film] of [['tour-play','tour-film'],['duo-play','duo-film'],['journey-play','journey-film-video']]) {
     const play=document.getElementById(button);
     const player=document.getElementById(film);
     if(!play||!player) continue;

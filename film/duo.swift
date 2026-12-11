@@ -365,6 +365,7 @@ func hingeAngle(_ t: Double) -> Double { 180 * smoother((t - 7.6) / 1.8) * (1 - 
 
 // MARK: type
 struct Caption { let t0, t1: Double; let text: String }
+let noCaptions = ProcessInfo.processInfo.environment["DUO_NO_CAPTIONS"] != nil
 let capFont = font("FKGroteskTrial-Medium.otf", 54)
 let word = font("FKGroteskTrial-Medium.otf", 148), sub = font("FKGroteskTrial-Regular.otf", 38)
 let captions = [
@@ -423,7 +424,8 @@ func render(_ ctx: CGContext, _ t: Double) {
         let cg = ci.createCGImage(small, from: full)!
         ctx.saveGState(); ctx.setAlpha(fade); ctx.draw(cg, in: full); ctx.restoreGState()
     }
-    for cap in captions where t >= cap.t0 && t < cap.t1 {
+    // DUO_NO_CAPTIONS=1 leaves the captions out, for films that carry their own words (journey.swift narrates over these shots).
+    for cap in captions where t >= cap.t0 && t < cap.t1 && !noCaptions {
         drawLine(ctx, Line(text: cap.text, font: capFont, fill: .white, y: 1108, delay: 0), age: t - cap.t0, out: (t - (cap.t1 - 0.35)) / 0.35)
     }
     for a in asks { drawAsk(ctx, a, t) }
