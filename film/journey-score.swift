@@ -180,7 +180,7 @@ for (at, g) in [(8.6, 0.19), (26.6, 0.17), (44.4, 0.19), (75.9, 0.13), (78.9, 0.
 }
 // The narration (journey-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
 // second argument. Missing clips are skipped, so the score builds without a voice too. The music ducks under the voice.
-let VOICE: [(Double, String)] = [(2.9, "line-01.wav"), (6.0, "line-02.wav"), (11.6, "line-03.wav"), (17.0, "line-04.wav"),
+let VOICE: [(Double, String)] = [(2.9, "line-01.wav"), (6.0, "line-02.wav"), (11.6, "line-03.wav"), (17.0, "line-04.wav"), (21.55, "line-04b.wav"),
     (29.8, "line-05.wav"), (37.4, "line-06.wav"), (47.2, "line-07.wav"), (53.0, "line-08.wav"), (61.6, "line-09.wav"),
     (72.6, "line-10.wav"), (76.3, "line-11.wav")]
 var V = [Double](repeating: 0, count: n)

@@ -111,7 +111,7 @@ func drawLine(_ ctx: CGContext, _ l: Line, age: Double, out: Double) {
             let len = (word as NSString).length
             defer { index += len + 1; wordNo += 1 }
             if len == 0 { continue }
-            let tw = t - Double(wordNo) * 0.075
+            let tw = t - Double(wordNo) * (size < 60 ? 0.045 : 0.075)   // small lines stagger tighter, so a tagline lands in time to be read
             let a = smooth(tw / 0.5) * (1 - leave)
             if a <= 0 { continue }
             let wx = Double(CTLineGetOffsetForStringIndex(whole, index, nil))
@@ -202,8 +202,8 @@ func icon(_ name: String) -> CGImage { loadImage(srcDir + "/" + name) }
 // A chapter: the app's icon rises in, then the app's name in its own tint, the stage, and what the app is for.
 func chapter(_ t0: Double, _ t1: Double, _ icon: CGImage, _ tint: UInt32, _ app: String, _ title: String, _ line: String) -> Card {
     Card(t0: t0, t1: t1, lines: [Line(text: app.uppercased(), font: kick, fill: .tint(tint), y: 560, delay: 0.3, track: 0.16),
-                                 Line(text: title, font: big, fill: .white, y: 660, delay: 0.42),
-                                 Line(text: line, font: sub, fill: .soft, y: 772, delay: 0.8)],
+                                 Line(text: title, font: big, fill: .sheen, y: 660, delay: 0.42),
+                                 Line(text: line, font: sub, fill: .soft, y: 772, delay: 0.62)],
          orb: nil, chapter: Chapter(icon: icon, num: "", title: title, app: app), fadeOut: 0.32)
 }
 
@@ -213,7 +213,7 @@ let cards = [
                                  Line(text: "The OR.", font: big, fill: .sheen, y: 740, delay: 2.25)], orb: nil, chapter: nil, fadeOut: 0.4),
     Card(t0: 5.6, t1: 8.6, lines: [Line(text: "One suite for every", font: mid, fill: .white, y: 548, delay: 0.2),
                                    Line(text: "stage of training.", font: mid, fill: .soft, y: 666, delay: 0.6)], orb: nil, chapter: nil, fadeOut: 0.3),
-    chapter(8.6, 11.0, icon("icon-dt.png"), 0xb2acfa, "Deck Tutor", "Boards.", "A CBSE study plan built around your exam date."),
+    chapter(8.6, 11.0, icon("icon-dt.png"), 0xb2acfa, "Deck Tutor", "Boards.", "The CBSE to get in. Then Step 1, in residency."),
     chapter(26.6, 29.0, icon("icon-res.png"), 0xb6b5fc, "Residency", "The Match.", "Programs, interviews and deadlines in one place."),
     chapter(44.4, 46.8, icon("icon-omfs.png"), 0x8edbfb, "OMFS", "The OR.", "Surgical anatomy, approaches and recorded lectures."),
     Card(t0: 58.8, t1: 60.8, lines: one("Record the lecture.", big, delay: 0.1), orb: nil, chapter: nil, fadeOut: 0.28),

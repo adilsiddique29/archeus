@@ -14,6 +14,7 @@ With a voice the music sits 6 dB lower overall and dips 9 dB more under each lin
 | 6.0  | One suite…                 | Here's what goes with you, all the way.                      | 2.4 s   |
 | 11.6 | Deck Tutor, Home           | Deck Tutor plans every day around your exam.                 | 3.0 s   |
 | 17.0 | Teach, Recall              | It teaches each slide out loud. Then checks what stuck.      | 3.6 s   |
+| 21.55 | Teach into Recall         | First the CBSE. Then, in residency, Step 1.                  | 4.9 s (crosses the cut; ends before the Residency card) |
 | 29.8 | Residency map              | Residency puts every program on one map.                     | 2.8 s   |
 | 37.4 | Program, Compare           | Go deep on each one. Then compare them, side by side.        | 3.4 s   |
 | 47.2 | OMFS search                | And in OMFS, the anatomy you'll operate on.                  | 2.8 s   |
