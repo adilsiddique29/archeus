@@ -37,3 +37,75 @@
   orb.setActive(false);
   new IntersectionObserver(([entry]) => orb.setActive(entry.isIntersecting)).observe(mark);
 })();
+(() => {
+  // Muse and Claude Duet: Connect, Ask, Check or undo, looping while on screen; each pass switches assistant.
+  const demo = document.querySelector('.assist-demo');
+  if (!demo) return;
+  const tabs = [...document.querySelectorAll('.assist-switch [role=tab]')];
+  const ask = demo.querySelector('.assist-ask');
+  const typed = demo.querySelector('.assist-typed');
+  const steps = [...demo.querySelectorAll('[data-go]')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const requests = {
+    muse: 'Add a note to Tufts: ask about the OR schedule on interview day.',
+    claude: 'Add a to-do for my Michigan externship: book housing by June 15.',
+  };
+  const durations = [3600, 6400, 5200];
+  let who = 'muse', step = 0, timers = [], visible = false;
+
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function setWho(next) {
+    who = next;
+    demo.dataset.who = who;
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.who === who)));
+  }
+
+  function playAsk() {
+    const text = requests[who];
+    ask.classList.remove('typed', 'queued', 'done');
+    if (reduce.matches) {
+      typed.textContent = text;
+      ask.classList.add('typed', 'queued', 'done');
+      return;
+    }
+    typed.textContent = '';
+    let i = 0;
+    const tick = () => {
+      typed.textContent = text.slice(0, ++i);
+      if (i < text.length) later(tick, 26 + Math.random() * 34);
+      else {
+        ask.classList.add('typed');
+        later(() => ask.classList.add('queued'), 420);
+        later(() => ask.classList.add('done'), 1700);
+      }
+    };
+    later(tick, 450);
+  }
+
+  function show(n, auto) {
+    clear();
+    step = n;
+    demo.dataset.step = String(n);
+    steps.forEach((b, i) => b.classList.toggle('assist-run', i === n));
+    // restart the progress bar
+    demo.classList.remove('playing'); void demo.offsetWidth;
+    demo.style.setProperty('--dur', durations[n] + 'ms');
+    if (n === 1) playAsk();
+    if (!auto || reduce.matches || !visible) return;
+    demo.classList.add('playing');
+    later(() => {
+      if (n < 2) show(n + 1, true);
+      else { setWho(who === 'muse' ? 'claude' : 'muse'); show(0, true); }
+    }, durations[n]);
+  }
+
+  steps.forEach((b, i) => b.addEventListener('click', () => show(i, true)));
+  tabs.forEach(t => t.addEventListener('click', () => { setWho(t.dataset.who); show(0, true); }));
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) show(step, true); else { clear(); demo.classList.remove('playing'); }
+  }, {threshold: 0.35}).observe(demo);
+  show(0, false);
+})();

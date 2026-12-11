@@ -18,12 +18,12 @@
 <link rel="stylesheet" href="motion.css?v=20261210f">
 <link rel="stylesheet" href="site.css?v=20261210f">
 <link rel="stylesheet" href="account.css?v=20261210i">
-<link rel="stylesheet" href="refresh.css?v=20261211e">
+<link rel="stylesheet" href="refresh.css?v=20261211j">
 <script defer src="orb.js?v=20261211a"></script>
 <script defer src="download-links.js?v=20261210f"></script>
 <script defer src="site.js?v=20261210i"></script>
 <script defer src="account.js?v=20261210f"></script>
-<script defer src="refresh.js?v=20261211b"></script>
+<script defer src="refresh.js?v=20261211c"></script>
 </head>
 <body id="top" data-hosted>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="device-ink" x1="0" y1="48" x2="48" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#BFB18B"/><stop offset=".25" stop-color="#FFF5DE"/><stop offset=".5" stop-color="#EDF3FA"/><stop offset=".7" stop-color="#ADCEE8"/><stop offset="1" stop-color="#E4F1FF"/></linearGradient></defs></svg>
@@ -145,7 +145,7 @@
     <a class="tile tile-shot" href="#pairing"><span class="tile-copy"><strong>Mac and iPhone, paired</strong><span>Pair over Wi-Fi and resume the same slide on the other device.</span></span><img src="assets/mac-resume.webp" alt="" loading="lazy"></a>
     <a class="tile tile-mini" href="#siri"><img class="tile-siri" src="assets/siri.png" alt="" width="56" height="56" loading="lazy"><span class="tile-copy"><strong>Ask Siri</strong><span>Start a review or find your next deadline, hands-free.</span></span></a>
     <a class="tile tile-mini" href="#duo"><svg class="device-icon tile-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="30" rx="4.5"/><path d="M24 9v30" stroke-dasharray="1.6 2.6"/><circle cx="34" cy="13.5" r=".6" fill="url(#device-ink)"/></svg><span class="tile-copy"><strong>Made for iPhone Duo</strong><span>Folded on the cover screen or open across both.</span></span></a>
-    <a class="tile tile-mini" href="#residency"><span class="tile-pair" aria-hidden="true"><img src="assets/muse.png" alt="" width="56" height="56" loading="lazy"><img src="assets/claude-duet.png" alt="" width="56" height="56" loading="lazy"></span><span class="tile-copy"><strong>Works with Muse and Claude Duet</strong><span>Ask either to update your residency list, or draft a clinic plan in Duet.</span></span></a>
+    <a class="tile tile-mini" href="#assistants"><span class="tile-pair" aria-hidden="true"><img src="assets/muse.png" alt="" width="56" height="56" loading="lazy"><img src="assets/claude-duet.png" alt="" width="56" height="56" loading="lazy"></span><span class="tile-copy"><strong>Works with Muse and Claude Duet</strong><span>Ask either to update your residency list, or draft a clinic plan in Duet.</span></span></a>
    </div>
   </div>
  </section>
@@ -339,6 +339,44 @@
        <p>The phone folds closed to the cover screen, now showing just the programs on the list. Title: <strong>Folded or open.</strong></p>
        <p>End card: the archeus orb opens into a wave and settles above the wordmark. Residency, iPhone and Mac.</p>
       </details>
+     </div>
+    </section><section id="assistants" class="assistants" aria-labelledby="assistants-title">
+     <div class="wrap">
+      <div class="features-head">
+       <p class="kicker">Muse and Claude Duet</p>
+       <h2 id="assistants-title"><span class="sheen">Ask once. It&rsquo;s on your list.</span></h2>
+       <p>Connect Muse or Claude Duet in Residency&rsquo;s Settings, then ask in plain words. Residency makes the change, lists it in Recent changes and keeps an Undo beside it.</p>
+      </div>
+      <div class="assist-switch" role="tablist" aria-label="Assistant">
+       <button type="button" role="tab" aria-selected="true" data-who="muse"><img src="assets/muse.png" alt="" width="24" height="24">Muse</button>
+       <button type="button" role="tab" aria-selected="false" data-who="claude"><img src="assets/claude-duet.png" alt="" width="24" height="24">Claude Duet</button>
+      </div>
+      <div class="assist-demo" data-who="muse" data-step="0">
+       <ol class="assist-steps">
+        <li><button type="button" data-go="0"><span class="assist-num">1</span><span><strong>Connect</strong><small>Settings &rsaquo; Assistants shows Muse and Claude &amp; Duet as connected.</small></span><i class="assist-bar"></i></button></li>
+        <li><button type="button" data-go="1"><span class="assist-num">2</span><span><strong>Ask</strong><small>Ask for a change to your programs, deadlines, notes or tasks.</small></span><i class="assist-bar"></i></button></li>
+        <li><button type="button" data-go="2"><span class="assist-num">3</span><span><strong>Check or undo</strong><small>Residency applies it and lists it in Recent changes, with Undo.</small></span><i class="assist-bar"></i></button></li>
+       </ol>
+       <div class="assist-screen" aria-hidden="true">
+        <div class="assist-scene assist-connect">
+         <div class="assist-shot"><img src="assets/assist-settings.webp" alt="" width="1392" height="504" loading="lazy"><span class="assist-ring ring-muse"></span><span class="assist-ring ring-claude"></span></div>
+        </div>
+        <div class="assist-scene assist-ask">
+         <div class="assist-chat">
+          <div class="assist-chat-head"><img class="who-muse" src="assets/muse.png" alt="" width="34" height="34"><img class="who-claude" src="assets/claude-duet.png" alt="" width="34" height="34"><b class="who-muse">Muse</b><b class="who-claude">Claude Duet</b></div>
+          <p class="assist-bubble"><span class="assist-typed"></span><span class="assist-caret"></span></p>
+          <ul class="assist-status">
+           <li class="st-queue"><span class="assist-spin"></span><span class="who-muse">Muse queues it for Residency</span><span class="who-claude">Claude queues it for Residency</span></li>
+           <li class="st-done"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M3.5 8.4l2.9 2.9 6.1-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Residency applies it</li>
+          </ul>
+         </div>
+        </div>
+        <div class="assist-scene assist-recent">
+         <div class="assist-shot"><img src="assets/assist-recent.webp" alt="" width="1392" height="1008" loading="lazy"><span class="assist-dim dim-muse"></span><span class="assist-dim dim-claude"></span><span class="assist-ring ring-muse"></span><span class="assist-ring ring-claude"></span><span class="assist-undo undo-muse"></span><span class="assist-undo undo-claude"></span></div>
+        </div>
+       </div>
+      </div>
+      <p class="assist-note">Screens are Residency&rsquo;s own, with a made-up list. The requests are examples.</p>
      </div>
     </section><section id="omfs" class="app  " style="--tint:#8edbfb" data-name="OMFS" aria-label="OMFS">
      <div class="app-content wrap">
