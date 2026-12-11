@@ -1,0 +1,139 @@
+/* Visual refresh, loaded after site.css and account.css: section kickers, the film frames,
+   the features bento, calmer section edges and a fuller footer. */
+
+:root{--glass:#e3eeff0d;--edge:#d6e6ff1f;--glow:#8fb4ff}
+
+/* Kickers: the small label over each big section title. */
+.kicker{
+  display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;
+  font-size:.8rem;font-weight:560;letter-spacing:.14em;text-transform:uppercase;color:#9fb0c8;
+}
+.kicker::before{content:'';width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#ffe9c2,#9fd0ff);box-shadow:0 0 12px #9fd0ffaa}
+.journey-head .kicker,.ask-film .kicker,.pricing-head .kicker,.features-head .kicker{justify-content:center}
+
+/* Section edges: a soft light seam instead of a hard rule. */
+.journey,.features,.pricing,.faq,#journey-film,#ask{position:relative;border-top:0}
+:is(.journey,.features,.pricing,.faq,#ask)::after{
+  content:'';position:absolute;inset:0 0 auto;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#cfe2ff26 30%,#ffe9c233 50%,#cfe2ff26 70%,transparent);
+}
+
+/* Hero: the film is the first thing to do. */
+.hero-actions{gap:14px;flex-wrap:wrap}
+.hero-actions .pill .play{margin-right:10px}
+.hero-actions .pill.bright .play{width:22px;height:22px;border:0;background:#0b121c;color:#f3f7ff}
+.hero-actions .pill.bright .play::after{border-left-width:7px;border-block-width:4.5px;margin-left:2px}
+#replay{margin-left:10px;color:#aab6c6;font-size:.9rem}
+#replay:hover{color:var(--ink)}
+
+/* The flagship film sits straight after the hero, a little wider than the other films. */
+#journey-film{padding-top:clamp(40px,6vw,90px);background:radial-gradient(ellipse 70% 62% at 50% 58%,#2b3a5e66,transparent 70%)}
+#journey-film .wrap{max-width:1120px}
+
+/* Film frames: a lit edge and a deeper shadow. */
+.film-stage{
+  box-shadow:inset 0 0 0 1px #d6e6ff2b,0 40px 110px -20px #000c,0 0 0 1px #0006;
+  transition:transform .6s var(--ease),box-shadow .6s var(--ease);
+}
+.film-stage::before{
+  content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(140deg,#ffe9c255,#9fd0ff22 35%,transparent 55%,#9fd0ff33);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+}
+.film-stage:hover{box-shadow:inset 0 0 0 1px #d6e6ff40,0 46px 120px -18px #000d,0 0 80px -30px var(--glow)}
+.film-stage button img{transition:transform 1.2s var(--ease),filter .6s}
+.film-stage button:hover img{transform:scale(1.015);filter:brightness(1.06)}
+.film-prompt{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.transcript summary{color:#aab6c6;transition:color .2s}
+.transcript summary:hover{color:var(--ink)}
+
+/* Features bento */
+.features{padding:clamp(76px,9vw,130px) 0;background:radial-gradient(ellipse 60% 50% at 50% 0%,#1b2438aa,transparent 70%)}
+.features-head{text-align:center;max-width:760px;margin:0 auto clamp(40px,5vw,64px)}
+.features h2{font-size:clamp(2.15rem,4.3vw,4.1rem);line-height:1.08;letter-spacing:-.055em;font-weight:535;text-wrap:balance}
+.features-head>p:last-child{margin-top:20px;color:var(--soft);font-size:clamp(1rem,1.3vw,1.18rem);text-wrap:balance}
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);gap:16px}
+.tile{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:18px;
+  padding:26px;border-radius:26px;background:linear-gradient(160deg,#151b28,#0c1018);
+  box-shadow:inset 0 0 0 1px var(--edge),0 20px 50px -24px #000a;
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease);
+}
+.tile::before{
+  content:'';position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .5s;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,0%),#9fd0ff1f,transparent 55%);
+}
+.tile:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px #d6e6ff3a,0 30px 70px -26px #000c}
+.tile:hover::before{opacity:1}
+.tile-copy{display:flex;flex-direction:column;gap:6px}
+.tile strong{font-size:1.22rem;font-weight:560;letter-spacing:-.025em}
+.tile-copy span{color:var(--soft);font-size:.95rem;line-height:1.45;text-wrap:pretty}
+.tile-shot img{
+  margin:auto -26px -26px 14%;width:auto;max-width:none;height:190px;object-fit:cover;object-position:left top;
+  border-radius:14px 0 0 0;box-shadow:0 0 0 1px #d6e6ff24,-20px -10px 50px #0008;transition:transform .7s var(--ease);
+}
+.tile-shot:hover img{transform:translate(-6px,-6px)}
+.tile-ask{grid-row:span 2;justify-content:flex-end;padding:34px;background:radial-gradient(ellipse 80% 60% at 50% 30%,#3a3f7a66,transparent 70%),linear-gradient(165deg,#161b2c,#0b0e16)}
+.tile-ask strong{font-size:clamp(1.7rem,2.6vw,2.3rem);letter-spacing:-.045em}
+.tile-ask .tile-copy span{font-size:1.04rem;max-width:22em}
+.tile-orb{position:absolute;inset:0 0 auto;height:62%;display:grid;place-items:center;z-index:-1}
+.tile-orb img{width:min(46%,190px);height:auto;filter:drop-shadow(0 18px 60px #9499ffaa);animation:tile-float 7s ease-in-out infinite}
+@keyframes tile-float{50%{transform:translateY(-10px) scale(1.03)}}
+.tile-mini{flex-direction:row;align-items:center;gap:18px}
+.tile-mini img{width:56px;height:56px;flex:none;object-fit:contain}
+@media (prefers-reduced-motion:reduce){.tile-orb img{animation:none}.tile,.tile-shot img{transition:none}}
+@media (max-width:900px){
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile-ask{grid-column:1/-1;grid-row:auto;min-height:380px}
+}
+@media (max-width:560px){
+  .bento{grid-template-columns:1fr}
+  .tile{padding:22px;border-radius:22px}
+  .tile-shot img{height:160px;margin:auto -22px -22px 10%}
+  .tile-ask{min-height:340px;padding:26px}
+}
+
+/* App sections: a faint seam and tinted glow behind each device. */
+.collection>.app{position:relative}
+.collection>.app::after{
+  content:'';position:absolute;inset:0 0 auto;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tint) 30%,transparent) 50%,transparent);
+}
+.app .display{position:relative}
+.app .display::before{
+  content:'';position:absolute;inset:8% 10%;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.38;
+  background:radial-gradient(circle,var(--tint),transparent 68%);
+}
+
+/* Pricing: a lit edge on the featured plan. */
+.plan.featured{box-shadow:inset 0 0 0 1px #d6e6ff55,0 30px 90px -30px #9fd0ff66}
+
+/* Closing: last thing before the footer. */
+.closing{border-top:0}
+
+/* Footer: a quiet wordmark watermark. */
+footer{position:relative;overflow:hidden}
+footer::before{
+  content:'archeus';position:absolute;left:50%;bottom:-.34em;transform:translateX(-50%);pointer-events:none;
+  font-size:clamp(6rem,19vw,17rem);font-weight:600;letter-spacing:-.07em;line-height:1;white-space:nowrap;
+  background:linear-gradient(180deg,#cfe2ff12,#cfe2ff00 80%);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+footer .wrap{position:relative}
+.footer-base{padding-bottom:clamp(90px,15vw,230px)}
+
+/* Platform icons: line drawings in the wordmark's metal, not product photos. */
+.device-support{gap:14px 26px}
+.device-support .device-icon{width:44px;height:44px;filter:drop-shadow(0 4px 14px #9fd0ff30)}
+.device-support li{transition:transform .3s var(--ease)}
+.device-support li:hover{transform:translateY(-2px)}
+.tile-mini .tile-icon,.tile-mini .tile-siri{width:56px;height:56px;flex:none;border-radius:14px}
+.tile-mini .tile-icon{padding:4px;filter:drop-shadow(0 4px 18px #9fd0ff40)}
+@media(max-width:400px){.device-support .device-icon{width:40px;height:40px}}
+
+/* Muse and Claude Duet side by side */
+.tile-pair{display:flex;flex:none}
+.tile-pair img{width:48px;height:48px;border-radius:12px;box-shadow:0 0 0 2px #10141e,0 6px 18px #0008}
+.tile-pair img+img{margin-left:-14px;transform:translateY(10px)}
+.duet-pair{display:inline-flex;vertical-align:middle}
+.duet-pair img{border-radius:7px;box-shadow:0 0 0 1.5px #0d1119}
+.duet-pair img+img{margin-left:-8px}

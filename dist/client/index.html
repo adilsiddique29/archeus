@@ -18,12 +18,15 @@
 <link rel="stylesheet" href="motion.css?v=20261210f">
 <link rel="stylesheet" href="site.css?v=20261210f">
 <link rel="stylesheet" href="account.css?v=20261210i">
+<link rel="stylesheet" href="refresh.css?v=20261211d">
 <script defer src="orb.js?v=20261210f"></script>
 <script defer src="download-links.js?v=20261210f"></script>
 <script defer src="site.js?v=20261210i"></script>
 <script defer src="account.js?v=20261210f"></script>
+<script defer src="refresh.js?v=20261211a"></script>
 </head>
 <body id="top" data-hosted>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="device-ink" x1="0" y1="48" x2="48" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#BFB18B"/><stop offset=".25" stop-color="#FFF5DE"/><stop offset=".5" stop-color="#EDF3FA"/><stop offset=".7" stop-color="#ADCEE8"/><stop offset="1" stop-color="#E4F1FF"/></linearGradient></defs></svg>
 <header>
  <nav class="wrap">
    <a href="#top" class="wordmark"><span id="orb"></span>archeus</a>
@@ -33,7 +36,7 @@
    <button type="button" class="wide-link" data-download="">Downloads</button>
    <a class="account-link" href="#sign-in" data-profile>Sign in</a>
    <a class="pill bright start-link" href="#get-started">Get started</a>
-   <div id="navigation" hidden><a href="#classroom"><img class="logo" src="assets/classroom.png" alt="" width="60" height="60"><span>Classroom</span></a><a href="#deck-tutor"><img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60"><span>Deck Tutor</span></a><a href="#omfs"><img class="logo" src="assets/omfs.png" alt="" width="60" height="60"><span>OMFS</span></a><a href="#clinical"><img class="logo" src="assets/clinical.png" alt="" width="60" height="60"><span>Clinical</span></a><a href="#ortho"><img class="logo" src="assets/ortho.png" alt="" width="60" height="60"><span>ORTHO</span></a><a href="#residency"><img class="logo" src="assets/residency.png" alt="" width="60" height="60"><span>Residency</span></a><a href="#duo">iPhone Duo</a><a href="#pairing">Pairing</a><a href="#siri">Siri</a><a class="compact-link" href="#pricing">Pricing</a><a class="compact-link" href="#ask">Ask archeus</a><button class="compact-link" data-download="">Downloads</button><a class="compact-profile" href="#sign-in" data-profile>Sign in</a></div>
+   <div id="navigation" hidden><a href="#classroom"><img class="logo" src="assets/classroom.png" alt="" width="60" height="60"><span>Classroom</span></a><a href="#deck-tutor"><img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60"><span>Deck Tutor</span></a><a href="#omfs"><img class="logo" src="assets/omfs.png" alt="" width="60" height="60"><span>OMFS</span></a><a href="#clinical"><img class="logo" src="assets/clinical.png" alt="" width="60" height="60"><span>Clinical</span></a><a href="#ortho"><img class="logo" src="assets/ortho.png" alt="" width="60" height="60"><span>ORTHO</span></a><a href="#residency"><img class="logo" src="assets/residency.png" alt="" width="60" height="60"><span>Residency</span></a><a href="#features">Features</a><a class="compact-link" href="#journey-film">The film</a><a class="compact-link" href="#pricing">Pricing</a><a class="compact-link" href="#ask">Ask archeus</a><button class="compact-link" data-download="">Downloads</button><a class="compact-profile" href="#sign-in" data-profile>Sign in</a></div>
  </nav>
 </header>
 <main id="overview">
@@ -81,8 +84,9 @@
     <h1><span class="sheen">From classroom<br>to clinic.</span></h1>
     <p>Six apps for dental training, from your first anatomy lecture to your residency application.</p>
     <div class="hero-actions">
-      <a class="pill bright" href="#apps">Explore the apps</a>
-      <button type="button" id="replay"><span class="play" aria-hidden="true"></span>Play intro</button>
+      <a class="pill bright" href="#journey-film" data-watch="journey-play"><span class="play" aria-hidden="true"></span>Watch the film</a>
+      <a class="pill quiet" href="#apps">Explore the apps</a>
+      <button type="button" id="replay">Replay intro</button>
     </div>
   </div>
   <div class="pair">
@@ -91,36 +95,58 @@
   </div>
  </div>
  </section>
+ <section id="journey-film" class="ask-film tour-film" aria-labelledby="journey-film-title">
+  <div class="wrap">
+   <p class="kicker">The film</p>
+   <h2 id="journey-film-title"><span class="sheen">From boards to the OR.</span></h2>
+   <p>Deck Tutor for the CBSE and later Step 1, Residency for the Match and OMFS for the operating room. 95 seconds, narrated; every screen is the app’s own, with a made-up student.</p>
+   <div class="film-stage">
+    <button type="button" id="journey-play" class="poster-play" aria-label="Play From boards to the OR, a film, with sound">
+     <img src="assets/journey-poster.webp?v=20261210e" alt="" width="1920" height="1200" loading="lazy">
+     <span class="film-prompt">Watch the film <span class="play"></span></span>
+    </button>
+    <video id="journey-film-video" aria-label="From boards to the OR: a short film" width="1920" height="1200" controls playsinline preload="none" poster="assets/journey-poster.webp?v=20261210e" hidden><source src="assets/omfs-journey.mp4?v=20261210e" type="video/mp4"></video>
+   </div>
+   <details class="transcript"><summary>Read the film transcript</summary>
+    <p>Music plays throughout. The narrator is an AI voice made with ElevenLabs.</p>
+    <p>Titles, one after another: <strong>Boards. The Match. The OR.</strong> Narrator: “Becoming an oral and maxillofacial surgeon is a long road.” Then: <strong>One suite for every stage of training.</strong> Narrator: “Here’s what goes with you, all the way.”</p>
+    <p>Chapter one, under the label “Boards”: <strong>Deck Tutor.</strong> The CBSE to get in. Then Step 1, in residency. Narrator: “It starts with the CBSE. Meet Deck Tutor, your study partner for boards. It plans every day around your exam.” Home shows 43 days to the exam; the student searches “right shift” and opens the oxygen–hemoglobin dissociation curve. Narrator: “Open a slide, and it teaches it to you, out loud.” Teach reads the slide aloud while each word lights in the caption, and Recall turns it into a card: “P50 is the PO₂ at ? saturation, about 27 mmHg.” Narrator: “Then it checks what stuck, and it stays with you for Step 1.”</p>
+    <p>Chapter two, under the label “The Match”: <strong>Residency.</strong> Programs, interviews and deadlines in one place. Narrator: “Once the CBSE is done, it’s time to think about residency. Meet Residency, your guide to the Match.” On iPhone Duo, every program sits on one map with your list circled. Narrator: “It puts every program on one map, with your list circled.” Then a program in depth, Compare with three programs side by side, and the deadlines. Narrator: “See how each program trains. Compare your top choices. And never miss a deadline.”</p>
+    <p>Chapter three, under the label “The OR”: <strong>OMFS.</strong> Surgical anatomy, approaches and recorded lectures. Narrator: “And once you match, the real training begins. Meet OMFS, built for surgical training. It holds the anatomy you’ll operate on, one search away.” The student searches “alveolar nerve in mandibular” and opens “The Inferior Alveolar Nerve in Mandibular Surgery”, with a schematic of the nerve’s course drawn for the film. Teach reads it aloud. Narrator: “Each slide, taught out loud, at your pace.”</p>
+    <p>Title: <strong>Record the lecture.</strong> Narrator: “In lecture, just hit record.” The student names a recording “Nerves of the mandible” and starts it; the transcript types itself beside the slide: “Today we follow the inferior alveolar nerve from the ramus to the chin.” Narrator: “It types every word as it’s said.”</p>
+    <p>Title: <strong>Keep what was said.</strong> Narrator: “And when class ends, it turns the lecture into slides you keep.” When the recording stops, OMFS proposes three slides from it, and the student adds them to “Anatomy lectures”.</p>
+    <p>Title: <strong>From boards to the OR.</strong> Narrator: “From the CBSE, to the Match, to the OR.” End card: the archeus orb opens into a wave above the wordmark. Deck Tutor, Residency, OMFS. Narrator: “With you, every step of the way.”</p>
+   </details>
+  </div>
+ </section>
  <section class="journey" id="apps" aria-labelledby="journey-title">
   <div class="wrap">
    <div class="journey-head">
+    <p class="kicker">The suite</p>
     <h2 id="journey-title"><span class="sheen">One suite for every stage of training.</span></h2>
     <p>Start with the app for where you are now. The rest are there when you get to the next stage.</p>
    </div>
    <ol class="stages"><li class="stage" style="--tint:#91bef7"><div class="stage-head"><span class="stage-num">01</span><span class="stage-dot" aria-hidden="true"></span><strong>Lectures</strong><small>Pre-clinical years</small></div><div class="stage-apps"><a class="stop-app" href="#classroom" style="--tint:#91bef7"><img class="logo" src="assets/classroom.png" alt="" width="60" height="60"><span class="stop-name">Classroom</span><span class="stop-line">Quiz yourself on the slides you were just taught.</span><ul class="chips" aria-label="Platforms"><li>iPhone</li><li>iPad</li><li>Mac</li></ul></a></div></li><li class="stage" style="--tint:#b2acfa"><div class="stage-head"><span class="stage-num">02</span><span class="stage-dot" aria-hidden="true"></span><strong>Boards</strong><small>CBSE preparation</small></div><div class="stage-apps"><a class="stop-app" href="#deck-tutor" style="--tint:#b2acfa"><img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60"><span class="stop-name">Deck Tutor</span><span class="stop-line">A CBSE study plan built around your exam date.</span><ul class="chips" aria-label="Platforms"><li>iPhone</li><li>Mac</li></ul></a></div></li><li class="stage" style="--tint:#8edbfb"><div class="stage-head"><span class="stage-num">03</span><span class="stage-dot" aria-hidden="true"></span><strong>Specialty study</strong><small>Deep dives</small></div><div class="stage-apps"><a class="stop-app" href="#omfs" style="--tint:#8edbfb"><img class="logo" src="assets/omfs.png" alt="" width="60" height="60"><span class="stop-name">OMFS</span><span class="stop-line">Surgical anatomy, approaches and recorded lectures.</span><ul class="chips" aria-label="Platforms"><li>iPhone</li><li>Mac</li></ul></a><a class="stop-app" href="#ortho" style="--tint:#9ebdf5"><img class="logo" src="assets/ortho.png" alt="" width="60" height="60"><span class="stop-name">ORTHO</span><span class="stop-line">Growth, diagnosis and treatment planning in 138 topics.</span><ul class="chips" aria-label="Platforms"><li>Mac</li></ul></a></div></li><li class="stage" style="--tint:#71d7cc"><div class="stage-head"><span class="stage-num">04</span><span class="stage-dot" aria-hidden="true"></span><strong>Clinic</strong><small>Patient care</small></div><div class="stage-apps"><a class="stop-app" href="#clinical" style="--tint:#71d7cc"><img class="logo" src="assets/clinical.png" alt="" width="60" height="60"><span class="stop-name">Clinical</span><span class="stop-line">Your schedule, checklists and chairside reference.</span><ul class="chips" aria-label="Platforms"><li>iPhone</li><li>iPad</li><li>Mac</li></ul></a></div></li><li class="stage" style="--tint:#b6b5fc"><div class="stage-head"><span class="stage-num">05</span><span class="stage-dot" aria-hidden="true"></span><strong>Residency</strong><small>Applications</small></div><div class="stage-apps"><a class="stop-app" href="#residency" style="--tint:#b6b5fc"><img class="logo" src="assets/residency.png" alt="" width="60" height="60"><span class="stop-name">Residency</span><span class="stop-line">Programs, interviews and deadlines in one place.</span><ul class="chips" aria-label="Platforms"><li>iPhone</li><li>iPad</li><li>Mac</li></ul></a></div></li></ol>
   </div>
  </section>
- <section id="journey-film" class="ask-film tour-film" aria-labelledby="journey-film-title">
+
+ <section class="features" id="features" aria-labelledby="features-title">
   <div class="wrap">
-   <h2 id="journey-film-title"><span class="sheen">From boards to the OR.</span></h2>
-   <p>Deck Tutor for the CBSE and later Step 1, Residency for the Match and OMFS for the operating room. 84 seconds, narrated; every screen is the app’s own, with a made-up student.</p>
-   <div class="film-stage">
-    <button type="button" id="journey-play" class="poster-play" aria-label="Play From boards to the OR, a film, with sound">
-     <img src="assets/journey-poster.webp?v=20261210d" alt="" width="1920" height="1200" loading="lazy">
-     <span class="film-prompt">Watch the film <span class="play"></span></span>
-    </button>
-    <video id="journey-film-video" aria-label="From boards to the OR: a short film" width="1920" height="1200" controls playsinline preload="none" poster="assets/journey-poster.webp?v=20261210d" hidden><source src="assets/omfs-journey.mp4?v=20261210d" type="video/mp4"></video>
+   <div class="features-head">
+    <p class="kicker">Features</p>
+    <h2 id="features-title"><span class="sheen">Tools that go where you study.</span></h2>
+    <p>Ask about a slide, hear it taught, record the lecture and pick up on another device.</p>
    </div>
-   <details class="transcript"><summary>Read the film transcript</summary>
-    <p>Music plays throughout. The narrator is an AI voice made with ElevenLabs.</p>
-    <p>Titles, one after another: <strong>Boards. The Match. The OR.</strong> Narrator: “Becoming an oral and maxillofacial surgeon is a long road.” Then: <strong>One suite for every stage of training.</strong> Narrator: “Here’s what goes with you, all the way.”</p>
-    <p>Chapter one, Deck Tutor: <strong>Boards.</strong> The CBSE to get in. Then Step 1, in residency. Narrator: “It starts with the CBSE. Deck Tutor plans every day around your exam.” Home shows 43 days to the exam; the student searches “right shift” and opens the oxygen–hemoglobin dissociation curve. Narrator: “Open a slide, and it teaches it to you, out loud.” Teach reads the slide aloud while each word lights in the caption, and Recall turns it into a card: “P50 is the PO₂ at ? saturation, about 27 mmHg.” Narrator: “Then it checks what stuck, and it stays with you for Step 1.”</p>
-    <p>Chapter two, Residency: <strong>The Match.</strong> Programs, interviews and deadlines in one place. Narrator: “Once the CBSE is done, it’s time to think about residency.” On iPhone Duo, every program sits on one map with your list circled. Narrator: “Residency puts every program on one map, with your list circled.” Then a program in depth, Compare with three programs side by side, and the deadlines. Narrator: “See how each program trains. Compare your top choices. And never miss a deadline.”</p>
-    <p>Chapter three, OMFS: <strong>The OR.</strong> Surgical anatomy, approaches and recorded lectures. Narrator: “And once you match, the real training begins. OMFS holds the anatomy you’ll operate on, one search away.” The student searches “alveolar nerve in mandibular” and opens “The Inferior Alveolar Nerve in Mandibular Surgery”, with a schematic of the nerve’s course drawn for the film. Teach reads it aloud. Narrator: “Each slide, taught out loud, at your pace.”</p>
-    <p>Title: <strong>Record the lecture.</strong> Narrator: “In lecture, just hit record.” The student names a recording “Nerves of the mandible” and starts it; the transcript types itself beside the slide: “Today we follow the inferior alveolar nerve from the ramus to the chin.” Narrator: “It types every word as it’s said.”</p>
-    <p>Title: <strong>Keep what was said.</strong> Narrator: “And when class ends, it turns the lecture into slides you keep.” When the recording stops, OMFS proposes three slides from it, and the student adds them to “Anatomy lectures”.</p>
-    <p>Title: <strong>From boards to the OR.</strong> Narrator: “From the CBSE, to the Match, to the OR.” End card: the archeus orb opens into a wave above the wordmark. Deck Tutor, Residency, OMFS. Narrator: “With you, every step of the way.”</p>
-   </details>
+   <div class="bento">
+    <a class="tile tile-ask" href="#ask"><span class="tile-orb" aria-hidden="true"><img src="assets/orb.png" alt="" width="120" height="120" loading="lazy"></span><span class="tile-copy"><strong>Ask archeus</strong><span>Ask about the slide in front of you. Every answer links back to the slide it came from.</span></span></a>
+    <a class="tile tile-shot" href="#tour"><span class="tile-copy"><strong>Hear it taught</strong><span>Deck Tutor reads a slide aloud while each word lights up in the caption.</span></span><img src="assets/lesson.webp" alt="" loading="lazy"></a>
+    <a class="tile tile-shot" href="#lecture"><span class="tile-copy"><strong>Record the lecture</strong><span>OMFS on Mac transcribes as you listen and marks every slide change.</span></span><img src="assets/mac-record.webp" alt="" loading="lazy"></a>
+    <a class="tile tile-shot" href="#annotations"><span class="tile-copy"><strong>Make the slide yours</strong><span>Highlight, add stickies and turn a phrase into a flashcard.</span></span><img src="assets/mac-mark.webp" alt="" loading="lazy"></a>
+    <a class="tile tile-shot" href="#pairing"><span class="tile-copy"><strong>Mac and iPhone, paired</strong><span>Pair over Wi-Fi and resume the same slide on the other device.</span></span><img src="assets/mac-resume.webp" alt="" loading="lazy"></a>
+    <a class="tile tile-mini" href="#siri"><img class="tile-siri" src="assets/siri.png" alt="" width="56" height="56" loading="lazy"><span class="tile-copy"><strong>Ask Siri</strong><span>Start a review or find your next deadline, hands-free.</span></span></a>
+    <a class="tile tile-mini" href="#duo"><svg class="device-icon tile-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="30" rx="4.5"/><path d="M24 9v30" stroke-dasharray="1.6 2.6"/><circle cx="34" cy="13.5" r=".6" fill="url(#device-ink)"/></svg><span class="tile-copy"><strong>Made for iPhone Duo</strong><span>Folded on the cover screen or open across both.</span></span></a>
+    <a class="tile tile-mini" href="#residency"><span class="tile-pair" aria-hidden="true"><img src="assets/muse.png" alt="" width="56" height="56" loading="lazy"><img src="assets/claude-duet.png" alt="" width="56" height="56" loading="lazy"></span><span class="tile-copy"><strong>Works with Muse and Claude Duet</strong><span>Ask either to update your residency list, or draft a clinic plan in Duet.</span></span></a>
+   </div>
   </div>
  </section>
  <section id="ask" class="ask-film">
@@ -153,7 +179,7 @@
        <h2><img class="logo" src="assets/classroom.png" alt="" width="60" height="60">Classroom</h2>
        <h3><span class="sheen">Study the lecture you just heard.</span></h3>
        <p>Turn your own slides into a quiz. Keep the original slide next to each answer so you can see where it came from.</p>
-       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><img src="assets/device-ios.png" alt=""><span>iOS</span></li><li data-platform="duo"><img src="assets/device-duo.png" alt=""><span><small>Made for</small>iPhone Duo</span></li><li data-platform="ipad"><img src="assets/device-ipad.png" alt=""><span>iPadOS</span></li><li data-platform="mac"><img src="assets/device-mac.png" alt=""><span>macOS</span></li></ul>
+       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="14" y="5" width="20" height="38" rx="5.5"/><path d="M21.5 9h5"/></svg><span>iOS</span></li><li data-platform="duo"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="30" rx="4.5"/><path d="M24 9v30" stroke-dasharray="1.6 2.6"/><circle cx="34" cy="13.5" r=".6" fill="url(#device-ink)"/></svg><span><small>Made for</small>iPhone Duo</span></li><li data-platform="ipad"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="5" width="30" height="38" rx="4"/><circle cx="24" cy="8.6" r=".6" fill="url(#device-ink)"/></svg><span>iPadOS</span></li><li data-platform="mac"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="11" width="30" height="21" rx="2.5"/><path d="M4.5 36.5h39l-2 2.5h-35z"/></svg><span>macOS</span></li></ul>
        <div class="choices"><div class="choice">
         <button type="button" data-shot="assets/review.webp" aria-expanded="true" aria-controls="classroom-0">Speed Review</button>
         <div class="details" id="classroom-0"><div><p>Move through questions and explanations with the source slide close at hand. Bookmark the ones you want to revisit.</p></div></div>
@@ -179,7 +205,7 @@
        <h2><img class="logo" src="assets/deck-tutor.png" alt="" width="60" height="60">Deck Tutor</h2>
        <h3><span class="sheen">Make every review count.</span></h3>
        <p>Prepare for the CBSE with a study plan built around your exam date and the decks you still need to cover.</p>
-       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><img src="assets/device-ios.png" alt=""><span>iOS</span></li><li data-platform="duo"><img src="assets/device-duo.png" alt=""><span><small>Made for</small>iPhone Duo</span></li><li data-platform="mac"><img src="assets/device-mac.png" alt=""><span>macOS</span></li></ul>
+       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="14" y="5" width="20" height="38" rx="5.5"/><path d="M21.5 9h5"/></svg><span>iOS</span></li><li data-platform="duo"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="30" rx="4.5"/><path d="M24 9v30" stroke-dasharray="1.6 2.6"/><circle cx="34" cy="13.5" r=".6" fill="url(#device-ink)"/></svg><span><small>Made for</small>iPhone Duo</span></li><li data-platform="mac"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="11" width="30" height="21" rx="2.5"/><path d="M4.5 36.5h39l-2 2.5h-35z"/></svg><span>macOS</span></li></ul>
        <div class="choices"><div class="choice">
         <button type="button" data-shot="assets/lesson.webp" aria-expanded="true" aria-controls="deck-tutor-0">Slide reader</button>
         <div class="details" id="deck-tutor-0"><div><p>Listen to a lesson, add a note or ask archeus to explain a slide with references to your study material.</p></div></div>
@@ -237,7 +263,7 @@
        <h2><img class="logo" src="assets/omfs.png" alt="" width="60" height="60">OMFS</h2>
        <h3><span class="sheen">Know the anatomy. See the approach.</span></h3>
        <p>Explore oral and maxillofacial surgery by topic, from the landmarks of the mandible to perioperative care and trauma.</p>
-       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><img src="assets/device-ios.png" alt=""><span>iOS</span></li><li data-platform="duo"><img src="assets/device-duo.png" alt=""><span><small>Made for</small>iPhone Duo</span></li><li data-platform="mac"><img src="assets/device-mac.png" alt=""><span>macOS</span></li></ul>
+       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="14" y="5" width="20" height="38" rx="5.5"/><path d="M21.5 9h5"/></svg><span>iOS</span></li><li data-platform="duo"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="30" rx="4.5"/><path d="M24 9v30" stroke-dasharray="1.6 2.6"/><circle cx="34" cy="13.5" r=".6" fill="url(#device-ink)"/></svg><span><small>Made for</small>iPhone Duo</span></li><li data-platform="mac"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="11" width="30" height="21" rx="2.5"/><path d="M4.5 36.5h39l-2 2.5h-35z"/></svg><span>macOS</span></li></ul>
        <div class="choices"><div class="choice">
         <button type="button" data-shot="assets/shift.webp" aria-expanded="true" aria-controls="omfs-0">Today</button>
         <div class="details" id="omfs-0"><div><p>Resume your last deck, bring over your lectures from Mac and ask archeus for an answer with slide citations.</p></div></div>
@@ -293,7 +319,7 @@
        <h2><img class="logo" src="assets/clinical.png" alt="" width="60" height="60">Clinical</h2>
        <h3><span class="sheen">Prepare for the patient ahead.</span></h3>
        <p>Bring your schedule, procedure checklists and chairside reference together for a day in clinic.</p>
-       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><img src="assets/device-ios.png" alt=""><span>iOS</span></li><li data-platform="duo"><img src="assets/device-duo.png" alt=""><span><small>Made for</small>iPhone Duo</span></li><li data-platform="ipad"><img src="assets/device-ipad.png" alt=""><span>iPadOS</span></li><li data-platform="mac"><img src="assets/device-mac.png" alt=""><span>macOS</span></li></ul>
+       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="14" y="5" width="20" height="38" rx="5.5"/><path d="M21.5 9h5"/></svg><span>iOS</span></li><li data-platform="duo"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="30" rx="4.5"/><path d="M24 9v30" stroke-dasharray="1.6 2.6"/><circle cx="34" cy="13.5" r=".6" fill="url(#device-ink)"/></svg><span><small>Made for</small>iPhone Duo</span></li><li data-platform="ipad"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="5" width="30" height="38" rx="4"/><circle cx="24" cy="8.6" r=".6" fill="url(#device-ink)"/></svg><span>iPadOS</span></li><li data-platform="mac"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="11" width="30" height="21" rx="2.5"/><path d="M4.5 36.5h39l-2 2.5h-35z"/></svg><span>macOS</span></li></ul>
        <div class="choices"><div class="choice">
         <button type="button" data-shot="assets/library.webp" aria-expanded="true" aria-controls="clinical-0">Ask the attending</button>
         <div class="details" id="clinical-0"><div><p>Ask a question by voice or text and get a response grounded in the procedure cards.</p></div></div>
@@ -322,7 +348,7 @@
        <h2><img class="logo" src="assets/ortho.png" alt="" width="60" height="60">ORTHO</h2>
        <h3><span class="sheen">Explore orthodontics in depth.</span></h3>
        <p>A Mac study library covering growth, diagnosis and treatment planning across 12 units and 138 topics.</p>
-       <ul class="device-support" aria-label="Supported platforms"><li data-platform="mac"><img src="assets/device-mac.png" alt=""><span>macOS</span></li></ul>
+       <ul class="device-support" aria-label="Supported platforms"><li data-platform="mac"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="11" width="30" height="21" rx="2.5"/><path d="M4.5 36.5h39l-2 2.5h-35z"/></svg><span>macOS</span></li></ul>
        <div class="choices"><div class="choice">
         <button type="button" data-shot="assets/ortho-home.webp" aria-expanded="true" aria-controls="ortho-0">Daily study plan</button>
         <div class="details" id="ortho-0"><div><p>Start a daily set or resume a unit. Track coverage, take notes and return to material through spaced review.</p></div></div>
@@ -345,13 +371,13 @@
        <h2><img class="logo" src="assets/residency.png" alt="" width="60" height="60">Residency</h2>
        <h3><span class="sheen">Find the right program for you.</span></h3>
        <p>Research OMFS programs, plan externships and interviews, and keep deadlines and application tasks in one place.</p>
-       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><img src="assets/device-ios.png" alt=""><span>iOS</span></li><li data-platform="duo"><img src="assets/device-duo.png" alt=""><span><small>Made for</small>iPhone Duo</span></li><li data-platform="ipad"><img src="assets/device-ipad.png" alt=""><span>iPadOS</span></li><li data-platform="mac"><img src="assets/device-mac.png" alt=""><span>macOS</span></li></ul>
+       <ul class="device-support" aria-label="Supported platforms"><li data-platform="ios"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="14" y="5" width="20" height="38" rx="5.5"/><path d="M21.5 9h5"/></svg><span>iOS</span></li><li data-platform="duo"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="9" width="38" height="30" rx="4.5"/><path d="M24 9v30" stroke-dasharray="1.6 2.6"/><circle cx="34" cy="13.5" r=".6" fill="url(#device-ink)"/></svg><span><small>Made for</small>iPhone Duo</span></li><li data-platform="ipad"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="5" width="30" height="38" rx="4"/><circle cx="24" cy="8.6" r=".6" fill="url(#device-ink)"/></svg><span>iPadOS</span></li><li data-platform="mac"><svg class="device-icon" viewBox="0 0 48 48" fill="none" stroke="url(#device-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="11" width="30" height="21" rx="2.5"/><path d="M4.5 36.5h39l-2 2.5h-35z"/></svg><span>macOS</span></li></ul>
        <div class="choices"><div class="choice">
         <button type="button" data-shot="assets/map.webp" aria-expanded="true" aria-controls="residency-0">Program map</button>
         <div class="details" id="residency-0"><div><p>Explore programs by location and filter by four- or six-year track. Narrow the map to your own list.</p></div></div>
         </div><div class="choice">
-        <button type="button" data-shot="assets/program-edit.webp" aria-expanded="false" aria-controls="residency-1"><img src="assets/claude-duet.png" width="29" height="29" alt="">Update from Claude Duet</button>
-        <div class="details" id="residency-1"><div><p>Draft changes to your programs, deadlines, notes or tasks in Claude Duet. Import the update into Residency and review each change before applying it.</p></div></div>
+        <button type="button" data-shot="assets/program-edit.webp" aria-expanded="false" aria-controls="residency-1"><span class="duet-pair"><img src="assets/muse.png" width="29" height="29" alt=""><img src="assets/claude-duet.png" width="29" height="29" alt=""></span>Update from Muse or Claude Duet</button>
+        <div class="details" id="residency-1"><div><p>Ask Muse or Claude Duet to change your programs, deadlines, notes or tasks. Residency applies each change and lists it in Recent changes, each with Undo.</p></div></div>
         </div><div class="choice">
         <button type="button" data-shot="assets/compare.webp" aria-expanded="false" aria-controls="residency-2">Side-by-side comparison</button>
         <div class="details" id="residency-2"><div><p>Compare training tracks, save notes and keep a checklist for the programs you’re considering.</p></div></div>
@@ -415,6 +441,7 @@
  <section class="pricing" id="pricing" aria-labelledby="pricing-title">
   <div class="wrap">
    <div class="pricing-head">
+    <p class="kicker">Pricing</p>
     <h2 id="pricing-title"><span class="sheen">Pay for the stage you’re in.</span></h2>
     <p>Each plan bundles the apps for one part of training. Switch plans when you move on to the next stage.</p>
     <div class="segments billing" role="group" aria-label="Billing period"><button type="button" data-billing="month" aria-pressed="true">Monthly</button><button type="button" data-billing="year" aria-pressed="false">Yearly · 2 months free</button></div>
@@ -428,6 +455,12 @@
    <p class="pricing-note">Proposed pricing in USD. Billing isn’t live yet, so choosing a plan won’t start a subscription or charge you.</p>
   </div>
  </section>
+ <section class="faq" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+   <h2 id="faq-title">Questions</h2>
+   <div class="faq-list"><details><summary>Which devices do the apps run on?</summary><p>Every app runs on Mac. Classroom, Deck Tutor, OMFS, Clinical and Residency also run on iPhone and are made for iPhone Duo. Classroom, Clinical and Residency run on iPad as well. ORTHO is a Mac app.</p></details><details><summary>Can I study from my own lecture slides?</summary><p>Yes. Classroom turns your own slides into quizzes and keeps each slide beside its answer. On Mac, OMFS records and transcribes a lecture and marks the moment you changed slides.</p></details><details><summary>Which AI models answer when I ask archeus?</summary><p>You choose. Connect Anthropic to use Claude models, or Groq to use open models like GPT-OSS and Llama. Answers link back to the slide they came from.</p></details><details><summary>Do my Mac and iPhone stay in sync?</summary><p>Pair your Mac with the iOS app over Wi-Fi and resume the same slide, quiz, clinic schedule or residency list on the other device.</p></details><details><summary>How much does archeus cost?</summary><p>Pick the apps you need and build a monthly plan. Pricing is still a proposal, so saving a plan won’t start a subscription or charge you.</p></details><details><summary>Is archeus a substitute for clinical training?</summary><p>No. archeus is a study and preparation aid. In clinic, follow your faculty, your attending and your school’s protocols.</p></details></div>
+  </div>
+ </section>
  <section class="closing" id="start" aria-labelledby="closing-title">
   <div class="wrap">
    <span class="closing-orb" aria-hidden="true"></span>
@@ -437,12 +470,6 @@
     <a class="pill bright" href="#get-started">Choose your apps</a>
     <button type="button" class="pill quiet" data-download="">See downloads</button>
    </div>
-  </div>
- </section>
- <section class="faq" id="faq" aria-labelledby="faq-title">
-  <div class="wrap">
-   <h2 id="faq-title">Questions</h2>
-   <div class="faq-list"><details><summary>Which devices do the apps run on?</summary><p>Every app runs on Mac. Classroom, Deck Tutor, OMFS, Clinical and Residency also run on iPhone and are made for iPhone Duo. Classroom, Clinical and Residency run on iPad as well. ORTHO is a Mac app.</p></details><details><summary>Can I study from my own lecture slides?</summary><p>Yes. Classroom turns your own slides into quizzes and keeps each slide beside its answer. On Mac, OMFS records and transcribes a lecture and marks the moment you changed slides.</p></details><details><summary>Which AI models answer when I ask archeus?</summary><p>You choose. Connect Anthropic to use Claude models, or Groq to use open models like GPT-OSS and Llama. Answers link back to the slide they came from.</p></details><details><summary>Do my Mac and iPhone stay in sync?</summary><p>Pair your Mac with the iOS app over Wi-Fi and resume the same slide, quiz, clinic schedule or residency list on the other device.</p></details><details><summary>How much does archeus cost?</summary><p>Pick the apps you need and build a monthly plan. Pricing is still a proposal, so saving a plan won’t start a subscription or charge you.</p></details><details><summary>Is archeus a substitute for clinical training?</summary><p>No. archeus is a study and preparation aid. In clinic, follow your faculty, your attending and your school’s protocols.</p></details></div>
   </div>
  </section>
 </main>
@@ -623,7 +650,7 @@
    <p>Apps for dental study and practice, from classroom to clinic.</p>
   </div>
   <nav aria-label="Apps"><h2>Apps</h2><a href="#classroom">Classroom</a><a href="#deck-tutor">Deck Tutor</a><a href="#omfs">OMFS</a><a href="#clinical">Clinical</a><a href="#ortho">ORTHO</a><a href="#residency">Residency</a></nav>
-  <nav aria-label="Features"><h2>Features</h2><a href="#ask">Ask archeus</a><a href="#annotations">Slide tools</a><a href="#lecture">Lecture recording</a><a href="#duo">iPhone Duo</a><a href="#pairing">Pairing</a><a href="#siri">Siri</a></nav>
+  <nav aria-label="Features"><h2>Features</h2><a href="#journey-film">The film</a><a href="#ask">Ask archeus</a><a href="#annotations">Slide tools</a><a href="#lecture">Lecture recording</a><a href="#duo">iPhone Duo</a><a href="#pairing">Pairing</a><a href="#siri">Siri</a></nav>
   <nav aria-label="Account"><h2>Account</h2><a href="#pricing">Pricing</a><a href="#get-started">Get started</a><a href="#sign-in" data-profile>Sign in</a><button type="button" data-download="">Downloads</button><a href="#faq">Questions</a></nav>
  </div>
  <div class="wrap footer-base">
