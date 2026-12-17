@@ -24,7 +24,8 @@ let args = CommandLine.arguments
 let assets = args[1], fontsDir = args[2], srcDir = args[3]
 let endAt = 54.6                 // the end card (52.5 s in the earlier film, three beats later)
 let duration = endAt + 4.8
-let W = 1920, H = 1200, FPS = 30
+let W = 1920, H = 1200, FPS = 30       // the film's own units; the picture is written outK times larger
+let outK = Double(ProcessInfo.processInfo.environment["FILM_SCALE"] ?? "1.5")!, Wo = Int(1920 * outK), Ho = Int(1200 * outK)
 let Wd = Double(W), Hd = Double(H)
 
 // MARK: easing
@@ -306,30 +307,6 @@ func device(_ c: Cam, theta: Double, inner: Face) -> CIImage {
     return out.cropped(to: CGRect(x: 0, y: 0, width: Ws, height: Hs))
 }
 
-// MARK: depth of field
-// Sharp in a band through the point the camera looks at, softer with distance from it along the direction the screen
-// falls away from the lens: two linear ramps, the larger of them, as the blur mask.
-func depthOfField(_ img: CIImage, _ c: Cam) -> CIImage {
-    let a = c.yaw * .pi / 180, b = c.pitch * .pi / 180
-    let g = (x: sin(a) * cos(b), y: -sin(b))
-    let tilt = hypot(g.x, g.y)
-    let radius = c.dof * 18 * SS * min(1, tilt / 0.35)
-    if radius < 0.6 { return img }
-    let p0 = project(V3(x: c.cx, y: c.cy, z: 0), c), p1 = project(V3(x: c.cx + g.x / tilt * 60, y: c.cy + g.y / tilt * 60, z: 0), c)
-    var dx = Double(p1.x - p0.x), dy = -Double(p1.y - p0.y)
-    let n = hypot(dx, dy); dx /= n; dy /= n
-    let f = CGPoint(x: p0.x, y: CGFloat(Hs) - p0.y), band = 210 * SS, rampLen = 620 * SS
-    func ramp(_ s: Double) -> CIImage {
-        CIFilter(name: "CILinearGradient", parameters: [
-            "inputPoint0": CIVector(x: f.x + CGFloat(s * dx * band), y: f.y + CGFloat(s * dy * band)),
-            "inputPoint1": CIVector(x: f.x + CGFloat(s * dx * (band + rampLen)), y: f.y + CGFloat(s * dy * (band + rampLen))),
-            "inputColor0": CIColor(red: 0, green: 0, blue: 0), "inputColor1": CIColor(red: 1, green: 1, blue: 1)])!.outputImage!
-    }
-    let frame = CGRect(x: 0, y: 0, width: Ws, height: Hs)
-    let mask = ramp(1).applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: ramp(-1)]).cropped(to: frame)
-    return img.clampedToExtent().applyingFilter("CIMaskedVariableBlur", parameters: ["inputMask": mask, "inputRadius": radius]).cropped(to: img.extent)
-}
-
 // MARK: shots
 // Glides over the screens, in Simulator px of the open screen (the device art adds 120). Each runs at an even pace from
 // `a` to `b`, eased only a little at the ends, and dissolves into the next over 0.4 s about its cut.
@@ -405,11 +382,11 @@ let scrim = CGGradient(colorsSpace: space, colors: [rgb(0x020304, 0.97), rgb(0x0
 
 func draw(_ ctx: CGContext, _ img: CIImage, alpha: Double) {
     let small = img.cropped(to: CGRect(x: 0, y: 0, width: Ws, height: Hs))
-        .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: 1 / SS, kCIInputAspectRatioKey: 1])
-    let cg = ci.createCGImage(small, from: full)!
+        .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: outK / SS, kCIInputAspectRatioKey: 1])
+    let cg = ci.createCGImage(small, from: CGRect(x: 0, y: 0, width: Wo, height: Ho))!
     ctx.saveGState(); ctx.setAlpha(alpha); ctx.draw(cg, in: full); ctx.restoreGState()
 }
-func shot(_ c: Cam, theta: Double, _ f: Face) -> CIImage { depthOfField(device(c, theta: theta, inner: f), c) }
+func shot(_ c: Cam, theta: Double, _ f: Face) -> CIImage { device(c, theta: theta, inner: f) }
 
 func render(_ ctx: CGContext, _ t: Double) {
     drawBackdrop(ctx)
@@ -451,15 +428,16 @@ func render(_ ctx: CGContext, _ t: Double) {
 let span = args[4].split(separator: "-").map { Double($0)! }
 let first = Int((span[0] * Double(FPS)).rounded()), last = Int((span[1] * Double(FPS)).rounded())
 let step = args.count > 5 ? Int(args[5])! : 1
-let bytesPerRow = W * 4
-let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * H, alignment: 64)
-let ctx = CGContext(data: data, width: W, height: H, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
+let bytesPerRow = Wo * 4
+let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * Ho, alignment: 64)
+let ctx = CGContext(data: data, width: Wo, height: Ho, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
                     bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+ctx.scaleBy(x: outK, y: outK); ctx.interpolationQuality = .high
 let out = FileHandle.standardOutput
 for f in stride(from: first, to: last, by: step) {
     autoreleasepool {
         render(ctx, Double(f) / Double(FPS))
-        out.write(Data(bytesNoCopy: data, count: bytesPerRow * H, deallocator: .none))
+        out.write(Data(bytesNoCopy: data, count: bytesPerRow * Ho, deallocator: .none))
     }
     if f % 60 == 0 { FileHandle.standardError.write("frame \(f)/\(last)\n".data(using: .utf8)!) }
 }

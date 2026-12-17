@@ -319,7 +319,7 @@ footer .wrap{position:relative}
 /* text links beside the app buttons: a full-size tap target without moving the line */
 .app-actions a{padding-block:11px;margin-block:-11px}
 
-/* Timefold, on the homepage: a night sky, the open Duo in Night Sky titanium, a link to its own page */
+/* Timefold, on the homepage: a night sky, the open Duo as the films draw it (film/recorder/site-phones.sh), a link to its own page */
 .tf-home{position:relative;overflow:hidden;padding:clamp(96px,12vw,168px) 0 clamp(88px,10vw,140px);text-align:center;isolation:isolate;
   background:radial-gradient(120% 70% at 50% 0%,#0b1018 0%,#05070b 55%,#020203 100%)}
 .tf-home-sky{position:absolute;inset:0;z-index:-1;pointer-events:none;
@@ -334,20 +334,11 @@ footer .wrap{position:relative}
 .tf-home-lede{max-width:34ch;margin:22px auto 0;font-size:clamp(19px,1.8vw,24px);line-height:1.35;color:#a1a1a6;letter-spacing:-.01em}
 .tf-home-link{display:inline-block;margin-top:22px;font-size:clamp(17px,1.4vw,20px);color:#2997ff;text-decoration:none}
 .tf-home-link:hover{text-decoration:underline}
-.tf-home-device{display:block;width:min(1040px,92vw);margin:clamp(48px,6vw,80px) auto 0;transform:perspective(1800px) rotateX(10deg);transform-origin:50% 100%;
-  transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
-.tf-home-device:hover{transform:perspective(1800px) rotateX(4deg)}
-.tf-home-duo{--r:clamp(16px,2.4vw,40px);position:relative;display:block;border-radius:var(--r);padding:clamp(3px,.3vw,5px);
-  background:linear-gradient(180deg,#8ea3c3 0%,#4b5e7d 7%,#243149 40%,#1a2438 62%,#2b3a55 92%,#5a6d8e 100%);
-  box-shadow:0 1px 0 #ffffff30 inset,0 60px 90px -40px #000,0 30px 50px -30px #000d}
-.tf-home-duo::after{content:"";position:absolute;left:8%;right:8%;bottom:-8%;height:12%;border-radius:50%;background:radial-gradient(closest-side,#000c,#0000);filter:blur(16px);z-index:-1}
-.tf-home-glass{position:relative;display:block;border-radius:calc(var(--r) - 4px);background:#000;padding:clamp(5px,.75vw,12px);overflow:hidden}
-.tf-home-glass img{display:block;width:100%;height:auto;border-radius:calc(var(--r) - 12px)}
-.tf-home-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,#ffffff14 0%,#fff0 26%,#fff0 70%,#ffffff08 100%);pointer-events:none}
-.tf-home-crease{position:absolute;top:clamp(3px,.3vw,5px);bottom:clamp(3px,.3vw,5px);left:50%;width:6px;transform:translateX(-50%);
-  background:linear-gradient(90deg,#0000,#ffffff0d 35%,#0000002e 50%,#ffffff0a 65%,#0000);pointer-events:none}
+.tf-home-device{display:block;width:min(1040px,94vw);margin:clamp(40px,5vw,72px) auto 0}
+.tf-home-device img{display:block;width:100%;height:auto;-webkit-mask:linear-gradient(90deg,#0000,#000 2%,#000 98%,#0000),linear-gradient(#000 97%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 2%,#000 98%,#0000),linear-gradient(#000 97%,#0000);mask-composite:intersect;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.tf-home-device:hover img{transform:scale(1.015)}
 .tf-home-foot{margin:clamp(36px,4vw,52px) 0 0;font-size:15px;color:#86868b}
-@media (prefers-reduced-motion:reduce){.tf-home-device{transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.tf-home-device img{transform:none!important;transition:none}}
 
 /* The suite: the last stage holds two apps, so on wide screens it spans two columns and sets them side by side,
    every card the same height and every column ending on one line. */

@@ -1,4 +1,6 @@
 #!/bin/zsh
+# NOTE: the picture and score steps at the end are the 1920x1200 cut of 16 December. The films on the site are rendered by
+# ../render-all.sh; this file stays for how the recordings were made.
 # build.sh <dt|omfs>: rebuilds the Deck Tutor or OMFS film on Mac and iPhone Duo (film/stage.swift, film/stage-score.swift)
 # from the inputs kept in film/recorder/stage/cap/ plus the Mac scenes recorded from the real apps. Writes to $O.
 #

@@ -189,26 +189,26 @@ def film(key, title, sub, poster, src, label, transcript_from):
 
 def extra(kind, a):
     if kind == 'tour':
-        return film('tour', 'Deck Tutor, start to finish.', 'Find any slide, hear it taught, mark up a figure, check what stuck and see what’s left. 47 seconds, recorded in the app.',
-                    'tour-poster.webp?v=20261210g', 'deck-tutor-tour.mp4?v=20261217b', 'Deck Tutor, start to finish', 'tour')
+        return film('tour', 'Deck Tutor, start to finish.', 'See every system, hear a slide taught, mark up a figure, check what stuck and ask when you’re stuck. 43 seconds, recorded in the app.',
+                    'tour-poster.webp?v=20261217s', 'deck-tutor-tour.mp4?v=20261217s', 'Deck Tutor, start to finish', 'tour')
     if kind == 'duofilm':
         return film('film', 'Residency, folded or open.', 'Scrub in with Touch ID and fly down the incision as it opens, then every program on one map and the rest of the app, folded or open on iPhone Duo, and on the Mac. Every screen is the app’s own, with a made-up list.',
-                    'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261217p', 'Residency, folded or open', 'residency-film')
+                    'duo-film-poster.webp?v=20261217s', 'residency-duo.mp4?v=20261217s', 'Residency, folded or open', 'residency-film')
     if kind == 'dtfilm':
-        return film('film', 'Deck Tutor, Mac to iPhone.', 'Today on iPhone Duo, then taught aloud, Recall and ink on the Mac; Sync, and the phone opens on the same slide with the same ink. Every screen is the app’s own, with a made-up deck.',
-                    'deck-tutor-duo-poster.webp?v=20261216a', 'deck-tutor-duo.mp4?v=20261217p', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
+        return film('film', 'Deck Tutor, Mac to iPhone.', 'All 18 systems, and what’s high-yield in any line. Taught aloud, Recall and ink on the Mac; Sync, and the phone opens on the same slide with the same ink. Every screen is the app’s own, with a made-up deck.',
+                    'deck-tutor-duo-poster.webp?v=20261217s', 'deck-tutor-duo.mp4?v=20261217s', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
     if kind == 'omfsfilm':
-        return film('film', 'OMFS, Mac to iPhone.', 'Record a lecture on the Mac and watch it become slides, then Sync, and play it back on iPhone Duo. Every screen is the app’s own, with a scripted lecture.',
-                    'omfs-duo-poster.webp?v=20261216a', 'omfs-duo.mp4?v=20261217p', 'OMFS, Mac to iPhone', 'omfs-film')
+        return film('film', 'OMFS, Mac to iPhone.', '4,375 slides already built in: search one, hear it taught, ask about it. It can record your lectures too, and play them back on iPhone Duo. Every screen is the app’s own, with a scripted lecture.',
+                    'omfs-duo-poster.webp?v=20261217s', 'omfs-duo.mp4?v=20261217s', 'OMFS, Mac to iPhone', 'omfs-film')
     if kind == 'timefold':
         # the same band as the homepage's (refresh.css), for the two apps that have Timefold
         return ('<section id="timefold" class="tf-home" aria-labelledby="tf-home-title"><div class="tf-home-sky" aria-hidden="true"></div><div class="wrap tf-home-wrap">'
                 '<p class="tf-home-eyebrow">New in %s</p><h2 id="tf-home-title"><span class="tf-home-word">Timefold</span></h2>'
                 '<p class="tf-home-lede">Every slide you studied, day by day. Fold back through the weeks, see what you covered, and find last Tuesday&rsquo;s slide in a flick.</p>'
                 '<a class="tf-home-link" href="timefold.html">Explore Timefold <span aria-hidden="true">&rsaquo;</span></a>'
-                '<a class="tf-home-device" href="timefold.html" aria-label="Explore Timefold"><span class="tf-home-duo"><span class="tf-home-glass">'
-                '<img src="assets/timefold/open.webp" alt="Timefold on iPhone Duo: the days of December in a cascade of cards, each a stack of that day&rsquo;s slides" width="2000" height="1407" loading="lazy" decoding="async">'
-                '</span><i class="tf-home-crease"></i></span></a><p class="tf-home-foot">On iPhone and iPhone Duo.</p></div></section>') % a['name']
+                '<a class="tf-home-device" href="timefold.html" aria-label="Explore Timefold">'
+                '<img src="assets/timefold/duo-open.webp" alt="Timefold open on iPhone Duo: the days of November in a cascade of cards, each a stack of that day&rsquo;s slides" width="2000" height="1572" loading="lazy" decoding="async">'
+                '</a><p class="tf-home-foot">On iPhone and iPhone Duo.</p></div></section>') % a['name']
     if kind == 'ask':
         cards = [('Choose your model.', 'Connect Anthropic for Claude Haiku, Sonnet, Opus and Fable, or Groq for open models: GPT-OSS, Llama, Qwen and Kimi. Or leave it on Automatic.'),
                  ('Go beyond your slides.', 'Turn on Beyond and the question also goes to the web. Those answers are labeled as web, and your slides are still cited first.'),
@@ -216,7 +216,7 @@ def extra(kind, a):
                  ('Keep what matters.', 'Under every answer: Simpler, Deeper, Teach it back, Ask me tomorrow, Note, and Add to folder for the slides it cited.')]
         grid = ''.join('<li><h3>%s</h3><p>%s</p></li>' % (h, p) for h, p in cards)
         return (film('ask', 'Ask archeus.', 'Open the orb on a slide and ask what’s on your mind. Follow the answer back to its source.',
-                     'chat-poster.webp?v=20261211a', 'archeus-chat.mp4?v=20261217a', 'Ask archeus', 'ask')
+                     'chat-poster.webp?v=20261217s', 'archeus-chat.mp4?v=20261217s', 'Ask archeus', 'ask')
                 .replace('</div></section>', '<ul class="pp-cards">%s</ul></div></section>' % grid, 1))
     if kind == 'annotate':
         shots = [('mac-select.webp', 'Select text', 'Select any phrase to bring up its tools: Explain, High-yield?, Flashcard, Read, Highlight and Note.'),
@@ -343,7 +343,7 @@ def page(key):
 <link rel="stylesheet" href="motion.css?v=20261210f">
 <link rel="stylesheet" href="site.css?v=20261210f">
 <link rel="stylesheet" href="account.css?v=20261210i">
-<link rel="stylesheet" href="refresh.css?v=20261217b">
+<link rel="stylesheet" href="refresh.css?v=20261217s">
 <link rel="stylesheet" href="apps.css?v={V}">
 <script>document.documentElement.classList.add('js')</script>
 <script defer src="orb.js?v=20261211a"></script>

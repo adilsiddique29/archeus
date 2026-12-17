@@ -7,21 +7,21 @@ narration-dt/line-NN.wav. The voice speaks to what is on screen; the suite's nam
 with these times, are the film's captions: `dist/client/assets/deck-tutor-duo.vtt`. The film's own captions stay on screen; the
 voice runs alongside them. `stage-score.swift` takes the folder as its third argument and ducks the music under the voice.
 
-| Starts at (s) | Over | Line |
+| Starts at (s) | File | Line |
 |------|------|------|
-| 0.6 | The "Meet Deck Tutor" card (line-11) | Meet Deck Tutor, your study partner for boards. |
-| 5.3 | Today on the folded Duo; it opens (line-08) | Today shows exactly where to pick up. |
-| 11.1 | The slide taught aloud, on the Mac | It teaches each slide out loud, one line at a time. |
-| 17.4 | Recall | Recall asks it back, then brings it round again when it's due. |
-| 22 | Ink on the figure | Mark up any figure, right where it matters. |
-| 26.6 | Sync on the cover screen | Press Sync, and your study moves over from your Mac, on your own Wi-Fi. |
-| 33.4 | It opens on the same ink | Open it up, and your ink is right where you left it. |
-| 38.8 | Both on the desk; the Duo folds, the Mac stays open | On your Mac, and in your pocket. |
-| 44.85 | The wall of features (line-12) | Teach, recall, ask, mark up. Everything you need for boards, in one place. |
-| 52.7 | End card | Deck Tutor. On iPhone and Mac. |
+| 0.25 | line-11.wav | Meet Deck Tutor, your study partner for boards. |
+| 3.80 | line-13.wav | Every organ system, from cardiovascular to embryology. |
+| 10.40 | line-14.wav | Ask if it's high yield. You get the testable point, the trap, and the source. |
+| 19.40 | line-02.wav | It teaches each slide out loud, one line at a time. |
+| 24.90 | line-03.wav | Recall asks it back, then brings it round again when it's due. |
+| 29.00 | line-04.wav | Mark up any figure, right where it matters. |
+| 33.70 | line-06.wav | Press Sync, and your study moves over from your Mac, on your own Wi-Fi. |
+| 38.70 | line-07.wav | Open it up, and your ink is right where you left it. |
+| 46.30 | line-09.wav | On your Mac, and in your pocket. |
+| 50.15 | line-12.wav | Teach, recall, ask, mark up. Everything you need for boards, in one place. |
+| 58.00 | line-10.wav | Deck Tutor. On iPhone and Mac. |
 
-The film starts on the phone and stays at the desk with the Mac open (the OMFS film starts at the Mac and ends with the
-lid closing); line-01 (search) and line-05 ("Then take it with you.") are no longer used.
+The film opens on the content: every organ system, then one highlighted line answered as high yield, with its trap and its
+source. The deck on film is made up (`recorder/tour/systems.py`). line-01, line-05 and line-08 are no longer used.
 
-Picture: `stage.swift` (dt), from the Mac recordings and iPhone Duo screenshots in film/recorder/stage/. Rebuild everything
-with `film/recorder/stage/build.sh dt`.
+Render: `film/recorder/render-all.sh`. Score alone: `stage-score dt score.wav narration-dt` (`stage-score.swift`, which ducks the music under the voice).

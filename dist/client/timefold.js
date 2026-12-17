@@ -330,46 +330,28 @@ const scrubs = $$('.scrub').map(sec => {
     // hold the first and last frames a little at each end, so the motion reads
     let i = Math.round(smooth(.12, .88, p) * (n - 1));
     while (i > 0 && !(imgs[i]?.complete && imgs[i].naturalWidth)) i--;
-    if (i !== drawn && imgs[i]?.complete && imgs[i].naturalWidth) { ctx.drawImage(imgs[i], 0, 0, cv.width, cv.height); drawn = i; }
+    if (i !== drawn && imgs[i]?.complete && imgs[i].naturalWidth) { ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(imgs[i], 0, 0, cv.width, cv.height); drawn = i; }
   }};
 });
 
-/* ------------------------------------------------------------------ 5. the book: pages turn round the spine */
+/* ------------------------------------------------------------------ 5. the book: the app's own page turn, December back to November */
 (() => {
-  const pages = $('#pages'), top = $('#pageTop'), under = $('#pageUnder'), pill = $('.pill');
-  const SRC = {nov: 'assets/timefold/book-nov.webp', dec: 'assets/timefold/book-dec.webp'}, ORDER = ['nov', 'dec'];
-  const ALT = {nov: 'Timefold’s calendar on iPhone Duo: November 2026, 24 study days, 614 slides', dec: 'Timefold’s calendar on iPhone Duo: December 2026, seven study days, 121 slides'};
-  let cur = 'dec', busy = false;
-  const pad = () => parseFloat(getComputedStyle(top).top) || 0;
-  function turn(to) {
-    if (busy || to === cur) return; busy = true;
-    const forward = ORDER.indexOf(to) > ORDER.indexOf(cur), from = SRC[cur], next = SRC[to];
-    for (const b of $$('button', pill)) b.setAttribute('aria-pressed', String(b.dataset.m === to));
-    if (reduce) { top.src = next; top.alt = ALT[to]; cur = to; busy = false; return; }
-    under.src = next;
-    const p = pad(), r = getComputedStyle(top).borderRadius;
-    const half = (src, right, cls) => { const e = document.createElement('div'); e.className = cls;
-      Object.assign(e.style, {backgroundImage: `url(${src})`, backgroundPosition: right ? 'right center' : 'left center', left: right ? '50%' : p + 'px',
-        borderRadius: right ? `0 ${r} ${r} 0` : `${r} 0 0 ${r}`}); return e; };
-    // forward: the right half lifts and falls to the left; back in time: the left half turns over to the right
-    const keep = half(from, !forward, 'cover-half');
-    const leaf = document.createElement('div'); leaf.className = 'leaf';
-    Object.assign(leaf.style, {left: forward ? '50%' : p + 'px', transformOrigin: forward ? 'left center' : 'right center'});
-    const fr = half(from, forward, 'face front'), bk = half(next, !forward, 'face back');
-    for (const e of [fr, bk]) { e.style.left = 0; e.style.inset = 0; const s = document.createElement('i'); s.style.cssText = 'position:absolute;inset:0;border-radius:inherit;pointer-events:none'; e.append(s); }
-    leaf.append(fr, bk); pages.append(keep, leaf); top.style.visibility = 'hidden';
-    const dir = forward ? -1 : 1, ms = 1150, ease = 'cubic-bezier(.45,.05,.2,1)';
-    leaf.animate([{transform: 'rotateY(0deg)'}, {transform: `rotateY(${dir * 90}deg) translateZ(30px)`, offset: .5}, {transform: `rotateY(${dir * 180}deg)`}], {duration: ms, easing: ease, fill: 'forwards'});
-    // the page darkens as it turns away from the light, and the page below sits in its shadow until it lands
-    fr.lastChild.animate([{background: '#000', opacity: 0}, {background: '#000', opacity: .55}], {duration: ms / 2, easing: ease, fill: 'forwards'});
-    bk.lastChild.animate([{background: '#000', opacity: .55}, {background: '#000', opacity: 0}], {duration: ms / 2, delay: ms / 2, easing: ease, fill: 'forwards'});
-    const sh = document.createElement('i'); sh.style.cssText = `position:absolute;top:${p}px;bottom:${p}px;${forward ? 'left:50%' : 'right:50%'};width:calc(50% - ${p}px);background:linear-gradient(${forward ? 90 : 270}deg,#0009,#0000 70%);pointer-events:none;z-index:1`;
-    pages.append(sh); sh.animate([{opacity: 0}, {opacity: 1, offset: .3}, {opacity: 0}], {duration: ms, easing: ease, fill: 'forwards'});
-    setTimeout(() => { top.src = next; top.alt = ALT[to]; top.style.visibility = ''; keep.remove(); leaf.remove(); sh.remove(); cur = to; busy = false; }, ms + 20);
+  const cv = $('#leaf'), ctx = cv.getContext('2d'), btn = $('#turnPage'), N = 28, imgs = []; let busy = false;
+  if (reduce) { btn.parentElement.hidden = true; return; }
+  const load = () => { if (!imgs.length) for (let i = 0; i < N; i++) { const im = new Image(); im.src = `assets/timefold/book/${String(i).padStart(2, '0')}.webp`; imgs.push(im); }
+    return Promise.all(imgs.map(i => i.decode())); };
+  async function turn() {
+    if (busy) return; busy = true;
+    try { await load(); } catch { busy = false; return; }
+    const t0 = performance.now(); let last = -1;
+    (function step(t) {
+      const i = Math.max(0, Math.min(N - 1, Math.floor((t - t0) / 1000 * 22)));      // a little slower than it was taken, so the page reads
+      if (i !== last) { ctx.drawImage(imgs[i], 0, 0, cv.width, cv.height); last = i; }
+      if (i < N - 1) requestAnimationFrame(step); else busy = false;
+    })(t0);
   }
-  pill.addEventListener('click', ev => { const b = ev.target.closest('button.has'); if (b) turn(b.dataset.m); });
-  // the book turns back a month on its own the first time it comes into view
-  new IntersectionObserver(([e], o) => { if (e.intersectionRatio > .6) { o.disconnect(); setTimeout(() => turn('nov'), 600); setTimeout(() => turn('dec'), 2600); } }, {threshold: .6}).observe(pages);
+  btn.addEventListener('click', turn);
+  new IntersectionObserver(([e], o) => { if (e.intersectionRatio > .6) { o.disconnect(); turn(); } }, {threshold: .6}).observe($('#pages'));
 })();
 
 /* ------------------------------------------------------------------ reveals */

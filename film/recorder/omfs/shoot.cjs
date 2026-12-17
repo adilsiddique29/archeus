@@ -16,16 +16,28 @@ const ease = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
 const prog = (t, a, b) => clamp((t - a) / (b - a));
 const center = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
 const IAN = 'The Inferior Alveolar Nerve in Mandibular Surgery';
-const openIAN = async ({ev, run}) => { await ev(`enterDeck(SLIDES.findIndex(s => s.title === ${JSON.stringify(IAN)}))`); await run(1500); };
+const openIAN = async ({ev, run}) => { await ev(`enterDeck(SLIDES.findIndex(s => s.title === ${JSON.stringify(IAN)}))`); await run(9000); };   // long enough for the first-open shortcut hint to leave
 
 // A scene: setup (off camera), then a timeline of cursor glides, clicks, typing and calls, in scene seconds.
+const TIMING = 'Timing the Repair — Watch, Refer, or Operate';
 const SCENES = {
+  ask: {dur: 12.0, show: [0.1, 11.0],   // a question from clinic, answered from the library, and its source opened
+    setup: openIAN,
+    steps: [
+      {glide: {t0: .15, t1: .75, from: [820, 560], to: 'orb', arc: 14}}, {at: .85, click: 'orb'},
+      {at: 1.7, type: 'Still numb 3 months after a wisdom tooth. What now?', rate: .038, caret: '#cslIn'},
+      {glide: {t0: 3.9, t1: 4.35, to: 'send', arc: 8}}, {at: 4.45, click: 'send'},
+      {at: 5.0, reply: {find: TIMING, gap: .085, text: '**Refer for microsurgery now.** [S1] No improvement by **3 months** usually means little will come back on its own. [S1] Repair at **3 to 4 months** does better than waiting. [S1]'}},
+      {glide: {t0: 8.7, t1: 9.35, to: 'source', arc: 12}}, {at: 9.5, click: 'source'},
+    ],
+    where: {orb: async ({rect}) => center(await rect('#orbTap')), send: async ({rect}) => center(await rect('#cslSend')),
+            source: async ({page}) => page.evaluate(() => { const e = [...document.querySelectorAll('#cslBody *')].filter(e => e.offsetParent && /Timing the Repair/.test(e.textContent)).pop(); const r = e.getBoundingClientRect(); return [r.x + Math.min(90, r.width / 2), r.y + r.height / 2]; })}},
   home: {dur: 6.4, show: [0.9, 5.4],
     setup: async ({run}) => { await run(2500); },
     steps: [
       {glide: {t0: 0.95, t1: 1.65, from: [760, 420], to: 'search', arc: 18}},
       {at: 1.75, click: 'search'},
-      {at: 2.05, type: 'alveolar nerve in mandibular', rate: .055, caret: '#hsInput', join: [18, 20]},   // "man" lands at once: the search's highlighter breaks its own <mark> tags on a lone "m" or "ma"
+      {at: 2.05, type: 'nerve in mandibular surgery', rate: .052, caret: '#hsInput', join: [9, 11]},   // "man" lands at once: the search's highlighter breaks its own <mark> tags on a lone "m" or "ma"
       {glide: {t0: 4.0, t1: 4.65, to: 'hit', arc: 10}},
       {at: 4.8, click: 'hit'},
     ],
@@ -50,15 +62,23 @@ const SCENES = {
     setup: async ctx => {
       const {page, ev, run} = ctx; await openIAN(ctx); await ctx.tick(0);
       await page.click('#btnRec'); await run(600); await page.fill('#lecStTitle', 'Nerves of the mandible'); await page.click('#lecStartGo'); await run(800);
-      for (let k = 1; k <= 140; k++) { await ctx.tick(k); await run(120); if (k === 40) { await ev('go(idx + 1)'); } if (k === 90) { await ev('go(idx + 1)'); } }
-      ctx.base = 140; await page.click('#recPanelStop'); await run(500);
+      for (let k = 1; k <= 110; k++) { await ctx.tick(k); await run(120); if (k === 37 || k === 73) await ev('go(idx + 1)'); }   // the next topic, on its own slide; stopped before the script would repeat
+      ctx.base = 110; await page.click('#recPanelStop'); await run(500);
       if (await page.locator('#recPanelConfirmYes').isVisible()) await page.click('#recPanelConfirmYes');
       await run(300);
       // The app's once-per-install toasts ("Ink, stickies… come to lecture slides later", "Rounds sees this slide's…")
       // would land on the slide's title the moment the lecture opens. Anyone past their first lecture has seen them.
       await ev('LEC.toasted.keys = 1; LEC.toasted.ctx = 1');
+      const until = async q => { for (let k = 0; k < 120 && !await ev(q); k++) { await run(100); await ctx.wait(60); } };
+      await until('LEC.review && !LEC.review.busy && LEC.review.props.length > 0');
+      await ev("window._engineOk = true; window._engineInfo = {claude_key: {has: true}}; lecReviewHeadPaint(); lecReviewFootPaint(); document.getElementById('lecREngSw').click()");
+      await until('!LEC.review.busy && LEC.review.props.length === 3');
+      if (process.env.SLOG) console.log('answer:', (await ev("lecPost('/lecture/slides', {lid: LEC.review.lid, did: LEC.review.did || null, sections: [0, 1], engine: true, clear: .55}).then(r => JSON.stringify(r))")).slice(0, 1200));
+      await ev("document.getElementById('lecREng').hidden = true");   // the slides are written; the switch's small print leaves the frame
+      await run(8000);                                  // the "Recording saved" toast has gone
+      await ev("window.toast = () => {}"); console.log('slides:', await ev("JSON.stringify([LEC.review.how, LEC.review.eng, LEC.review.notice, LEC.review.busy, LEC.review.props.map(p => [p.title, p.sec])])"));
     },
-    steps: [{glide: {t0: 3.2, t1: 4.1, from: [900, 520], to: 'add', arc: 20}}, {at: 4.3, click: 'add'}],
+    steps: [{glide: {t0: 3.2, t1: 4.1, from: [760, 560], to: 'add', arc: 20}}, {at: 4.3, click: 'add'}],
     where: {add: async ({rect}) => center(await rect('#lecRAdd'))}},
 };
 
@@ -76,7 +96,7 @@ const SCENES = {
     const tick = async t => { filmT = t; await page.evaluate(t => fetch('/film/clock?t=' + t), t); };
     await ev(`try { PREF.set('narration','silent') } catch (e) {}`);
     await run(1500);
-    const ctx = {page, ev, run, rect, tick, get filmT() { return filmT; }};
+    const ctx = {page, ev, run, rect, tick, wait: b.wait, get filmT() { return filmT; }};
     let inkPts = null;
     ctx.inkPath = async () => { if (inkPts) return inkPts;
       const r = await rect('#zoomImg'); const k = r[2] / 940, X = v => r[0] + (110 + 96 + v * 3.55) * k, Y = p => r[1] + (10 + 452 - p * 2.42) * k;
@@ -147,6 +167,13 @@ const SCENES = {
         if (s.click) { fired.add(s); const p = await where(s.click); cx = p[0]; cy = p[1]; await page.mouse.move(cx, cy); await page.mouse.click(cx, cy); pressUntil = t + .12; log.events.push(['click', s.click, t, p]); }
         if (s.call) { fired.add(s); await s.call(ctx); log.events.push(['call', t]); }
         if (s.draw) { fired.add(s); const pts = await ctx.inkPath(); await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); drawing = {at: s.at, until: s.until, pts}; log.events.push(['ink', t]); }
+        if (s.reply) { const toks = s.reply.text.match(/\*\*[^*]+\*\*[.,:]?\s*|\[S\d\]\s*|\S+\s*/g);   // word groups, never splitting a **term** or a [S1]
+          if (!s.began) { s.began = true; s.j = 0; await page.evaluate(title => { const i = SLIDES.findIndex(x => x.title === title), x = SLIDES[i];
+            window.__emit = (e, v) => window.__filmReply.enqueue(new TextEncoder().encode('event: ' + e + '\ndata: ' + JSON.stringify(v) + '\n\n'));
+            window.__emit('cites', [{n: 1, src: 'deck', i, key: x.key, title: x.title, unit: x.system, nums: []}]); window.__emit('ground', {outside: 0, weak: false}); }, s.reply.find); }
+          const now = []; while (s.j < toks.length && t >= s.at + .1 + s.j * s.reply.gap) now.push(toks[s.j++]);
+          if (now.length) await page.evaluate(l => l.forEach(c => window.__emit('delta', {t: c})), now);
+          if (s.j >= toks.length && t >= s.at + .25 + toks.length * s.reply.gap) { fired.add(s); await page.evaluate(() => { window.__emit('done', {reason: 'ok', answered: true, cited: []}); window.__filmReply.close(); }); log.events.push(['replied', t]); } }
         if (s.type) { caret = s.caret; let typed = false; while (s.i < s.ts.length && t >= s.ts[s.i]) { await page.keyboard.insertText(s.type[s.i]); s.i++; typed = true; }
           await page.evaluate(v => { window.__typing = v; }, typed || (s.i > 0 && s.i < s.ts.length)); if (s.i >= s.ts.length) { fired.add(s); log.events.push(['typed', t]); await page.evaluate(() => { window.__typing = false; }); } } }
       await page.evaluate(a => { window.__paint(a); window.__sync(a.t * 1000); }, {cx, cy, ca, press: t < pressUntil, caret, t});
@@ -178,5 +205,6 @@ const SCENES = {
         await new Promise(r => setTimeout(r, 250));
       }
     }
+    if (process.env.SLOG) console.log(b.log());
   } finally { await b.close(); }
 })().catch(e => { console.error(String(e.stack || e).slice(0, 1800)); process.exit(1); });

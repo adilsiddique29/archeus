@@ -2,7 +2,7 @@
 dev-only FakeRecorder behind the lecture seam, so a lecture "records" with no microphone. The fake's clock is the film's
 clock: the recorder sends GET /film/clock?t=<film seconds> on every frame, so the live transcript keeps film time however
 slowly the frames are captured. Usage (env as boot.cjs sets it): python3 serve.py"""
-import os, sys, urllib.parse
+import json, os, sys, types, urllib.parse
 sys.path.insert(0, os.path.expanduser('~/Library/Application Support/archeus OMFS/code'))
 sys.path.insert(0, os.environ['LECTURE_FAKE_DIR'])          # lecture_fake.py, the app's dev tool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,7 +16,12 @@ if os.environ.get('FILM_MAC_NAME'):           # the iPhone sync shots: the test 
     link_sync.bind = _named
 import omfs_serve as app
 from lecture_fake import FakeRecorder
-from lecture_script import script
+from lecture_script import script, written
+
+# The written slides: the app's own "Let the engine write them" path, answered from the script. No key, no model, no network.
+_writer = types.SimpleNamespace(engine_ready=lambda: True, retrieve=lambda text, k=3: [],
+                                ask_model=lambda prompt, hits, **k: (json.dumps(written), 'claude'))
+app.consult_mod = lambda: _writer
 
 FILM = [0.0]
 def _clock(h):

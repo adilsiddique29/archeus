@@ -57,6 +57,32 @@ const SCENES = {
             {glide: {t0: 1.9, t1: 2.7, to: 'card', arc: 30}}],
     where: {sys: async ({rect}) => center(await rect('#btnSys')),
             card: async ({page}) => page.evaluate(() => { const c = document.querySelectorAll('.syscard')[1]; const r = c.getBoundingClientRect(); return [r.x + r.width * .55, r.y + r.height * .55]; })}},
+  // The film's opening, on systems.py's deck: every system the app covers, then into one of them.
+  library: {dur: 6.8, show: [0.2, 5.5],
+    setup: async ({ev, run}) => { for (const i of [0, 1, 2, 3, 6, 7, 9, 12, 13, 18, 21, 24, 36, 39, 42]) { await ev(`go(${i})`); await run(1400); }
+      await ev('go(0)'); await run(1200); await ev('openSys()'); await run(1500); await ev("document.activeElement && document.activeElement.blur()"); },
+    steps: [
+      {glide: {t0: .25, t1: 1.5, from: [980, 660], to: 'mid', arc: 10}},
+      {at: 1.2, scroll: '#sysGrid', until: 3.0, by: 'end'},
+      {at: 3.2, scroll: '#sysGrid', until: 4.2, by: 'start'},
+      {glide: {t0: 4.25, t1: 4.95, to: 'card', arc: 18}}, {at: 5.1, click: 'card'}],
+    where: {mid: async () => [760, 470], card: async ({page}) => page.evaluate(() => { const r = document.querySelector('.syscard').getBoundingClientRect(); return [r.x + r.width * .5, r.y + r.height * .5]; })}},
+  // Select a line, press High-yield?, and the assistant answers from the slide. The answer is scripted; the app draws it.
+  highyield: {dur: 10.0, show: [0.2, 3.6],
+    setup: async ({ev, run}) => { await ev('go(0)'); await run(1600); },
+    steps: [
+      {glide: {t0: .25, t1: .85, from: [520, 640], to: 'a', arc: 8}},
+      {at: .95, draw: 'line', until: 1.85},
+      {glide: {t0: 2.2, t1: 2.85, to: 'hy', arc: 10}}, {at: 3.0, click: 'hy'},
+      {at: 4.1, reply: {source: {n: 1, src: 'deck', i: 0, key: 'sys-00-0', title: 'Aortic stenosis', unit: 'Cardiovascular', nums: []},
+        text: '**Yes, high-yield.** This is how boards describe **aortic stenosis**. [S1]\n\n'
+            + '**The testable point:** as it gets worse, the murmur **peaks later** and **S2 gets softer**. [S1]\n\n'
+            + '**The trap:** louder does not mean more severe. Go by the **timing**, not the volume. [S1]'}, gap: .075}],
+    paths: {line: async ({page}) => page.evaluate(() => { const li = [...document.querySelectorAll('#stage .fact')].find(e => /later peak/.test(e.textContent));
+        const w = document.createTreeWalker(li, NodeFilter.SHOW_TEXT), ns = []; while (w.nextNode()) if (w.currentNode.data.trim().length > 2) ns.push(w.currentNode);
+        const g = document.createRange(); g.setStart(ns[0], 0); g.setEnd(ns[ns.length - 1], ns[ns.length - 1].data.length); const rr = [...g.getClientRects()], a = rr[0], z = rr[rr.length - 1];
+        return [[a.left + 1, a.top + a.height / 2], [z.right - 1, z.top + z.height / 2]]; })},
+    where: {a: async ctx => (await ctx.path('line'))[0], hy: async ({rect}) => center(await rect('.cam-selbtn[data-act="hy"]'))}},
   notes: {dur: 5.0, show: [0.1, 1.15],
     setup: async ({ev, run}) => { await ev(`go(4)`); await run(1500); },
     steps: [{glide: {t0: .15, t1: .7, from: [760, 420], to: 'notes', arc: 16}}, {at: .8, click: 'notes'},
@@ -75,7 +101,7 @@ const SCENES = {
   const rect = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(v => +v.toFixed(1)); }, sel);
   try {
     // the sample deck is the app's main deck; give it the sample's own name, and silent Teach (no voice in a film)
-    await ev(`DECKS[0].name='Physiology Review'; PREF.set('narration','${S.voice ? 'voice' : 'silent'}'); setExamDate('2027-01-22')`);
+    await ev(`DECKS[0].name='${process.env.FILM_DECK || 'Physiology Review'}'; PREF.set('narration','${S.voice ? 'voice' : 'silent'}'); setExamDate('2027-01-22')`);
     await run(6000);   // let the "exam date set" toast go before anything is filmed
     const ctx = {page, ev, run, rect};
     let inkPts = null;
@@ -84,6 +110,9 @@ const SCENES = {
       const c = [X(65), Y(137.5)], rx = 46 * k, ry = 38 * k; inkPts = [];
       for (let i = 0; i <= 44; i++) { const a = -2.2 + i / 44 * Math.PI * 2.15; inkPts.push([c[0] + Math.cos(a) * rx * (1 + .05 * Math.sin(i / 5)), c[1] + Math.sin(a) * ry]); }
       return inkPts; };
+    const paths = {}; ctx.path = async n => paths[n] || (paths[n] = n === 'ink' ? await ctx.inkPath() : await S.paths[n](ctx));
+    // the app's passing reminder would sit over the slide
+    await page.addStyleTag({content: '#remember{display:none!important}'});
     await S.setup(ctx);
     await page.evaluate(() => {
       const st = document.createElement('style');
@@ -171,7 +200,16 @@ const SCENES = {
       else if (ca > 0 && (Math.abs(cx - lastMouse[0]) > .2 || Math.abs(cy - lastMouse[1]) > .2)) { await page.mouse.move(cx, cy); lastMouse = [cx, cy]; }
       for (const s of steps) { if (s.at === undefined || fired.has(s) || t < s.at - .001) continue;
         if (s.click) { fired.add(s); const p = await where(s.click); cx = p[0]; cy = p[1]; await page.mouse.move(cx, cy); await page.mouse.click(cx, cy); pressUntil = t + .12; log.events.push(['click', s.click, t, p]); }
-        if (s.draw) { fired.add(s); const pts = await ctx.inkPath(); await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); drawing = {at: s.at, until: s.until, pts}; log.events.push(['ink', t]); }
+        if (s.draw) { fired.add(s); const pts = await ctx.path(s.draw); await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); drawing = {at: s.at, until: s.until, pts}; log.events.push(['ink', t]); }
+        if (s.scroll) { const k = ease(prog(t, s.at, s.until)); if (k >= 1) fired.add(s);
+          await page.evaluate(([q, k, by, first]) => { let e = document.querySelector(q); while (e && e.scrollHeight <= e.clientHeight + 2) e = e.parentElement; if (!e) return;
+            if (first) e.__from = e.scrollTop; const to = by === 'end' ? e.scrollHeight - e.clientHeight : 0; e.style.scrollBehavior = 'auto'; e.scrollTop = e.__from + (to - e.__from) * k; }, [s.scroll, k, s.by, !s.began]); s.began = true; }
+        if (s.reply) { const toks = s.reply.text.match(/\*\*[^*]+\*\*[.,:]?\s*|\[S1\]\s*|\S+\s*/g);   // word groups, never splitting a **term** or a [S1]
+          if (!s.began) { s.began = true; s.j = 0; await page.evaluate(src => { window.__emit = (e, v) => window.__filmReply.enqueue(new TextEncoder().encode('event: ' + e + '\ndata: ' + JSON.stringify(v) + '\n\n'));
+            window.__emit('cites', [src]); window.__emit('ground', {outside: 0, weak: false}); }, s.reply.source); }
+          const now = []; while (s.j < toks.length && t >= s.at + .1 + s.j * s.gap) now.push(toks[s.j++]);
+          if (now.length) await page.evaluate(l => l.forEach(c => window.__emit('delta', {t: c})), now);
+          if (s.j >= toks.length && t >= s.at + .25 + toks.length * s.gap) { fired.add(s); await page.evaluate(() => { window.__emit('done', {reason: 'ok', answered: true, cited: []}); window.__filmReply.close(); }); log.events.push(['replied', t]); } }
         if (s.type) { caret = s.caret; let typed = false; while (s.i < s.ts.length && t >= s.ts[s.i]) { await page.keyboard.insertText(s.type[s.i]); s.i++; typed = true; }
           await page.evaluate(v => { window.__typing = v; }, typed || (s.i > 0 && s.i < s.ts.length)); if (s.i >= s.ts.length) { fired.add(s); log.events.push(['typed', t]); await page.evaluate(() => { window.__typing = false; }); } } }
       await page.evaluate(a => { window.__paint(a); window.__sync(a.t * 1000); }, {cx, cy, ca, press: t < pressUntil, caret, t});

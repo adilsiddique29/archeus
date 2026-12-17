@@ -28,7 +28,8 @@ import CoreImage
 
 let args = CommandLine.arguments
 let assets = args[1], fontsDir = args[2], srcDir = args[3]
-let W = 1920, H = 1200, FPS = 30
+let W = 1920, H = 1200, FPS = 30       // the film's own units; the picture is written outK times larger
+let outK = Double(ProcessInfo.processInfo.environment["FILM_SCALE"] ?? "1.5")!, Wo = Int(1920 * outK), Ho = Int(1200 * outK)
 let Wd = Double(W), Hd = Double(H)
 let endAt = 52.5
 let duration = endAt + 4.8
@@ -419,12 +420,10 @@ func render(_ ctx: CGContext, _ t: Double) {
     let fade = 1 - smooth((t - (endAt - 0.3)) / 0.6)
     if fade > 0 {
         let c = camera(t)
-        var img = device(c, theta: hingeAngle(t), t: t)
-        let focus = 18 * SS * (1 - smooth(t / 1.0))   // a rack focus onto the dots as the film opens
-        if focus > 0.4 { img = img.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: ["inputRadius": focus]) }
+        let img = device(c, theta: hingeAngle(t), t: t)
         let small = img.cropped(to: CGRect(x: 0, y: 0, width: Ws, height: Hs))
-            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: 1 / SS, kCIInputAspectRatioKey: 1])
-        let cg = ci.createCGImage(small, from: full)!
+            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: outK / SS, kCIInputAspectRatioKey: 1])
+        let cg = ci.createCGImage(small, from: CGRect(x: 0, y: 0, width: Wo, height: Ho))!
         ctx.saveGState(); ctx.setAlpha(fade); ctx.draw(cg, in: full); ctx.restoreGState()
     }
     // DUO_NO_CAPTIONS=1 leaves the captions out, for films that carry their own words (journey.swift narrates over these shots).
@@ -447,15 +446,16 @@ func render(_ ctx: CGContext, _ t: Double) {
 var first = 0, last = Int(duration * Double(FPS))
 if args.count > 4 { let p = args[4].split(separator: "-").map { Double($0)! }; first = Int(p[0] * Double(FPS)); last = Int(p[1] * Double(FPS)) }
 let step = args.count > 5 ? Int(args[5])! : 1
-let bytesPerRow = W * 4
-let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * H, alignment: 64)
-let ctx = CGContext(data: data, width: W, height: H, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
+let bytesPerRow = Wo * 4
+let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * Ho, alignment: 64)
+let ctx = CGContext(data: data, width: Wo, height: Ho, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
                     bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+ctx.scaleBy(x: outK, y: outK); ctx.interpolationQuality = .high
 let out = FileHandle.standardOutput
 for f in stride(from: first, to: last, by: step) {
     autoreleasepool {
         render(ctx, Double(f) / Double(FPS))
-        out.write(Data(bytesNoCopy: data, count: bytesPerRow * H, deallocator: .none))
+        out.write(Data(bytesNoCopy: data, count: bytesPerRow * Ho, deallocator: .none))
     }
     if f % 60 == 0 { FileHandle.standardError.write("frame \(f)/\(last)\n".data(using: .utf8)!) }
 }

@@ -10,18 +10,18 @@
 <meta property="og:site_name" content="archeus">
 <meta property="og:title" content="Timefold · archeus">
 <meta property="og:description" content="Every slide you studied, day by day. Fold back through time.">
-<meta property="og:image" content="assets/timefold/open.webp">
+<meta property="og:image" content="assets/timefold/duo-open.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="assets/orb.png">
 <link rel="apple-touch-icon" href="assets/orb.png">
 <link rel="preload" href="assets/FKGroteskTrial-Regular.otf" as="font" type="font/otf" crossorigin>
 <link rel="preload" href="assets/FKGroteskTrial-Medium.otf" as="font" type="font/otf" crossorigin>
 <link rel="stylesheet" href="motion.css?v=20261210f">
-<link rel="stylesheet" href="timefold.css?v=20261217f">
+<link rel="stylesheet" href="timefold.css?v=20261217s">
 <script>document.documentElement.classList.add('js')</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <script defer src="orb.js?v=20261211a"></script>
-<script type="module" src="timefold.js?v=20261217f"></script>
+<script type="module" src="timefold.js?v=20261217s"></script>
 </head>
 <body>
 <a class="skip" href="#story">Skip to content</a>
@@ -74,17 +74,16 @@
   <p class="reveal-words" id="statement">Every slide you open or study, and every question you ask archeus, is kept here day by day. Your year, laid out like a night sky. Fold the phone, and flip back through it.</p>
  </section>
 
- <!-- 3. Scroll the year: the real app, scrubbed by your scroll -->
- <section class="scrub" id="scroll" data-seq="assets/timefold/scroll/" data-frames="76">
+ <!-- 3. The phone opens onto the year, scrubbed by your scroll -->
+ <section class="scrub" id="scroll" data-seq="assets/timefold/open/" data-frames="48">
   <div class="scrub-stage">
    <div class="scrub-copy">
     <p class="eyebrow">Scroll the year</p>
     <h2>Each day, a stack of what you studied.</h2>
     <p>The days cascade down from the sky, newest first. Each one is a bound stack of that day's slides, the count beside it. Flick, and the cards blur past. Slow down, and they settle on the day, with a soft tick under your thumb as each one crosses the middle.</p>
    </div>
-   <figure class="duo">
-    <div class="duo-glass"><canvas class="seq" width="1400" height="985" aria-label="Timefold on iPhone Duo, scrolling from December back into November"></canvas><img class="seq-poster" src="assets/timefold/open.webp" alt="" width="2000" height="1407"></div>
-    <i class="duo-crease" aria-hidden="true"></i>
+   <figure class="duo-live">
+    <canvas class="seq" width="1600" height="1000" aria-label="An iPhone Duo opens from December on its cover to the days of November inside"></canvas><img class="seq-poster" src="assets/timefold/open/47.webp" alt="" width="1600" height="1000">
    </figure>
   </div>
  </section>
@@ -99,7 +98,6 @@
    </div>
    <figure class="duo">
     <div class="duo-glass"><canvas class="seq" width="1400" height="985" aria-label="Timefold on iPhone Duo, the cards turning over from slides to questions"></canvas><img class="seq-poster" src="assets/timefold/questions.webp" alt="" width="2000" height="1407"></div>
-    <i class="duo-crease" aria-hidden="true"></i>
    </figure>
   </div>
  </section>
@@ -112,17 +110,12 @@
    <p class="sub">Every month that holds a study day is a page, each day tinted by the deck you spent it in, the slide count in the corner. Pages curl round the spine, lit, with their own shadow. Tap a day and it opens: every slide, in order, ready in the reader.</p>
    <div class="book-stage">
     <figure class="duo duo-book">
-     <div class="duo-glass pages" id="pages">
-      <img class="page under" id="pageUnder" src="assets/timefold/book-nov.webp" alt="" width="2000" height="1407">
-      <img class="page top" id="pageTop" src="assets/timefold/book-dec.webp" alt="Timefold's calendar on iPhone Duo: December 2026, seven study days, 121 slides" width="2000" height="1407">
+     <div class="duo-glass" id="pages">
+      <img src="assets/timefold/book/27.webp" alt="Timefold's calendar on iPhone Duo: November 2026, 24 study days, 614 slides" width="1600" height="1126">
+      <canvas id="leaf" width="1600" height="1126" aria-hidden="true"></canvas>
      </div>
-     <i class="duo-crease" aria-hidden="true"></i>
     </figure>
-    <div class="pill" role="group" aria-label="Turn to a month">
-     <button type="button" data-m="nov" class="has" aria-pressed="false">November</button>
-     <button type="button" data-m="dec" class="has" aria-pressed="true">December</button>
-    </div>
-    <p class="try">Turn the page.</p>
+    <div class="pill"><button type="button" id="turnPage">Turn the page</button></div>
     </div>
    </div>
   </div>
@@ -135,17 +128,17 @@
    <h2>The way you hold it is the way you see it.</h2>
    <div class="postures">
     <article>
-     <div class="shot shot-cover"><img src="assets/timefold/cover.webp" alt="Timefold folded, on the cover screen: December 2026 on a drum of months" width="900" height="1309" loading="lazy"></div>
+     <div class="shot shot-cover"><img src="assets/timefold/duo-folded.webp" alt="Timefold on a folded iPhone Duo: December 2026 on a drum of months" width="1000" height="1352" loading="lazy"></div>
      <h3>Folded</h3>
      <p>On the cover screen, the months turn on a drum. Each is a fanned stack of its slides, the month names riding a curved rail beside them.</p>
     </article>
     <article>
-     <div class="shot"><img src="assets/timefold/open.webp" alt="Timefold open: the year 2026 in the sky, December's days cascading down" width="2000" height="1407" loading="lazy"></div>
+     <div class="shot"><img src="assets/timefold/duo-open.webp" alt="Timefold on an open iPhone Duo: the year 2026 in the sky, November's days cascading down" width="2000" height="1572" loading="lazy"></div>
      <h3>Half-folded and open</h3>
      <p>Open it partway and the year hangs in the sky above the fold, the days falling to a floor below. Open it flat and the cascade fills the screen.</p>
     </article>
     <article>
-     <div class="shot"><img src="assets/timefold/book-nov.webp" alt="Timefold's calendar: November 2026, 24 study days, 614 slides" width="2000" height="1407" loading="lazy"></div>
+     <figure class="duo"><div class="duo-glass"><img src="assets/timefold/book-nov.webp" alt="Timefold's calendar: November 2026, 24 study days, 614 slides" width="2000" height="1407" loading="lazy"></div></figure>
      <h3>The book</h3>
      <p>One tap on the month, or the Calendar button, and the year becomes a book you page through, month by month.</p>
     </article>
@@ -228,7 +221,7 @@
    <p class="eyebrow">The film</p>
    <h2>Watch it fold.</h2>
    <div class="film-frame">
-    <video controls playsinline preload="none" poster="assets/omfs-duo-poster.webp?v=20261217a" width="1920" height="1200" aria-label="OMFS on Mac and iPhone Duo, with Timefold: a short film"><source src="assets/omfs-duo.mp4?v=20261217p" type="video/mp4"><track kind="captions" src="assets/omfs-duo.vtt?v=20261217p" srclang="en" label="English"></video>
+    <video controls playsinline preload="none" poster="assets/omfs-duo-poster.webp?v=20261217s" width="1920" height="1200" aria-label="OMFS on Mac and iPhone Duo, with Timefold: a short film"><source src="assets/omfs-duo.mp4?v=20261217s" type="video/mp4"><track kind="captions" src="assets/omfs-duo.vtt?v=20261217s" srclang="en" label="English"></video>
    </div>
   </div>
  </section>

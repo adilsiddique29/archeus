@@ -1,11 +1,10 @@
 // Renders the "Ask archeus" film: title cards and the app in a floating window on one backdrop,
 // with a keyframed camera over a full-resolution recording of the real app.
 // Usage: swiftc -O -swift-version 5 cut.swift -o cut
-//        ./cut <src dir> <fonts dir> | ffmpeg -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i - ...
+//        ./cut <src dir> <fonts dir> | ffmpeg -f rawvideo -pix_fmt bgra -s 2880x1800 -r 30 -i - ...
 // <src dir> holds:
 //   app/       00000.jpg…  the app recorded by recorder/shoot.cjs (its frames/ folder) at 30 fps, 1280x800 CSS px at 3x (3840x2400)
 //   app2/      00000.jpg…  the orb's features (recorder/shoot2.cjs: models, Beyond, Vignette me, Add to folder), same format
-//   end/       00001.jpg…  the phone shot (2400x1500, 30 fps)
 //   orb-idle/  0000.png…   the app's orb, idle, transparent (recorder/orb.cjs; 1248 px square, sphere 400 px)
 //   orb-end/   0000.png…   the orb opening into its speaking wave and closing again (3024x1248)
 // Optional: a third argument "t0-t1" renders only that range (seconds) and a fourth takes every nth frame.
@@ -18,7 +17,7 @@ let args = CommandLine.arguments
 let srcDir = args[1], fontsDir = args[2]
 let W = 1920, H = 1200, FPS = 30
 let Wd = Double(W), Hd = Double(H)
-let duration = 70.2
+let duration = 44.8
 
 // MARK: easing
 func clamp(_ x: Double, _ a: Double = 0, _ b: Double = 1) -> Double { min(b, max(a, x)) }
@@ -52,7 +51,7 @@ final class Clip {
         return img
     }
 }
-let app = Clip("app", ext: "jpg", digits: 5, base: 0), app2 = Clip("app2", ext: "jpg", digits: 5, base: 0), phone = Clip("end", ext: "jpg", digits: 5, base: 1)
+let app = Clip("app", ext: "jpg", digits: 5, base: 0), app2 = Clip("app2", ext: "jpg", digits: 5, base: 0)
 let orbIdle = Clip("orb-idle", ext: "png", digits: 4, base: 0), orbEnd = Clip("orb-end", ext: "png", digits: 4, base: 0)
 
 func rgb(_ hex: UInt32, _ a: Double = 1) -> CGColor {
@@ -195,77 +194,45 @@ struct Card { let t0, t1: Double; let lines: [Line]; let orb: (clip: Clip, start
 let big = font("FKGroteskTrial-Medium.otf", 124), mid = font("FKGroteskTrial-Medium.otf", 98)
 let word = font("FKGroteskTrial-Medium.otf", 148), sub = font("FKGroteskTrial-Regular.otf", 38)
 
+// Two framings, cut between, each held still while the app is used: the whole window, and a close one at 1.48, where the
+// screen's own pixels fill the frame one to one (3840 px recordings, 2880 px film). Nothing is ever enlarged past that.
+let NEAR = 1.48
+func still(_ x: Double, _ y: Double, _ z: Double) -> [Key] { [Key(t: 0, x: x, y: y, z: z), Key(t: 99, x: x, y: y, z: z)] }
 let cards = [
-    Card(t0: 0, t1: 2.4, lines: [Line(text: "Stuck on a slide?", font: big, fill: .white, y: 600, delay: 0.4)], orb: nil, fadeOut: 0.3),
-    Card(t0: 6.0, t1: 7.8, lines: [Line(text: "Ask archeus.", font: big, fill: .sheen, y: 742, delay: 0.25)],
-         orb: (orbIdle, 0.4, 470, 236), fadeOut: 0.28),
-    Card(t0: 15.6, t1: 17.4, lines: [Line(text: "Answers from your slides.", font: mid, fill: .white, y: 548, delay: 0.15),
-                                     Line(text: "With the source one tap away.", font: mid, fill: .soft, y: 666, delay: 0.5)], orb: nil, fadeOut: 0.28),
-    Card(t0: 20.4, t1: 21.6, lines: [Line(text: "Make it stick.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
-    Card(t0: 24.6, t1: 26.4, lines: [Line(text: "Choose your model.", font: big, fill: .white, y: 560, delay: 0.15),
-                                     Line(text: "Claude, GPT-OSS, Llama, Qwen and Kimi.", font: sub, fill: .soft, y: 680, delay: 0.55)], orb: nil, fadeOut: 0.28),
-    Card(t0: 30.0, t1: 31.8, lines: [Line(text: "Go beyond your slides.", font: big, fill: .white, y: 560, delay: 0.15),
-                                     Line(text: "Web answers, always labeled as web.", font: sub, fill: .soft, y: 680, delay: 0.55)], orb: nil, fadeOut: 0.28),
-    Card(t0: 42.6, t1: 43.8, lines: [Line(text: "Vignette me.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
-    Card(t0: 51.0, t1: 52.2, lines: [Line(text: "Keep what matters.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
-    Card(t0: 61.2, t1: 63.0, lines: [Line(text: "Pick up where you left off.", font: mid, fill: .white, y: 548, delay: 0.15),
-                                     Line(text: "On iPhone.", font: mid, fill: .soft, y: 666, delay: 0.5)], orb: nil, fadeOut: 0.28),
+    Card(t0: 0, t1: 2.2, lines: [Line(text: "Stuck on a slide?", font: big, fill: .white, y: 600, delay: 0.3)], orb: nil, fadeOut: 0.3),
+    Card(t0: 19.3, t1: 21.1, lines: [Line(text: "Go beyond your slides.", font: big, fill: .white, y: 560, delay: 0.15),
+                                     Line(text: "Web answers, always labeled as web.", font: sub, fill: .soft, y: 680, delay: 0.45)], orb: nil, fadeOut: 0.28),
+    Card(t0: 31.7, t1: 33.0, lines: [Line(text: "Vignette me.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
     // The orb opens into its speaking wave over the wordmark, then settles.
-    Card(t0: 66.0, t1: 70.2, lines: [Line(text: "archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
-                                     Line(text: "Deck Tutor  ·  Mac and iPhone", font: sub, fill: .soft, y: 812, delay: 1.35)],
+    Card(t0: 40.2, t1: 44.8, lines: [Line(text: "Ask archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
+                                     Line(text: "In Deck Tutor, OMFS and Residency", font: sub, fill: .soft, y: 812, delay: 1.35)],
          orb: (orbEnd, 0.35, 455, 190), fadeOut: 0),
 ]
-let KM = [Key(t: 0.0, x: 1050, y: 430, z: 1.22), Key(t: 0.9, x: 1062, y: 600, z: 1.6), Key(t: 1.6, x: 1050, y: 455, z: 1.42), Key(t: 3.6, x: 1050, y: 450, z: 1.5)]
-let KB = [Key(t: 4.2, x: 1000, y: 650, z: 1.9), Key(t: 4.8, x: 1010, y: 662, z: 2.05), Key(t: 7.0, x: 1040, y: 655, z: 2.02),
-          Key(t: 7.7, x: 1050, y: 300, z: 1.75), Key(t: 9.2, x: 1050, y: 390, z: 1.62), Key(t: 10.9, x: 1050, y: 430, z: 1.52),
-          Key(t: 12.4, x: 1050, y: 440, z: 1.52), Key(t: 15.0, x: 1050, y: 446, z: 1.58)]
-let KV = [Key(t: 15.6, x: 1050, y: 500, z: 1.5), Key(t: 16.5, x: 1050, y: 420, z: 1.45), Key(t: 18.0, x: 1050, y: 400, z: 1.62),
-          Key(t: 21.4, x: 1050, y: 480, z: 1.62), Key(t: 22.8, x: 1050, y: 560, z: 1.72)]
-let KF = [Key(t: 22.8, x: 1040, y: 640, z: 1.9), Key(t: 25.7, x: 1040, y: 652, z: 2.0), Key(t: 26.4, x: 1050, y: 400, z: 1.75),
-          Key(t: 28.0, x: 1060, y: 470, z: 1.85), Key(t: 29.2, x: 1010, y: 640, z: 1.65), Key(t: 30.4, x: 1010, y: 630, z: 1.65), Key(t: 31.8, x: 1050, y: 470, z: 1.8)]
+// The chat panel fills the close shots: its text box (y 665 to 777 of the page) while something is typed, its answer above that.
+let BOX = still(1005, 482, NEAR), ANSWER = still(1005, 360, NEAR)
 let appShots = [
-    // Opens close on the orb in its corner and draws back to the whole window; at the tap (4.2 s) the orb
-    // flies to the chat's header as the panel grows in, all in frame, then the camera goes in after it.
-    AppShot(t0: 2.4, t1: 6.0, offset: 2.4, keys: [
-        Key(t: 0.0, x: 1085, y: 645, z: 2.05), Key(t: 1.72, x: 760, y: 430, z: 1.1), Key(t: 2.22, x: 760, y: 430, z: 1.1),
-        Key(t: 3.6, x: 1000, y: 330, z: 1.58)], fadeIn: 0.45, fadeOut: 0.22),
-    // The question, sent on the beat (10.2 s); the answer streams and its key terms shimmer.
-    AppShot(t0: 7.8, t1: 15.6, offset: 4.2, keys: [
-        Key(t: 3.6, x: 1050, y: 648, z: 2.02), Key(t: 5.95, x: 1052, y: 652, z: 2.18), Key(t: 6.08, x: 1052, y: 652, z: 2.18),
-        Key(t: 6.64, x: 1048, y: 262, z: 1.9), Key(t: 7.2, x: 1048, y: 266, z: 1.88), Key(t: 9.75, x: 1048, y: 366, z: 1.74),
-        Key(t: 11.4, x: 1034, y: 292, z: 2.2)], fadeIn: 0.3, fadeOut: 0.22),
-    // The source, tapped on the beat (18.6 s): the cited slide.
-    AppShot(t0: 17.4, t1: 20.4, offset: 6.0, keys: [
-        Key(t: 11.4, x: 1046, y: 492, z: 1.86), Key(t: 12.5, x: 1042, y: 524, z: 2.0), Key(t: 12.68, x: 1042, y: 524, z: 2.0),
-        Key(t: 13.85, x: 440, y: 402, z: 1.56), Key(t: 14.4, x: 436, y: 402, z: 1.6)], fadeIn: 0.3, fadeOut: 0.22),
-    // A sticky note on that slide.
-    AppShot(t0: 21.6, t1: 24.6, offset: 7.2, keys: [
-        Key(t: 14.4, x: 424, y: 404, z: 1.6), Key(t: 14.72, x: 420, y: 408, z: 1.63),
-        Key(t: 16.0, x: 304, y: 478, z: 2.2), Key(t: 17.4, x: 298, y: 484, z: 2.3)], fadeIn: 0.3, fadeOut: 0.22),
-    // The features recording (app2). The model menu opens; Claude Opus 5.5 is picked (29.4 s).
-    AppShot(t0: 26.4, t1: 30.0, offset: 26.4, keys: KM, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
-    // Beyond on, a question the slides only half answer: the web source is labeled as web.
-    AppShot(t0: 31.8, t1: 42.6, offset: 27.6, keys: KB, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
-    // Vignette me: a board-style question from the slide, answered, graded.
-    AppShot(t0: 43.8, t1: 51.0, offset: 28.2, keys: KV, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
-    // A slide answer, then Add to folder.
-    AppShot(t0: 52.2, t1: 61.2, offset: 29.4, keys: KF, fadeIn: 0.3, fadeOut: 0.22, clip: app2),
+    // The orb, tapped (3.1 s): the panel opens beside the slide.
+    AppShot(t0: 2.2, t1: 4.9, offset: 1.3, keys: still(640, 400, 1), fadeIn: 0.35, fadeOut: 0),
+    // The question typed and sent (7.3); the answer streams in, each point with its source.
+    AppShot(t0: 4.9, t1: 7.6, offset: 1.3, keys: BOX, fadeIn: 0, fadeOut: 0),
+    AppShot(t0: 7.6, t1: 13.1, offset: 1.3, keys: ANSWER, fadeIn: 0, fadeOut: 0),
+    // The source, tapped (13.9 s): the cited slide; then a sticky note on it.
+    AppShot(t0: 13.1, t1: 16.2, offset: 1.3, keys: still(640, 400, 1), fadeIn: 0, fadeOut: 0),
+    AppShot(t0: 16.2, t1: 19.3, offset: 1.3, keys: still(352, 440, NEAR), fadeIn: 0, fadeOut: 0.25),
+    // Beyond on, a question the slides only half answer (sent 24.0); the web's points are labeled, and their pages listed.
+    AppShot(t0: 21.1, t1: 24.3, offset: 16.9, keys: BOX, fadeIn: 0.3, fadeOut: 0, clip: app2),
+    AppShot(t0: 24.3, t1: 31.7, offset: 16.9, keys: ANSWER, fadeIn: 0, fadeOut: 0.25, clip: app2),
+    // Vignette me (33.6): a board-style question from the slide, answered, graded.
+    AppShot(t0: 33.0, t1: 34.0, offset: 17.4, keys: BOX, fadeIn: 0.3, fadeOut: 0, clip: app2),
+    AppShot(t0: 34.0, t1: 40.2, offset: 17.4, keys: ANSWER, fadeIn: 0, fadeOut: 0.3, clip: app2),
 ]
-// Resume on the phone; the crop keeps the old burned-in caption out of frame.
-let phoneShot = (t0: 63.0, t1: 66.0, s0: 0.3, s1: 4.5)
 
 func render(_ ctx: CGContext, _ t: Double) {
     drawBackdrop(ctx)
     if let s = appShots.first(where: { t >= $0.t0 && t < $0.t1 }) {
-        let a = min(smooth((t - s.t0) / s.fadeIn), smooth((s.t1 - t) / s.fadeOut))
-        let settle = mix(0.965, 1, easeOutQuint((t - s.t0) / 0.9))
+        let a = min(s.fadeIn > 0 ? smooth((t - s.t0) / s.fadeIn) : 1, s.fadeOut > 0 ? smooth((s.t1 - t) / s.fadeOut) : 1)
+        let settle = s.fadeIn > 0 ? mix(0.975, 1, easeOutQuint((t - s.t0) / 0.9)) : 1
         drawWindow(ctx, s.clip.frame(t - s.offset), cam: camera(s.keys, t - s.offset), alpha: a, settle: settle)
-    } else if t >= phoneShot.t0 && t < phoneShot.t1 {
-        let p = (t - phoneShot.t0) / (phoneShot.t1 - phoneShot.t0), e = smoother(p)
-        ctx.setFillColor(rgb(0x000000)); ctx.fill(full)
-        drawFullBleed(ctx, phone.frame(mix(phoneShot.s0, phoneShot.s1, p)), zoom: mix(1.25, 1.33, e), fx: 1200, fy: mix(718, 738, e))
-        let a = min(smooth((t - phoneShot.t0) / 0.3), smooth((phoneShot.t1 - t) / 0.3))
-        if a < 1 { ctx.saveGState(); ctx.setAlpha(1 - a); drawBackdrop(ctx); ctx.restoreGState() }
     } else if let c = cards.first(where: { t >= $0.t0 && t < $0.t1 }) {
         let age = t - c.t0
         let out = c.fadeOut > 0 ? (t - (c.t1 - c.fadeOut)) / c.fadeOut : 0
@@ -280,19 +247,21 @@ func render(_ ctx: CGContext, _ t: Double) {
     if fin < 1 { ctx.setFillColor(rgb(0x000000, 1 - fin)); ctx.fill(full) }
 }
 
-// MARK: write raw BGRA frames to stdout (pipe into ffmpeg: -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i -)
+// MARK: write raw BGRA frames to stdout (pipe into ffmpeg: -f rawvideo -pix_fmt bgra -s 2880x1800 -r 30 -i -)
 var first = 0, last = Int(duration * Double(FPS))
 if args.count > 3 { let p = args[3].split(separator: "-").map { Double($0)! }; first = Int(p[0] * Double(FPS)); last = Int(p[1] * Double(FPS)) }
 let step = args.count > 4 ? Int(args[4])! : 1
-let bytesPerRow = W * 4
-let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * H, alignment: 64)
-let ctx = CGContext(data: data, width: W, height: H, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
+let Wo = W * 3 / 2, Ho = H * 3 / 2                      // drawn in 1920x1200 units, written at 2880x1800
+let bytesPerRow = Wo * 4
+let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * Ho, alignment: 64)
+let ctx = CGContext(data: data, width: Wo, height: Ho, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
                     bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+ctx.scaleBy(x: 1.5, y: 1.5)
 let out = FileHandle.standardOutput
 for f in stride(from: first, to: last, by: step) {
     autoreleasepool {
         render(ctx, Double(f) / Double(FPS))
-        out.write(Data(bytesNoCopy: data, count: bytesPerRow * H, deallocator: .none))
+        out.write(Data(bytesNoCopy: data, count: bytesPerRow * Ho, deallocator: .none))
     }
     if f % 60 == 0 { FileHandle.standardError.write("frame \(f)/\(last)\n".data(using: .utf8)!) }
 }

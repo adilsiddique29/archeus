@@ -72,6 +72,10 @@ open(os.path.join(out, 'ian.svg'), 'w').write(pic)
 for r in rows:
     r['images'] = []                                    # no textbook picture anywhere in the film
     if r['title'] == 'The Inferior Alveolar Nerve in Mandibular Surgery':
+        # no researcher's name on film, and the closing question in words an ad can use
+        r['facts'] = [f.replace("How they'll pimp you — ", "They'll ask you — ") for f in r['facts'] if 'Zisser' not in f]
+        gone = 5                                        # the dropped fact; the spoken lines that pointed at it go too
+        r['narr'] = [dict(n, target='fact:5' if n['target'] == 'fact:6' else n['target']) for n in r['narr'] if n['target'] != f'fact:{gone}']
         r['images'] = [{'idx': 0, 'src': 'archeus', 'ord': 1, 'label': 'Course of the inferior alveolar nerve (schematic)',
                         'rect': {'l': 62, 't': 20, 'w': 34, 'h': 46},
                         'dataUri': 'data:image/svg+xml;base64,' + base64.b64encode(pic.encode()).decode()}]

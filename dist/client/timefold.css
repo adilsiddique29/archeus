@@ -86,7 +86,7 @@ h1{font-weight:600;font-size:clamp(4.4rem,15vw,13rem);line-height:.92;letter-spa
 .reveal-words .w.lit{opacity:1}
 .reveal-words .w.acc{background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent}
 
-/* 3–4. scrubbed sequences in an iPhone Duo */
+/* 3–4. scrubbed sequences on an iPhone Duo */
 .scrub{height:330vh;position:relative}
 .scrub-stage::before{content:"";position:absolute;inset:8% -6% 0 22%;background:radial-gradient(50% 46% at 58% 62%,#14223d 0%,#0b1220 45%,transparent 75%);z-index:-1;pointer-events:none}
 .scrub-stage{isolation:isolate;position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-columns:minmax(260px,.78fr) 1.9fr;align-items:center;gap:clamp(24px,4vw,64px);width:min(1320px,92%);margin-inline:auto;padding-top:52px}
@@ -95,46 +95,35 @@ h1{font-weight:600;font-size:clamp(4.4rem,15vw,13rem);line-height:.92;letter-spa
 .scrub-copy{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .scrub.in .scrub-copy{opacity:1;transform:none}
 
-/* the Duo, open flat: Night Sky titanium band, black bezel, the crease down the middle, lit from above */
-.duo{--r:clamp(16px,2.4vw,40px);position:relative;border-radius:var(--r);padding:clamp(3px,.3vw,5px);
-  background:linear-gradient(180deg,#8ea3c3 0%,#4b5e7d 7%,#243149 40%,#1a2438 62%,#2b3a55 92%,#5a6d8e 100%);
-  box-shadow:0 1px 0 #ffffff30 inset,0 50px 80px -40px #000,0 24px 40px -24px #000c}
-.duo::after{content:"";position:absolute;left:7%;right:7%;bottom:-9%;height:14%;border-radius:50%;background:radial-gradient(closest-side,#000d,#0000);filter:blur(14px);z-index:-1}
-.duo-glass{position:relative;border-radius:calc(var(--r) - 4px);background:#000;padding:clamp(5px,.75vw,12px);overflow:hidden;aspect-ratio:2853/2007}
-.duo-glass>canvas,.duo-glass>img{position:absolute;inset:clamp(5px,.75vw,12px);width:calc(100% - 2*clamp(5px,.75vw,12px));height:calc(100% - 2*clamp(5px,.75vw,12px));border-radius:calc(var(--r) - 12px);object-fit:cover}
-.duo-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,#ffffff14 0%,#ffffff00 26%,#ffffff00 70%,#ffffff08 100%);pointer-events:none}
+/* the Duo, open, head on: the films' own phone (film/recorder/site-phones.sh), its screen cut out and laid over a live one */
+.duo{position:relative;aspect-ratio:3208/2306;filter:drop-shadow(0 40px 40px #000a)}
+.duo::after{content:"";position:absolute;inset:0;z-index:5;background:url(assets/timefold/frame.webp) center/100% 100% no-repeat;pointer-events:none}
+.duo-glass{position:absolute;inset:3.582% 2.569%;background:#000;overflow:hidden}
+.duo-glass>canvas,.duo-glass>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* the same phone, opening as the page scrolls */
+.duo-live{position:relative;aspect-ratio:8/5;-webkit-mask-image:linear-gradient(#000 88%,#0000);mask-image:linear-gradient(#000 88%,#0000)}
+.duo-live>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .seq-poster{transition:opacity .4s}
 .seq.ready+.seq-poster{opacity:0}
-.duo-crease{position:absolute;top:clamp(3px,.3vw,5px);bottom:clamp(3px,.3vw,5px);left:50%;width:6px;transform:translateX(-50%);background:linear-gradient(90deg,#0000,#ffffff0d 35%,#0000002e 50%,#ffffff0a 65%,#0000);pointer-events:none}
 
 /* 5. book */
 .book{padding:22vh 0 18vh;text-align:center}
 .book .eyebrow{margin-inline:auto}
 .sub{color:var(--soft);font-size:clamp(1.02rem,1.3vw,1.2rem);max-width:42em;margin:22px auto 0;line-height:1.55}
 .book-stage{margin-top:8vh;display:grid;justify-items:center;gap:26px}
-.try{color:var(--dim);font-size:.82rem;margin-top:-12px}
 .duo-book{width:min(880px,100%,calc((100svh - 210px) * 1.4))}
-.pages{perspective:2400px}
-.page{transition:none}
-.leaf{position:absolute;top:clamp(5px,.75vw,12px);bottom:clamp(5px,.75vw,12px);width:calc(50% - clamp(5px,.75vw,12px));transform-style:preserve-3d;z-index:3}
-.leaf .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background-size:200% 100%;background-repeat:no-repeat}
-.leaf .face::after{content:"";position:absolute;inset:0;background:var(--shade,transparent);opacity:var(--k,0)}
-.leaf .back{transform:rotateY(180deg)}
-.cover-half{position:absolute;top:clamp(5px,.75vw,12px);bottom:clamp(5px,.75vw,12px);width:calc(50% - clamp(5px,.75vw,12px));background-size:200% 100%;z-index:2}
 .pill{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;padding:5px;border-radius:99px;background:#0d1016;border:1px solid #ffffff14;box-shadow:inset 0 1px 0 #ffffff10;position:relative}
-.pill button{position:relative;padding:9px 20px 12px;border-radius:99px;font-size:.92rem;color:#8a95a5;transition:color .25s,background .35s var(--spring)}
-.pill button.has::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--cyan)}
-.pill button[aria-pressed=true]{background:linear-gradient(180deg,#ffffff2a,#ffffff10);color:#fff;box-shadow:inset 0 1px 0 #ffffff33}
+.pill button{position:relative;padding:10px 22px;border-radius:99px;font-size:.95rem;color:#fff;transition:color .25s,background .35s var(--spring)}
 
 /* 6. postures */
 .fold{padding:12vh 0 18vh}
 .postures{display:grid;grid-template-columns:.72fr 1.14fr 1.14fr;gap:clamp(18px,2.4vw,34px);margin-top:8vh;align-items:end}
 .postures article{display:grid;gap:12px}
 .postures p{color:var(--soft);font-size:.98rem;line-height:1.5}
-.shot{border-radius:22px;padding:4px;background:linear-gradient(180deg,#8ea3c3,#2b3a55 12%,#1a2438 70%,#4b5e7d);box-shadow:0 34px 50px -30px #000;margin-bottom:12px}
-.shot img{border-radius:18px;border:6px solid #000;width:100%}
-.shot-cover{border-radius:30px;width:min(100%,280px)}
-.shot-cover img{border-radius:26px;border-width:7px}
+.postures .duo{margin-bottom:22px}
+.shot{margin-bottom:12px}
+.shot img{display:block;width:100%;height:auto;-webkit-mask:linear-gradient(90deg,#0000,#000 2%,#000 98%,#0000),linear-gradient(#000 97%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 2%,#000 98%,#0000),linear-gradient(#000 97%,#0000);mask-composite:intersect}
+.shot-cover{width:min(100%,300px)}
 .foot{color:var(--dim);font-size:.9rem;margin-top:44px}
 
 /* 7. why */
@@ -193,5 +182,5 @@ h1{font-weight:600;font-size:clamp(4.4rem,15vw,13rem);line-height:.92;letter-spa
   .reveal-words .w{opacity:1}
   .cue span{animation:none}
 }
-.no-gl{background:linear-gradient(180deg,#020203d0,#020203f0),url(assets/timefold/open.webp) center/cover}
+.no-gl{background:linear-gradient(180deg,#020203d0,#020203f0),url(assets/timefold/duo-open.webp) center/contain no-repeat,#020203}
 .no-gl #sky,.no-gl .labels,.no-gl .switch-wrap{display:none}

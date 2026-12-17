@@ -30,8 +30,8 @@ def ohb():
     hill = lambda p50: (lambda p: (px(p), sy(100 * p**2.7 / (p**2.7 + p50**2.7))))
     body = [f"<path d='{poly(hill(27), 0, 100)}' fill='none' stroke='#73879b' stroke-width='2.4'/>",
             f"<path d='{poly(hill(33), 0, 100)}' fill='none' stroke='url(#hi)' stroke-width='3.4'/>",
-            f"<path d='M{px(0)} {sy(50)}H{px(33)}V{sy(0)}' fill='none' stroke='#d9c79a' stroke-width='1.4' stroke-dasharray='5 6'/>",
-            f"<text x='{px(35)+6}' y='{sy(50)+24}' {F} font-size='14.5' fill='#d9c79a'>P50</text>",
+            f"<path d='M{px(0)} {sy(50)}H{px(27)}V{sy(0)}' fill='none' stroke='#d9c79a' stroke-width='1.4' stroke-dasharray='5 6'/>",
+            f"<circle cx='{px(27)}' cy='{sy(50)}' r='4' fill='#d9c79a'/><text x='{px(27)-12}' y='{sy(50)-12}' {F} font-size='14.5' fill='#d9c79a' text-anchor='end'>P50 = 27</text>",
             f"<text x='{px(60)}' y='{sy(78)}' {F} font-size='15.5' font-weight='600' fill='#8fdcff'>Right shift</text>",
             f"<text x='{px(60)}' y='{sy(97)-8}' {F} font-size='15' fill='#8ea1b4'>Baseline</text>"]
     return frame(body, "PO₂ (mmHg)", "Hb saturation (%)", [(v, px(v)) for v in (20, 40, 60, 80, 100)], [(v, sy(v)) for v in (25, 50, 75, 100)])

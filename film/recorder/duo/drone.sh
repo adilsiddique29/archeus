@@ -1,4 +1,6 @@
 #!/bin/zsh
+# NOTE: the film is now drawn whole by stage.swift and rendered by ../render-all.sh; this file stays for how the stills, device
+# art and masks were made.
 # drone.sh: rebuilds the Residency film for iPhone Duo with its low glides over the screens (film/drone.swift), its cold
 # open at the app's door and its ending beside the Mac (film/stage.swift, `res`), and the journey film's Residency shots,
 # from the inputs kept in film/recorder/duo/drone/. Writes to $O (a scratch folder).

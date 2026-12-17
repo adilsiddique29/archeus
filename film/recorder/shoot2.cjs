@@ -62,15 +62,15 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
     await b.wait(600);
     const wait = b.wait;
     await page.evaluate(() => { fdCreate('Cardio boards'); fdCreate('Exam week'); document.querySelectorAll('textarea,input,[contenteditable]').forEach(e => e.spellcheck = false); document.body.spellcheck = false; });
+    await page.evaluate(() => go(1)); await wait(1500);
     await page.evaluate(() => document.getElementById('orbTap').click()); await wait(1600);
     await page.evaluate(() => { window.__mark = (scope, text, last) => { const L = [...document.querySelectorAll(scope)].filter(e => e.offsetParent && e.innerText && e.innerText.replace(/\s+/g, ' ').trim().includes(text));
       const e = last ? L[L.length - 1] : L[0]; if (window.__dbg) console.log(L.length); document.querySelectorAll('[data-film]').forEach(x => x.removeAttribute('data-film')); if (e) e.setAttribute('data-film', '1'); return !!e; }; });
     const rect = sel => page.evaluate(s => window.__rect(s), sel);
     const center = r => [r[0] + r[2] / 2, r[1] + r[3] / 2];
-    const P1 = {n: 1, src: 'deck', i: 0, key: 'film-pv-1', title: 'The pressure–volume loop', unit: 'Cardiovascular physiology'};
-    const P2 = {n: 1, src: 'deck', i: 1, key: 'film-pv-2', title: 'Afterload and ventricular emptying', unit: 'Cardiovascular physiology'};
-    const W1 = {n: 2, src: 'web', i: 0, key: 'web:0', title: 'Afterload', unit: 'Web', topic: 'en.wikipedia.org', url: 'https://en.wikipedia.org/wiki/Afterload'};
-    const W2 = {n: 3, src: 'web', i: 1, key: 'web:1', title: 'Cardiac output', unit: 'Web', topic: 'en.wikipedia.org', url: 'https://en.wikipedia.org/wiki/Cardiac_output'};
+    const P2 = {n: 1, src: 'deck', i: 1, key: 'tour-cv-2', title: 'Afterload and ventricular emptying', unit: 'Cardiovascular physiology', nums: ['120', '50', '65']};
+    const W1 = {n: 2, src: 'web', i: 0, key: 'web:0', title: 'Afterload - Wikipedia', unit: 'Web', topic: 'en.wikipedia.org', url: 'https://en.wikipedia.org/wiki/Afterload'};
+    const W2 = {n: 3, src: 'web', i: 1, key: 'web:1', title: 'Cardiac output - Wikipedia', unit: 'Web', topic: 'en.wikipedia.org', url: 'https://en.wikipedia.org/wiki/Cardiac_output'};
     const words = s => { const t = s.match(/\*\*[^*]+\*\*[.,:]?\s*|\[S\d\]\s*|\S+\s*/g); const o = []; let c = ''; for (const k of t) { c += k; if (c.length >= 11 || /\n/.test(k)) { o.push(c); c = ''; } } if (c) o.push(c); return o; };
     // Beyond: the slide's half of the answer, then what the two web pages add (each point is one those pages make).
     const A1 = '**Yes, it falls.**\nOn your slide, a higher **afterload** means the ventricle empties less, so **stroke volume** drops. [S1]\n\n**Beyond your slides**\n'
@@ -79,8 +79,8 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
       + '- **Over time:** a weak ventricle dilates, its wall stress rises, and the higher afterload limits output further. [S2]\n'
       + '- **In the clinic:** this is the basis for **afterload reduction** as a treatment strategy in heart failure. [S2]\n\n'
       + '**For the exam:** afterload ↑, ESV ↑, SV ↓. [S1]';
-    const VG = ['STEM: A left ventricle fills to 120 mL and empties to 50 mL on each beat. [S1]\n', 'QUESTION: What is its stroke volume?\n', 'A. 50 mL\nB. 70 mL\nC. 120 mL\n', 'D. 170 mL\nE. 2.4 mL\n---\n',
-      'ANSWER: B — 70 mL [S1]\nWHY: Stroke volume is the loop’s width, EDV − ESV: 120 − 50 = 70 mL. [S1]\n', 'WHY NOT: A — 50 mL is the end-systolic volume, the blood left behind. [S1]'];
+    const VG = ['STEM: A man with long-standing hypertension has an echocardiogram. His left ventricle holds 120 mL at the end of diastole and 65 mL at the end of systole. [S1]\n', 'QUESTION: What is his stroke volume?\n', 'A. 65 mL\nB. 55 mL\nC. 120 mL\n', 'D. 185 mL\nE. 46 mL\n---\n',
+      'ANSWER: B — 55 mL [S1]\nWHY: Stroke volume is EDV − ESV: 120 − 65 = 55 mL. [S1]\n', 'WHY NOT: A — 65 mL is the end-systolic volume, the blood left behind. [S1]'];
     const A2 = '**Less emptying.** Higher aortic pressure opposes ejection, so with preload and contractility unchanged, **ESV rises** and **stroke volume falls**. [S1]';
     const Q1 = 'Does afterload change cardiac output?', Q2 = 'Why does stroke volume fall when afterload rises?';
     // the performance, in recording seconds: clicks (with what to aim at) and what the engine sends
@@ -91,7 +91,8 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
       {t: 7.1, aim: () => '#cslSend'},
       {t: 15.1, aim: () => '#cslWeb'},
       {t: 16.2, aim: async () => (await page.evaluate(() => window.__mark('#cslPanel button', 'Vignette me', true))) && '[data-film]'},
-      {t: 19.2, aim: async () => (await page.evaluate(() => window.__mark('#cslBody .csl-vig button', 'B 70 mL', true))) && '[data-film]'},
+      {t: 18.0, aim: async () => (await page.evaluate(() => window.__mark('#cslBody button', 'Show options', true))) && '[data-film]'},
+      {t: 19.4, aim: async () => (await page.evaluate(() => window.__mark('#cslBody .csl-vig button', 'B 55 mL', true))) && '[data-film]'},
       {t: 22.1, aim: async () => (await page.evaluate(() => window.__mark('#cslBody button', 'Got it', true))) && '[data-film]'},
       {t: 23.3, aim: () => '#cslIn', focus: true},
       {t: 26.0, aim: () => '#cslSend'},
@@ -102,10 +103,10 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
     { let k = 5.05; for (const ch of Q1) { k += ch === ' ' ? .058 : .036 + (typing.length % 7 === 3 ? .018 : 0); typing.push([k, ch]); } }
     { let k = 23.65; for (const ch of Q2) { k += ch === ' ' ? .05 : .032 + (typing.length % 6 === 2 ? .016 : 0); typing.push([k, ch]); } }
     const emits = [];
-    emits.push([7.6, 'cites', [P1, W1, W2]], [7.6, 'widened', 'web'], [7.6, 'ground', {outside: 2, weak: false}]);
+    emits.push([7.6, 'cites', [P2, W1, W2]], [7.6, 'widened', 'web'], [7.6, 'ground', {outside: 2, weak: false}]);
     words(A1).forEach((c, i) => emits.push([7.7 + i * .05, 'delta', {t: c}]));
     emits.push([7.7 + words(A1).length * .05 + .1, 'done', null]);
-    emits.push([16.7, 'cites', [P1]], [16.7, 'ground', {outside: 0, weak: false}]);
+    emits.push([16.7, 'cites', [P2]], [16.7, 'ground', {outside: 0, weak: false}]);
     emits.push([17.1, 'delta', {t: VG.join('')}], [17.1, 'done', null]);
     emits.push([26.5, 'cites', [P2]], [26.5, 'ground', {outside: 0, weak: false}]);
     words(A2).forEach((c, i) => emits.push([26.6 + i * .075, 'delta', {t: c}]));
@@ -136,6 +137,9 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
       // once the Beyond answer is in, the panel glides down to its last lines and the sources, web ones labeled (rec 10.9 → 12.3)
       if (t >= 10.9 && t <= 12.4) await page.evaluate(k => { const b = document.getElementById('cslBody'); if (window.__b0 === undefined) window.__b0 = b.scrollTop;
         b.scrollTop = window.__b0 + (b.scrollHeight - b.clientHeight - window.__b0) * k; }, ease(prog(t, 10.9, 12.3)));
+      // the options are shown: the panel glides down until the question and all five are in view (rec 18.1 → 18.65)
+      if (t >= 18.1 && t <= 18.75) await page.evaluate(k => { const b = document.getElementById('cslBody'); if (window.__o0 === undefined) { window.__o0 = b.scrollTop; const q = [...b.querySelectorAll('.csl-q')].pop(); window.__o1 = q.getBoundingClientRect().top - b.getBoundingClientRect().top - 14; }
+        b.scrollTop = window.__o0 + window.__o1 * k; }, ease(prog(t, 18.1, 18.65)));
       // after the pick, the panel glides down to the grade row (rec 20.4 → 21.4)
       if (t >= 20.4 && t <= 21.5) await page.evaluate(k => { const b = document.getElementById('cslBody'); if (window.__s0 === undefined) window.__s0 = b.scrollTop;
         b.scrollTop = window.__s0 + (b.scrollHeight - b.clientHeight - window.__s0) * k; }, ease(prog(t, 20.4, 21.4)));

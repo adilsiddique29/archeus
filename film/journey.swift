@@ -1,11 +1,8 @@
-// Renders "From boards to the OR": the journey film. Chapter cards between three apps on one backdrop: Deck Tutor (the tour's
-// own recordings, in its floating window), Residency (sections of the Duo film, rendered by duo.swift) and OMFS (recorded from
-// the real app by recorder/omfs/shoot.cjs, in the same window). Same look and camera as tour.swift.
+// Renders "From boards to the OR": the suite film. Chapter cards between the three apps, each shown in sections of its own film.
 // Usage: swiftc -O -swift-version 5 journey.swift -o journey
-//        ./journey <src dir> <fonts dir> [t0-t1] [every] | ffmpeg -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i - ...
-// <src dir> holds one folder of frames per shot: dt-home, dt-teach, dt-recall (3840x2400, the tour's), duo-map, duo-views
-// (1920x1200: DUO_NO_CAPTIONS=1 ./duo ... 3.6-11.8 and 16.8-24.4, so the narrator speaks over clean shots), omfs-home, omfs-teach, omfs-record, omfs-review (3840x2400), orb-end, and the app icons
-// icon-dt.png, icon-res.png, icon-omfs.png.
+//        ./journey <src dir> <fonts dir> [t0-t1] [every] | ffmpeg -f rawvideo -pix_fmt bgra -s 2880x1800 -r 30 -i - ...
+// <src dir> holds one folder of frames per shot (recorder/suite.sh renders them with stage.swift), orb-idle, orb-end, and the
+// app icons icon-dt.png, icon-res.png, icon-omfs.png.
 import Foundation
 import CoreGraphics
 import CoreText
@@ -15,21 +12,7 @@ let args = CommandLine.arguments
 let srcDir = args[1], fontsDir = args[2]
 let W = 1920, H = 1200, FPS = 30
 let Wd = Double(W), Hd = Double(H)
-let duration = 84.5   // story time; the film runs longer by the holds below
-
-// Holds: each chapter card, once its words have landed, plays its quiet middle slowly so the narrator can introduce the app.
-// Story time [at, at + span] fills span + add seconds of film. journey-score.swift shifts its events by the same holds.
-let holds: [(at: Double, span: Double, add: Double)] = [(10.1, 0.5, 3.0), (28.1, 0.5, 4.0), (45.9, 0.5, 4.0)]
-let filmDuration = duration + holds.reduce(0) { $0 + $1.add }
-func storyTime(_ T: Double) -> Double {
-    var t = T
-    for h in holds {
-        if t <= h.at { return t }
-        if t < h.at + h.span + h.add { return h.at + (t - h.at) * h.span / (h.span + h.add) }
-        t -= h.add
-    }
-    return t
-}
+let duration = 99.8
 
 // MARK: easing
 func clamp(_ x: Double, _ a: Double = 0, _ b: Double = 1) -> Double { min(b, max(a, x)) }
@@ -222,54 +205,36 @@ func chapter(_ t0: Double, _ t1: Double, _ icon: CGImage, _ tint: UInt32, _ app:
 }
 
 let cards = [
-    Card(t0: 0, t1: 5.6, lines: [Line(text: "Boards.", font: big, fill: .white, y: 460, delay: 0.45),
+    Card(t0: 0, t1: 5.4, lines: [Line(text: "Boards.", font: big, fill: .white, y: 460, delay: 0.45),
                                  Line(text: "The Match.", font: big, fill: .white, y: 600, delay: 1.35),
-                                 Line(text: "The OR.", font: big, fill: .sheen, y: 740, delay: 2.25)], orb: nil, chapter: nil, fadeOut: 0.4),
-    Card(t0: 5.6, t1: 8.6, lines: [Line(text: "One suite for every", font: mid, fill: .white, y: 548, delay: 0.2),
-                                   Line(text: "stage of training.", font: mid, fill: .soft, y: 666, delay: 0.6)], orb: nil, chapter: nil, fadeOut: 0.3),
-    chapter(8.6, 11.0, icon("icon-dt.png"), 0xb2acfa, "Boards", "Deck Tutor", "The CBSE to get in. Then Step 1, in residency."),
-    chapter(26.6, 29.0, icon("icon-res.png"), 0xb6b5fc, "The Match", "Residency", "Programs, interviews and deadlines in one place."),
-    chapter(44.4, 46.8, icon("icon-omfs.png"), 0x8edbfb, "The OR", "OMFS", "Surgical anatomy, approaches and recorded lectures."),
-    Card(t0: 58.8, t1: 60.8, lines: one("Record the lecture.", big, delay: 0.1), orb: nil, chapter: nil, fadeOut: 0.28),
-    Card(t0: 70.2, t1: 72.0, lines: one("Keep what was said.", big, delay: 0.1), orb: nil, chapter: nil, fadeOut: 0.28),
-    Card(t0: 75.9, t1: 78.9, lines: [Line(text: "From boards to the OR.", font: big, fill: .sheen, y: 600, delay: 0.25)], orb: nil, chapter: nil, fadeOut: 0.32),
+                                 Line(text: "The OR.", font: big, fill: .sheen, y: 740, delay: 2.25)], orb: nil, chapter: nil, fadeOut: 0.35),
+    Card(t0: 5.4, t1: 8.4, lines: [Line(text: "One suite for every", font: mid, fill: .white, y: 548, delay: 0.1),
+                                   Line(text: "stage of training.", font: mid, fill: .soft, y: 666, delay: 0.45)], orb: nil, chapter: nil, fadeOut: 0.3),
+    chapter(8.4, 12.0, icon("icon-dt.png"), 0xb2acfa, "Boards", "Deck Tutor", "The CBSE to get in. Then Step 1, in residency."),
+    chapter(31.2, 34.8, icon("icon-res.png"), 0xb6b5fc, "The Match", "Residency", "Programs, interviews and deadlines in one place."),
+    chapter(58.2, 62.4, icon("icon-omfs.png"), 0x8edbfb, "The OR", "OMFS", "4,375 slides, and your own lectures."),
+    Card(t0: 91.6, t1: 95.0, lines: [Line(text: "From boards to the OR.", font: big, fill: .sheen, y: 600, delay: 0.15)], orb: nil, chapter: nil, fadeOut: 0.32),
     // The orb opens into its speaking wave over the wordmark, then settles.
-    Card(t0: 78.9, t1: 84.5, lines: [Line(text: "archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
+    Card(t0: 95.0, t1: 99.8, lines: [Line(text: "archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
                                      Line(text: "Deck Tutor  \u{00B7}  Residency  \u{00B7}  OMFS", font: sub, fill: .soft, y: 812, delay: 1.35)],
          orb: (Clip("orb-end", ext: "png", digits: 4, base: 0), 0.35, 455, 190), chapter: nil, fadeOut: 0),
 ]
 func scene(_ name: String) -> Clip { Clip(name, ext: "jpg", digits: 5, base: 0) }
-// The OMFS camera, in scene time over the 1280x800 page (set from the recorded frames).
-enum OMFS {
-    static let home = [Key(t: 0.9, x: 640, y: 400, z: 1.0), Key(t: 1.6, x: 640, y: 330, z: 1.24), Key(t: 2.6, x: 640, y: 380, z: 1.36),
-                       Key(t: 4.6, x: 640, y: 385, z: 1.38), Key(t: 5.4, x: 640, y: 400, z: 1.04), Key(t: 6.3, x: 640, y: 400, z: 1.06)]
-    static let teach = [Key(t: 0.2, x: 640, y: 400, z: 1.0), Key(t: 1.1, x: 640, y: 400, z: 1.0), Key(t: 2.5, x: 640, y: 446, z: 1.27),
-                        Key(t: 6.8, x: 644, y: 452, z: 1.33)]
-    static let record = [Key(t: 0.3, x: 640, y: 400, z: 1.0), Key(t: 1.2, x: 640, y: 400, z: 1.02), Key(t: 2.0, x: 604, y: 300, z: 1.5),
-                         Key(t: 3.6, x: 604, y: 302, z: 1.52), Key(t: 4.4, x: 640, y: 400, z: 1.0), Key(t: 5.3, x: 880, y: 280, z: 1.75),
-                         Key(t: 8.5, x: 884, y: 288, z: 1.82), Key(t: 9.3, x: 640, y: 400, z: 1.0)]
-    static let review = [Key(t: 0.8, x: 640, y: 400, z: 1.0), Key(t: 1.6, x: 640, y: 390, z: 1.04), Key(t: 2.6, x: 600, y: 330, z: 1.32),
-                         Key(t: 4.7, x: 560, y: 340, z: 1.38)]
-}
+// Every shot is a section of that app's own film, rendered by stage.swift (recorder/suite.sh): <film>-<start, tenths of a second>.
 let shots = [
-    // Deck Tutor (the tour's recordings and camera): home and search, Teach, Recall.
-    Shot(clip: scene("dt-home"), t0: 11.0, t1: 16.4, offset: 9.4, look: .window([
-        Key(t: 1.6, x: 640, y: 330, z: 1.22), Key(t: 2.2, x: 640, y: 360, z: 1.3), Key(t: 3.3, x: 640, y: 420, z: 1.42),
-        Key(t: 4.2, x: 640, y: 420, z: 1.42), Key(t: 5.0, x: 640, y: 400, z: 1.06), Key(t: 7.0, x: 640, y: 400, z: 1.1)]), fadeIn: 0.45, fadeOut: 0.22),
-    Shot(clip: scene("dt-teach"), t0: 16.4, t1: 22.4, offset: 16.0333, look: .window([
-        Key(t: 0.37, x: 640, y: 420, z: 1.02), Key(t: 1.0, x: 640, y: 420, z: 1.02), Key(t: 2.3, x: 610, y: 425, z: 1.26),
-        Key(t: 7.57, x: 600, y: 422, z: 1.34)]), fadeIn: 0.3, fadeOut: 0.22),
-    Shot(clip: scene("dt-recall"), t0: 22.4, t1: 26.6, offset: 22.2, look: .window([
-        Key(t: 0.2, x: 640, y: 400, z: 1.0), Key(t: 0.9, x: 640, y: 400, z: 1.0), Key(t: 1.7, x: 640, y: 285, z: 1.42),
-        Key(t: 4.4, x: 640, y: 280, z: 1.5)]), fadeIn: 0.3, fadeOut: 0.32),
-    // Residency: the Duo film's map, then a program in depth and Compare.
-    Shot(clip: scene("duo-map"), t0: 29.0, t1: 36.8, offset: 29.0, look: .film, fadeIn: 0.45, fadeOut: 0.4),
-    Shot(clip: scene("duo-views"), t0: 36.8, t1: 44.4, offset: 36.2, look: .film, fadeIn: 0.4, fadeOut: 0.45),   // from just after the last caption leaves
-    // OMFS: search to a slide, Teach, record a lecture, review the slides it drafted.
-    Shot(clip: scene("omfs-home"), t0: 46.8, t1: 52.2, offset: 45.9, look: .window(OMFS.home), fadeIn: 0.45, fadeOut: 0.22),
-    Shot(clip: scene("omfs-teach"), t0: 52.2, t1: 58.8, offset: 52.0, look: .window(OMFS.teach), fadeIn: 0.3, fadeOut: 0.28),
-    Shot(clip: scene("omfs-record"), t0: 60.8, t1: 70.2, offset: 60.5, look: .window(OMFS.record), fadeIn: 0.3, fadeOut: 0.28),
-    Shot(clip: scene("omfs-review"), t0: 72.0, t1: 75.9, offset: 71.2, look: .window(OMFS.review), fadeIn: 0.3, fadeOut: 0.32),
+    Shot(clip: scene("dt-000"), t0: 12.0, t1: 16.9, offset: 12.0, look: .film, fadeIn: 0.35, fadeOut: 0.22),
+    Shot(clip: scene("dt-159"), t0: 16.9, t1: 22.5, offset: 16.9, look: .film, fadeIn: 0, fadeOut: 0),
+    Shot(clip: scene("dt-215"), t0: 22.5, t1: 26.2, offset: 22.5, look: .film, fadeIn: 0, fadeOut: 0),
+    Shot(clip: scene("dt-252"), t0: 26.2, t1: 31.2, offset: 26.2, look: .film, fadeIn: 0, fadeOut: 0.35),
+    Shot(clip: scene("res-089"), t0: 34.8, t1: 42.0, offset: 34.8, look: .film, fadeIn: 0.35, fadeOut: 0),
+    Shot(clip: scene("res-161"), t0: 42.0, t1: 45.0, offset: 42.0, look: .film, fadeIn: 0, fadeOut: 0),
+    Shot(clip: scene("res-205"), t0: 45.0, t1: 47.0, offset: 45.0, look: .film, fadeIn: 0, fadeOut: 0),
+    Shot(clip: scene("res-235"), t0: 47.0, t1: 51.2, offset: 47.0, look: .film, fadeIn: 0, fadeOut: 0.22),
+    Shot(clip: scene("res-347"), t0: 51.2, t1: 58.2, offset: 51.2, look: .film, fadeIn: 0, fadeOut: 0.35),
+    Shot(clip: scene("omfs-000"), t0: 62.4, t1: 68.8, offset: 62.4, look: .film, fadeIn: 0.35, fadeOut: 0.22),
+    Shot(clip: scene("omfs-122"), t0: 68.8, t1: 78.9, offset: 68.8, look: .film, fadeIn: 0, fadeOut: 0),
+    Shot(clip: scene("omfs-223"), t0: 78.9, t1: 86.6, offset: 78.9, look: .film, fadeIn: 0, fadeOut: 0),
+    Shot(clip: scene("omfs-317"), t0: 86.6, t1: 91.6, offset: 86.6, look: .film, fadeIn: 0, fadeOut: 0.35),
 ]
 
 func drawChapterIcon(_ ctx: CGContext, _ c: Chapter, age: Double, out: Double) {
@@ -283,7 +248,7 @@ func drawChapterIcon(_ ctx: CGContext, _ c: Chapter, age: Double, out: Double) {
 }
 
 // Light behind the work, in each app's tint (the site's --tint), crossfading at the chapter cards and drifting slowly.
-let auras: [(t: Double, hex: UInt32)] = [(0, 0x1fbcf5), (8.6, 0xb2acfa), (26.6, 0xb6b5fc), (44.4, 0x8edbfb), (78.9, 0x1fbcf5)]
+let auras: [(t: Double, hex: UInt32)] = [(0, 0x1fbcf5), (8.4, 0xb2acfa), (31.2, 0xb6b5fc), (58.2, 0x8edbfb), (95.0, 0x1fbcf5)]
 func auraGradient(_ hex: UInt32, _ a: Double) -> CGGradient {
     CGGradient(colorsSpace: space, colors: [rgb(hex, a), rgb(hex, a * 0.35), rgb(hex, 0)] as CFArray, locations: [0, 0.45, 1])!
 }
@@ -326,7 +291,7 @@ func render(_ ctx: CGContext, _ t: Double) {
     drawBackdrop(ctx)
     drawAura(ctx, t)
     for s in shots where t >= s.t0 && t < s.t1 {
-        let a = min(smooth((t - s.t0) / s.fadeIn), smooth((s.t1 - t) / s.fadeOut))
+        let a = min(s.fadeIn > 0 ? smooth((t - s.t0) / s.fadeIn) : 1, s.fadeOut > 0 ? smooth((s.t1 - t) / s.fadeOut) : 1)
         switch s.look {
         case .window(let keys):
             let enter = easeOutQuint((t - s.t0) / 1.1)
@@ -354,19 +319,21 @@ func render(_ ctx: CGContext, _ t: Double) {
     if fin < 1 { ctx.setFillColor(rgb(0x000000, 1 - fin)); ctx.fill(full) }
 }
 
-// MARK: write raw BGRA frames to stdout (pipe into ffmpeg: -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i -)
-var first = 0, last = Int(filmDuration * Double(FPS))   // frames are film time; render() takes story time
+// MARK: write raw BGRA frames to stdout (pipe into ffmpeg: -f rawvideo -pix_fmt bgra -s 2880x1800 -r 30 -i -)
+var first = 0, last = Int(duration * Double(FPS))
 if args.count > 3 { let p = args[3].split(separator: "-").map { Double($0)! }; first = Int(p[0] * Double(FPS)); last = Int(p[1] * Double(FPS)) }
 let step = args.count > 4 ? Int(args[4])! : 1
-let bytesPerRow = W * 4
-let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * H, alignment: 64)
-let ctx = CGContext(data: data, width: W, height: H, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
+let Wo = W * 3 / 2, Ho = H * 3 / 2                      // drawn in 1920x1200 units, written at 2880x1800
+let bytesPerRow = Wo * 4
+let data = UnsafeMutableRawPointer.allocate(byteCount: bytesPerRow * Ho, alignment: 64)
+let ctx = CGContext(data: data, width: Wo, height: Ho, bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
                     bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+ctx.scaleBy(x: 1.5, y: 1.5)
 let out = FileHandle.standardOutput
 for f in stride(from: first, to: last, by: step) {
     autoreleasepool {
-        render(ctx, storyTime(Double(f) / Double(FPS)))
-        out.write(Data(bytesNoCopy: data, count: bytesPerRow * H, deallocator: .none))
+        render(ctx, Double(f) / Double(FPS))
+        out.write(Data(bytesNoCopy: data, count: bytesPerRow * Ho, deallocator: .none))
     }
     if f % 60 == 0 { FileHandle.standardError.write("frame \(f)/\(last)\n".data(using: .utf8)!) }
 }
