@@ -1,0 +1,8 @@
+.DS_Store
+.claude/
+# made by tools/publish.py
+publish/
+# the films' raw recordings (5.7 GB): too big for GitHub, back them up on a drive
+film-sources/
+# older copies and phone-size films
+site/
