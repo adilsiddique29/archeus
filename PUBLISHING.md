@@ -78,7 +78,7 @@ and meant for testing.
 1. Open **Workers & Pages > Create application > Get started > Drag and drop your files**.
 2. Name the project `archeus` and drag in the `publish/site` folder.
 3. Choose **Deploy site**, then **Save and Deploy** if it appears.
-4. Open the `….pages.dev` address it gives you. **The site is now on the internet**, at an address only you know.
+4. Open the `….pages.dev` address it gives you. **The site is now on the internet**: anyone with that address can open it.
 
 ### 6. Connect your domain
 
@@ -102,7 +102,7 @@ It can take a few minutes. Always add the domain here, not only in the DNS page,
 1. Make the change in `dist/client`, never in `publish`. Or ask Claude to.
 2. Run the command in step 3 again.
 3. In the Pages project, choose **Create a new deployment** and drag in `publish/site`.
-4. If a film changed, upload it to the bucket again under the same name.
+4. If a film changed, upload it to the bucket under the same name **before** step 3.
 5. Save the work to GitHub: `git add -A && git commit -m "Update site" && git push`
 
 If something breaks, open the project's **Deployments** and roll back to the last good one.

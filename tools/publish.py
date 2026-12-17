@@ -5,7 +5,7 @@ Reads dist/client (never changes it) and site-settings.json, and writes:
   publish/site    the website, ready for any host
   publish/films   the six films, only when films_domain is set (for Cloudflare, which refuses files over 25 MiB)
 """
-import html, json, pathlib, re, shutil, sys
+import hashlib, html, json, pathlib, re, shutil, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'dist' / 'client', ROOT / 'publish'
 SITE, FILMS = OUT / 'site', OUT / 'films'
@@ -44,9 +44,13 @@ p.write_text(s, encoding='utf-8')
 blanks = sorted(set(re.findall(r'<mark>(\[.*?\])</mark>', s)))
 draft = 'class="draft"' in s
 
+# A new film gets a new address, so nobody is shown an old copy.
+ver = {f.name: hashlib.md5(f.read_bytes()).hexdigest()[:10] for f in (SITE / 'assets').glob('*.mp4')}
+
 pages = sorted(SITE.glob('*.html'))
 for p in pages:
     s = p.read_text(encoding='utf-8').replace('data-profile>Sign in<', 'data-profile>My profile<')
+    s = re.sub(r'assets/([\w-]+\.mp4)(\?v=\w+)?', lambda m: f'assets/{m[1]}?v={ver[m[1]]}', s)
     if domain:
         path = '' if p.name == 'index.html' else p.stem
         s = s.replace('<meta property="og:image" content="assets/', f'<meta property="og:image" content="https://{domain}/assets/')

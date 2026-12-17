@@ -6,3 +6,6 @@ publish/
 film-sources/
 # older copies and phone-size films
 site/
+# scraps from making the films
+recv.py
+film/*.patch
