@@ -7,13 +7,13 @@ licence; the earlier free-plan takes are gone. One take per line, trimmed of sil
 `stage-score.swift`. Each line starts at the film time given (after the chapter-card holds in `journey.swift`) and has to finish before the next cut.
 The on-screen titles already carry their own words, so the voice adds to them and doesn't read them out, except to name each app as it is introduced.
 Each line speaks to what is on screen, and the chapter cards carry spoken transitions from one stage to the next, and each app is introduced by name on its own card ("Meet …"), which holds while the narrator speaks.
-The suite's own name, archeus, is never spoken (its pronunciation isn't settled).
+The suite's own name, archeus, is spoken twice, in the second line and the last, as ar-KEE-us (written /ɑːrˈkiːəs/ in the ElevenLabs prompt).
 With a voice the music sits 6 dB lower overall and dips 9 dB more under each line (`stage-score.swift`).
 
 | Starts at (s) | File | Line |
 |------|------|------|
 | 1.10 | line-01.wav | Becoming an oral and maxillofacial surgeon is a long road. |
-| 5.60 | line-02.wav | Here's what goes with you, all the way. |
+| 5.60 | line-02.wav | This is the archeus suite. |
 | 8.80 | line-04.wav | Meet Deck Tutor, your study partner for boards. |
 | 12.40 | ../narration-dt/line-13.wav | Every organ system, from cardiovascular to embryology. |
 | 17.40 | line-06.wav | Open a slide, and it teaches it to you, out loud. |
@@ -31,7 +31,7 @@ With a voice the music sits 6 dB lower overall and dips 9 dB more under each lin
 | 82.80 | line-17.wav | It types every word as it's said. |
 | 87.00 | line-18.wav | And when class ends, it turns the lecture into slides you keep. |
 | 91.70 | line-19.wav | From the CBSE, to the Match, to the OR. |
-| 95.80 | line-20.wav | With you, every step of the way. |
+| 95.80 | line-20.wav | archeus is with you, every step of the way. |
 
 The same lines, with these times, are the film's captions: `dist/client/assets/omfs-journey.vtt`.
 
