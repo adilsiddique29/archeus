@@ -126,6 +126,22 @@
 .pp-assist-shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;max-width:1080px;margin:40px auto 0}
 .pp-assist-shots img{width:100%;border-radius:18px;box-shadow:0 0 0 1px #ffffff1a,0 24px 70px #0009}
 
+/* everything in the app: the standouts, then every feature by group */
+.pp-stars{list-style:none;padding:0;margin:0 auto;max-width:1080px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pp-stars li{position:relative;padding:26px 24px 28px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--tint) 13%,#ffffff06),#ffffff05 62%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 26%,#ffffff10)}
+.pp-stars h3{margin:0;font-size:1.18rem;letter-spacing:-.035em;font-weight:590;line-height:1.2}
+.pp-stars p{margin-top:9px;font-size:.93rem;color:var(--soft)}
+.pp-stars .pp-where,.pp-groups .pp-where{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:.7rem;font-weight:560;letter-spacing:.02em;
+  vertical-align:2px;color:color-mix(in srgb,var(--tint) 80%,#fff);background:color-mix(in srgb,var(--tint) 14%,transparent);white-space:nowrap}
+.pp-groups{max-width:1080px;margin:clamp(34px,4vw,52px) auto 0;columns:3 300px;column-gap:clamp(18px,2.4vw,30px)}
+.pp-group{break-inside:avoid;margin:0 0 clamp(18px,2.4vw,30px);padding:22px 22px 8px;border-radius:22px;background:#ffffff06;box-shadow:inset 0 0 0 1px #ffffff10}
+.pp-group h3{margin:0;font-size:.8rem;font-weight:620;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in srgb,var(--tint) 78%,#fff)}
+.pp-group ul{list-style:none;padding:0;margin:12px 0 0}
+.pp-group li{padding:11px 0 13px;border-top:1px solid #ffffff0d;font-size:.93rem;color:var(--soft);line-height:1.45}
+.pp-group li strong{display:block;margin-bottom:2px;color:#eef3fb;font-weight:570;letter-spacing:-.01em}
+.pp-all-note{max-width:720px;margin:6px auto 0;text-align:center;font-size:.85rem;color:var(--soft);opacity:.8}
+
 /* Siri */
 .pp-siri{text-align:center}
 .pp-siri .wrap{max-width:900px;padding:clamp(44px,6vw,72px) clamp(22px,5vw,64px);border-radius:32px;position:relative;isolation:isolate;
@@ -175,6 +191,7 @@
 @media (max-width:1000px){
   .pnav-links{display:none}
   .pp-cards{grid-template-columns:1fr 1fr}
+  .pp-stars{grid-template-columns:1fr 1fr}
   .pp-more-grid{grid-template-columns:repeat(3,1fr)}
 }
 @media (max-width:760px){
@@ -192,7 +209,7 @@
   .pp-fan .phone{width:clamp(150px,40vw,200px)}
   .pp-fan.n3 .phone:nth-child(1){translate:34% 9%}
   .pp-fan.n3 .phone:nth-child(3){translate:-34% 9%}
-  .pp-cards,.pp-steps,.pp-assist-shots{grid-template-columns:1fr}
+  .pp-cards,.pp-steps,.pp-assist-shots,.pp-stars{grid-template-columns:1fr}
   .pp-duo-pair{grid-template-columns:1fr}
   .pp-duo-pair figure:first-child img{width:56%;margin:0 auto}
   .pp-more-grid{grid-template-columns:1fr 1fr}
@@ -203,3 +220,9 @@
   .js .reveal{opacity:1;translate:none;transition:none}
   .pp-tab{transition:none}
 }
+
+/* the header and the app bar both stick: a link to a section stops below both */
+:root:has(.pnav:not([hidden] .pnav)){scroll-padding-top:128px}
+@media (max-width:760px){:root:has(.pnav:not([hidden] .pnav)){scroll-padding-top:116px}}
+/* pictures with their size given keep their shape */
+.pp-tab img,.pp-duo-pair img,.pp-assist-shots img{height:auto}

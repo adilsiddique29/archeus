@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Builds one in-depth page per app (classroom.html, deck-tutor.html, …) in dist/client.
 
-Every fact on these pages is already on the homepage: its app sections, film transcripts, pricing and FAQ.
+Most facts on these pages are on the homepage too: its app sections, film transcripts, pricing and FAQ. The
+"Everything in <app>" section lists every feature of the app, from tools/app-features.py (read from each app's code).
 The header, footer, icon gradient and downloads dialog are copied from index.html on each run, so the
 pages stay in step with it. Run: python3 tools/app-pages.py
 """
-import html, re, pathlib
+import html, re, pathlib, importlib.util
+
+_spec = importlib.util.spec_from_file_location('app_features', pathlib.Path(__file__).resolve().parent / 'app-features.py')
+_feat = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_feat)
+ALL = _feat.ALL
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'client'
 INDEX = (ROOT / 'index.html').read_text(encoding='utf-8')
-V = '20261211a'          # cache key for apps.css / app-page.js
+V = '20261216e'          # cache key for apps.css / app-page.js
 ORDER = ['classroom', 'deck-tutor', 'clinical', 'residency', 'omfs', 'ortho']
 e = html.escape
 
@@ -228,6 +233,35 @@ def extra(kind, a):
     return ''
 
 
+def sized(html_):
+    # the pictures in the extras get their real width and height, so the page doesn't grow as they load
+    def dims(name):
+        d = (ROOT / 'assets' / name).read_bytes()[:40]
+        if d[:4] == b'\x89PNG': return int.from_bytes(d[16:20], 'big'), int.from_bytes(d[20:24], 'big')
+        kind = d[12:16]
+        if kind == b'VP8 ': return int.from_bytes(d[26:28], 'little') & 0x3fff, int.from_bytes(d[28:30], 'little') & 0x3fff
+        if kind == b'VP8X': return int.from_bytes(d[24:27], 'little') + 1, int.from_bytes(d[27:30], 'little') + 1
+        if kind == b'VP8L': b = int.from_bytes(d[21:25], 'little'); return (b & 0x3fff) + 1, ((b >> 14) & 0x3fff) + 1
+        raise ValueError(name)
+    return re.sub(r'<img src="assets/([^"]+)"(?![^>]*\swidth=)', lambda m: '<img src="assets/%s" width="%d" height="%d"' % ((m.group(1),) + dims(m.group(1))), html_)
+
+
+def everything(key):
+    # the standouts as cards, then every feature by group; a platform tag where a feature isn't everywhere
+    f = ALL.get(key)
+    if not f:
+        return ''
+    n = APPS[key]['name']
+    where = lambda w: ' <span class="pp-where">%s</span>' % e(w) if w else ''
+    stars = ''.join('<li><h3>%s%s</h3><p>%s</p></li>' % (e(h), where(w), e(p)) for h, p, w in f['stars'])
+    groups = ''.join('<section class="pp-group"><h3>%s</h3><ul>%s</ul></section>'
+                     % (e(g), ''.join('<li><strong>%s%s</strong>%s</li>' % (e(h), where(w), e(p)) for h, p, w in items))
+                     for g, items in f['groups'])
+    note = '<p class="pp-all-note">%s</p>' % e(f['note']) if f.get('note') else ''
+    return ('<section class="pp-all reveal" id="all"><div class="wrap"><div class="pp-head"><h2><span class="sheen">Everything in %s.</span></h2>'
+            '<p>%s</p></div><ul class="pp-stars">%s</ul><div class="pp-groups">%s</div>%s</div></section>') % (e(n), e(f['sub']), stars, groups, note)
+
+
 def tabs(key, title, sub, shots):
     btns = ''.join('<button type="button" role="tab" aria-selected="%s" data-i="%d">%s</button>' % ('true' if i == 0 else 'false', i, h) for i, (_, h, _) in enumerate(shots))
     panes = ''.join('<figure class="pp-tab%s" data-i="%d"><img src="assets/%s" alt="%s" loading="lazy"><figcaption>%s</figcaption></figure>'
@@ -255,7 +289,7 @@ def page(key):
         feats.append('<article class="pp-feature reveal%s"><div class="pp-feature-copy"><p class="pp-num">%02d</p><h3>%s%s</h3><p>%s</p></div>'
                      '<div class="pp-feature-shot">%s</div></article>' % (' flip' if j % 2 else '', j + 1, badge, h, p,
                                                                          device(img, '%s · %s sample screen' % (n, h), a['kind'], notch=notch)))
-    extras = ''.join(extra(k, a) for k in a.get('extras', []))
+    extras = sized(''.join(extra(k, a) for k in a.get('extras', [])))
     siri = ('<section class="pp-siri reveal" id="siri"><div class="wrap"><p class="pp-eyebrow"><span class="siri-mark" aria-hidden="true"></span>Siri</p>'
             '<blockquote>“%s”</blockquote><p>Gloves on, or hands full? Say it, and %s takes it from there.</p></div></section>' % (e(a['siri']), n)) if a['siri'] else ''
     sync = a['sync'] or 'ORTHO is a Mac app.'
@@ -270,7 +304,7 @@ def page(key):
                    % (k, APPS[k]['tint'], k, APPS[k]['name'], e(APPS[k]['head'])) for k in ORDER if k != key)
     sub_links = [('features', 'Features')] + [(k, t) for k, t in [('tour', 'Tour'), ('ask', 'Ask archeus'), ('film', 'Film'), ('assistants', 'Assistants'),
                                                                      ('lecture', 'Lectures'), ('duo', 'iPhone Duo')] if k in (a.get('extras') or []) or (k == 'film' and 'duofilm' in (a.get('extras') or []))] \
-        + [('plans', 'Pricing')]
+        + ([('all', 'Everything')] if key in ALL else []) + [('plans', 'Pricing')]   # in page order, so the bar marks the right one
     subnav = ''.join('<a href="#%s">%s</a>' % (k, t) for k, t in sub_links)
     desc = '%s by archeus: %s' % (n, a['lede'])
     og = a['features'][0][0]
@@ -294,7 +328,7 @@ def page(key):
 <link rel="stylesheet" href="motion.css?v=20261210f">
 <link rel="stylesheet" href="site.css?v=20261210f">
 <link rel="stylesheet" href="account.css?v=20261210i">
-<link rel="stylesheet" href="refresh.css?v=20261211r">
+<link rel="stylesheet" href="refresh.css?v=20261216a">
 <link rel="stylesheet" href="apps.css?v={V}">
 <script>document.documentElement.classList.add('js')</script>
 <script defer src="orb.js?v=20261211a"></script>
@@ -330,6 +364,7 @@ def page(key):
  {''.join(feats)}
 </div></section>
 {extras}
+{everything(key)}
 {siri}
 <section class="pp-sync reveal" id="devices"><div class="wrap">
  <div class="pp-head"><h2><span class="sheen">{'Everywhere you study.' if len(a['platforms']) > 1 else 'Made for the Mac.'}</span></h2><p>{e(sync)}</p></div>

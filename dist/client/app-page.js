@@ -81,4 +81,18 @@
     for (const {isIntersecting, target} of entries) if (isIntersecting) { target.classList.add('seen'); io.unobserve(target); }
   }, {rootMargin: '0px 0px -12% 0px'});
   for (const el of document.querySelectorAll('.reveal')) io.observe(el);
+
+  // a link straight to a section (omfs.html#all): keep it in view while the pictures above it load,
+  // until the reader scrolls on their own
+  // A section a link goes to skips its rise-in, so the jump measures it where it will stay.
+  const settle = el => { if (el && el.matches('.reveal:not(.seen)')) { el.style.transition = 'none'; el.classList.add('seen'); el.offsetHeight; el.style.transition = ''; } };
+  document.addEventListener('click', ev => { const a = ev.target.closest('a[href^="#"]'); if (a && a.hash.length > 1) settle(byId(decodeURIComponent(a.hash.slice(1)))); });
+  const target = location.hash.length > 1 && byId(decodeURIComponent(location.hash.slice(1)));
+  settle(target);
+  if (target && 'ResizeObserver' in window) {
+    const hold = new ResizeObserver(() => target.scrollIntoView({behavior: 'instant'}));
+    const done = () => { hold.disconnect(); for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) removeEventListener(t, done); };
+    for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(t, done, {passive: true});
+    hold.observe(document.body); setTimeout(done, 4000);
+  }
 })();

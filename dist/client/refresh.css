@@ -315,3 +315,6 @@ footer .wrap{position:relative}
 .voice .siri-sub{max-width:40ch}
 @media (max-width:600px){.voice .siri-title{font-size:clamp(2.2rem,10vw,2.8rem)}}
 .siri-title .nw{white-space:nowrap}
+
+/* text links beside the app buttons: a full-size tap target without moving the line */
+.app-actions a{padding-block:11px;margin-block:-11px}
