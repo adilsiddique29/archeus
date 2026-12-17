@@ -193,7 +193,7 @@ def extra(kind, a):
                     'tour-poster.webp?v=20261210g', 'deck-tutor-tour.mp4?v=20261217b', 'Deck Tutor, start to finish', 'tour')
     if kind == 'duofilm':
         return film('film', 'Residency, folded or open.', 'Scrub in with Touch ID and fly down the incision as it opens, then every program on one map and the rest of the app, folded or open on iPhone Duo, and on the Mac. Every screen is the app’s own, with a made-up list.',
-                    'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261217m', 'Residency, folded or open', 'residency-film')
+                    'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261217n', 'Residency, folded or open', 'residency-film')
     if kind == 'dtfilm':
         return film('film', 'Deck Tutor, Mac to iPhone.', 'Today on iPhone Duo, then taught aloud, Recall and ink on the Mac; Sync, and the phone opens on the same slide with the same ink. Every screen is the app’s own, with a made-up deck.',
                     'deck-tutor-duo-poster.webp?v=20261216a', 'deck-tutor-duo.mp4?v=20261217m', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')

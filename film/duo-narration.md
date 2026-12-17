@@ -11,28 +11,28 @@ argument and ducks the music under the voice.
 | Starts at (s) | Over | Line |
 |------|------|------|
 | 0.6 | The "Meet Residency" card (line-11) | Meet Residency, your guide to the Match. |
-| 7.95 | Touch ID matches; the slow incision, flown (line-12) | Get ready for a whole new way to prepare for the residency cycle. |
-| 12.667 | Close on the map | Planning for the Match starts here. |
-| 21.367 | It unfolds, the list ringed | Open it up, and the programs on your list stand out. |
-| 29.767 | A program, then Compare | See how each program trains, and weigh your top choices together. |
-| 35.367 | Deadlines, Externships | Never miss a date, from applications to externships. |
-| 40.867 | The Rank list | And decide where you'd most like to train. |
-| 46.167 | Siri's answer | Siri answers from your own list. |
-| 49.367 | Muse and Claude | Ask an AI assistant to update it, from wherever you're working. |
-| 57.167 | Recent changes, with Undo | So you stay in control. |
-| 63.617 | It folds | Close it, and your list is still right there. |
-| 72.567 | End card (line-13) | Residency. On iPhone and Mac. |
+| 8.8 | Touch ID matches; the slow incision, flown (line-12) | Get ready for a whole new way to prepare for the residency cycle. |
+| 13.300 | Close on the map | Planning for the Match starts here. |
+| 22.000 | It unfolds, the list ringed | Open it up, and the programs on your list stand out. |
+| 30.400 | A program, then Compare | See how each program trains, and weigh your top choices together. |
+| 36.000 | Deadlines, Externships | Never miss a date, from applications to externships. |
+| 41.500 | The Rank list | And decide where you'd most like to train. |
+| 46.800 | Siri's answer | Siri answers from your own list. |
+| 50.000 | Muse and Claude | Ask an AI assistant to update it, from wherever you're working. |
+| 57.800 | Recent changes, with Undo | So you stay in control. |
+| 64.250 | It folds | Close it, and your list is still right there. |
+| 73.200 | End card (line-13) | Residency. On iPhone and Mac. |
 
 line-10 ("Residency. Your guide to the Match.") gave way to the card's line-11 and the end card's line-13.
 
-The film runs 76.27 s. It opens on its "Meet Residency" card (0-4.4 s), then the cold open (4.4-12.0 s) at the app's
-door on the folded phone: a touch on Scrub in, the system's Touch ID sheet, the match, and the app's own incision,
-slowed and flown: a point of light runs corner to corner, the camera low behind it, and the dimmed blue screen parts to
-either side along red-edged walls onto the Map beneath, then draws back to the screen's edges as the Map rises to the
-glass, before the camera rushes into the map and cuts to the first close-up. After the fold, the camera draws back to
+The film runs 76.9 s. It opens on its "Meet Residency" card (0-4.4 s), then the cold open (4.4-13.3 s) at the app's
+door on the folded phone: a touch on Scrub in, the system's Touch ID sheet, the match, and the app's own incision
+(drawn from the app's kit-door.js and kit-surface.css: the blade, its glow, the beaded blood on both lips, the drops,
+the lips' spring apart and the halves' fade), slowed and flown, the camera low behind the blade; as the lips part it
+settles over the Northeast onto the earlier film's own close-up at 1.0 s, where it cuts. After the fold, the camera draws back to
 find the Mac app beside the phone, and the lid closes into the end card; nothing is said about the Mac. The music and
 the voice keep the earlier cut's times, moved by `T()` in duo-score.swift (the card, plus the cold open in place of the
-earlier film's first 10 frames, and 5.2 s more from the end card on).
+earlier film's first second, and 5.2 s more from the end card on).
 Rebuild everything with `film/recorder/duo/drone.sh` (inputs in film/recorder/duo/drone/, the cold open's stills from
 drone/door.sh and drone/mac.cjs). Render the score alone: `swiftc -O -swift-version 5 duo-score.swift -o duo-score && ./duo-score score.wav narration-duo`, then put the new soundtrack under the unchanged picture with
 `ffmpeg -i film.mp4 -i score.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest out.mp4`.

@@ -1213,20 +1213,26 @@ func zoomSpeed(_ keys: [Key], _ t: Double, ease: Double = 0.35) -> Double {
 }
 
 // MARK: the incision (Residency's cold open)
-// The app's own opening, slowed and flown through. Once Touch ID matches, a point of light runs corner to corner across
-// the cover screen, bottom left to top right, as the app's own streak does; behind it the screen, dimmed to the app's
-// dark blue, parts like tissue along a red-edged cut, its two edges dropping as walls into the screen onto the Map
-// beneath; then the halves draw back to the screen's edges and the Map rises to the glass. The screen before the cut
-// and the Map are the take's own frames (132 and 199); the cut is drawn here, not taken from the 30 fps capture, so it
-// can run slowly and be flown down, the camera low over the middle of the cut, behind the blade.
-struct Incision { var tip = 0.0, wedge = 0.0, open = 0.0, glow = 0.0, dim = 0.0, deep = 58.0 }   // tip: how far along
-var incision = Incision()                                // (0...1); wedge: half the gap behind it; open: both halves drawn back
+// The app's own opening, drawn here from the app's own code (the shared kit's kit-door.js and kit-surface.css: the
+// blade, the blood each lip wells, the drops, the cut faces, the wound bed, the recoil and the hooks) so it can run
+// in slow motion and be flown low over, sharp, and look as it does on the phone. One clock: `incision.ms`, the app's
+// own milliseconds since the cut began (the take's frame 133.3). In the app, at 2 device px to the point:
+//   0-440 ms     the blade: a point of cyan-white light with a 340 pt wake runs the diagonal, bottom left to top
+//                right (ease .33,.1,.36,1), a dark cut line and a glow behind it (gone 400-600 ms); the door's words
+//                fade in 300 ms, leaving the dark veil, now two halves either side of the cut;
+//   behind it    each lip wells blood station by station (heavier on the lower lip), three drops bead on the lower;
+//   400-1440 ms  the lips spring apart by their own recoil (to 6.4 pt, overshoot and settle), then the hooks draw
+//                them apart (to 56 pt each) over the dark wet bed; the blood fades 800-1160, the bed 900-1400,
+//                the halves 980-1440, and the map (the room) is there.
+// Everything stays on the screen: the halves are clipped to it as the app's are.
+struct Incision { var ms = -1.0 }                         // < 0: not cut yet
+var incision = Incision()
 let incW = 1398, incH = 2034
 let incL = hypot(Double(incW), Double(incH))
 let incU = (x: Double(incW) / incL, y: -Double(incH) / incL)              // along the cut
 let incN = (x: Double(incH) / incL, y: Double(incW) / incL)               // across it, toward the lower right
-func rgbaPixels(_ path: String) -> [Float] {
-    let img = loadImage(path)
+let incS = 2.0                                                             // device px to the app's pt
+func rgbaPixels(_ img: CGImage) -> [Float] {
     var buf = [UInt8](repeating: 0, count: incW * incH * 4)
     buf.withUnsafeMutableBytes { b in
         let c = CGContext(data: b.baseAddress, width: incW, height: incH, bitsPerComponent: 8, bytesPerRow: incW * 4, space: space,
@@ -1235,73 +1241,256 @@ func rgbaPixels(_ path: String) -> [Float] {
     }
     return buf.map { Float($0) / 255 }
 }
-enum IncPix { static let door = rgbaPixels(phoneFile("res-take-132")); static let map = ciImage(phoneFile("res-take-199")) }   // loaded when first used
-func incHalfGap(_ a: Double) -> Double {
-    let tipA = incision.tip * incL
-    guard a <= tipA, incision.tip > 0 else { return 0 }
-    return incision.wedge * smooth((tipA - a) / 520) * smooth(a / 120 + 0.3) + incision.open
+func rgbaPixels(_ path: String) -> [Float] { rgbaPixels(loadImage(path)) }
+// A CSS cubic-bezier easing: the progress at time fraction x.
+func cssEase(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ x: Double) -> Double {
+    let x = min(1, max(0, x))
+    func b(_ s: Double, _ p1: Double, _ p2: Double) -> Double { 3 * (1 - s) * (1 - s) * s * p1 + 3 * (1 - s) * s * s * p2 + s * s * s }
+    var lo = 0.0, hi = 1.0
+    for _ in 0..<40 { let m = (lo + hi) / 2; if b(m, x1, x2) < x { lo = m } else { hi = m } }
+    return b((lo + hi) / 2, y1, y2)
 }
-// How far across the cut (either way) the screen goes at `a` along it.
-func incReach(_ a: Double, _ side: Double) -> Double {
-    side > 0 ? min((Double(incW) - a * incU.x) / incN.x, (-a * incU.y) / incN.y)
-             : min(a * incU.x / incN.x, (Double(incH) + a * incU.y) / incN.y)
+// The app's geometry, in its points: the screen, its diagonal, the blood's stations along it.
+enum IncApp {
+    static let W = Double(incW) / incS, H = Double(incH) / incS, D = hypot(W, H)
+    static let A1 = 110.0, A2 = 300.0, bladeMs = 440.0
+    static let sc = min(1.25, max(0.85, D / 1698)), M = Int((D / 28).rounded())
+    static let g1 = min(12, max(6, D * 0.0052)), g2 = min(120, max(52, min(W, H) * 0.08))
+    static func blade(_ ms: Double) -> Double { -A1 + (D + A1 + A2) * cssEase(0.33, 0.1, 0.36, 1, ms / bladeMs) }   // the head, along
+    static let st: [(w: Double, tp: Double)] = (0...M).map { i in
+        let f = Double(i) / Double(M), y = (f * D + A1) / (D + A1 + A2)
+        var lo = 0.0, hi = 1.0
+        for _ in 0..<40 { let m = (lo + hi) / 2; if cssEase(0.33, 0.1, 0.36, 1, m) < y { lo = m } else { hi = m } }
+        let w = sc * (0.35 + 5.6 * pow(abs(sin(Double(i) * 0.61 + 0.3) * sin(Double(i) * 1.37 + 1.1)), 1.3) + 0.9 * abs(sin(Double(i) * 2.9 + 0.5)))
+        return (w, bladeMs * (lo + hi) / 2)
+    }
+    static func station(_ a: Double) -> (w: Double, tp: Double) {        // between stations, as the app's polygons are
+        let f = min(Double(M), max(0, a / D * Double(M))), i = min(M - 1, Int(f)), u = f - Double(i)
+        return (st[i].w + (st[i + 1].w - st[i].w) * u, st[i].tp + (st[i + 1].tp - st[i].tp) * u)
+    }
+    // the lips' offset from the cut, each its own way: recoil, then the hooks
+    static func part(_ ms: Double) -> Double {
+        let u = (ms - 400) / 1040
+        if u <= 0 { return 0 }
+        if u < 0.19 { return 1.24 * g1 * cssEase(0.15, 0.75, 0.3, 1, u / 0.19) }
+        if u < 0.33 { return mix(1.24 * g1, 0.93 * g1, cssEase(0.45, 0, 0.55, 1, (u - 0.19) / 0.14)) }
+        if u < 0.43 { return mix(0.93 * g1, g1, cssEase(0.45, 0, 0.55, 1, (u - 0.33) / 0.1)) }
+        return mix(g1, g2, cssEase(0.55, 0, 0.15, 1, (u - 0.43) / 0.57))
+    }
+    // the three drops on the lower lip: where (pt, the cut's own frame), size, when
+    static let drops: [(a: Double, off: Double, rx: Double, ry: Double, at: Double)] = [(0.29, 2.6, 3.6), (0.52, 2.2, 3.1), (0.73, 2.5, 3.4)].enumerated().map { k, q in
+        let i = Int((q.0 * Double(M)).rounded())
+        return (Double(i) / Double(M) * D, st[i].w * 1.25 * 0.85, q.1, q.2, st[i].tp + 260 + Double(k) * 40)
+    }
+}
+enum IncPix {                                             // the take's own frames, loaded when first used
+    static let door = rgbaPixels(phoneFile("res-take-132"))             // the door, before the cut
+    static let room = rgbaPixels(phoneFile("res-take-199"))             // the Map, settled
+    // The veil (the halves' own dark blue): frame 150 away from the cut and the status bar, smoothed across them.
+    // the system's own marks (the clock, Wi-Fi, the camera, the home bar), with a margin: bright or black, top right or bottom
+    static func icon(_ f: [Float], _ x: Int, _ y: Int) -> Bool {
+        guard (x > 1020 && y < 520) || y > 1930 else { return false }
+        for (dx, dy) in [(0, 0), (-6, 0), (6, 0), (0, -6), (0, 6)] {
+            let xx = min(incW - 1, max(0, x + dx)), yy = min(incH - 1, max(0, y + dy)), o = (yy * incW + xx) * 4
+            let l = 0.3 * f[o] + 0.59 * f[o + 1] + 0.11 * f[o + 2]
+            if l > 0.1 || l < 0.03 { return true }
+        }
+        return false
+    }
+    static let veil: [Float] = {
+        let f = rgbaPixels(phoneFile("res-take-150")), W = incW, H = incH
+        var acc = [Float](repeating: 0, count: W * H * 4)
+        for y in 0..<H { for x in 0..<W {
+            let px = Double(x) + 0.5, py = Double(y) + 0.5 - Double(H)
+            let d = px * incN.x + py * incN.y
+            let o = (y * W + x) * 4
+            let keep: Float = abs(d) < 90 || icon(f, x, y) ? 0 : 1
+            acc[o] = f[o] * keep; acc[o + 1] = f[o + 1] * keep; acc[o + 2] = f[o + 2] * keep; acc[o + 3] = keep
+        } }
+        func box(_ a: inout [Float], _ r: Int) {                           // one horizontal and one vertical pass
+            var tmp = [Float](repeating: 0, count: W * H * 4)
+            for y in 0..<H { for c in 0..<4 {
+                var s: Float = 0
+                for x in -r...r { s += a[(y * W + min(W - 1, max(0, x))) * 4 + c] }
+                for x in 0..<W {
+                    tmp[(y * W + x) * 4 + c] = s / Float(2 * r + 1)
+                    s += a[(y * W + min(W - 1, x + r + 1)) * 4 + c] - a[(y * W + max(0, x - r)) * 4 + c]
+                }
+            } }
+            for x in 0..<W { for c in 0..<4 {
+                var s: Float = 0
+                for y in -r...r { s += tmp[(min(H - 1, max(0, y)) * W + x) * 4 + c] }
+                for y in 0..<H {
+                    a[(y * W + x) * 4 + c] = s / Float(2 * r + 1)
+                    s += tmp[(min(H - 1, y + r + 1) * W + x) * 4 + c] - tmp[(max(0, y - r) * W + x) * 4 + c]
+                }
+            } }
+        }
+        for _ in 0..<3 { box(&acc, 80) }
+        var out = [Float](repeating: 0, count: W * H * 4)
+        for i in stride(from: 0, to: W * H * 4, by: 4) {
+            let k = f[i + 3] > 0 ? 1 : 0
+            if acc[i + 3] > 0.001 {
+                // keep the frame's own pixels where they are the veil; the smoothed veil where they were the cut or the bar
+                let px = (i / 4) % W, py = (i / 4) / W
+                let d = (Double(px) + 0.5) * incN.x + (Double(py) + 0.5 - Double(H)) * incN.y
+                let clean = !(abs(d) < 90 || icon(f, px, py))
+                for c in 0..<3 { out[i + c] = clean ? f[i + c] : acc[i + c] / acc[i + 3] }
+            }
+            out[i + 3] = Float(k)
+        }
+        return out
+    }()
+    // The status bar and the home bar (the system's, over everything): where the door frame stands off the veil.
+    static let chrome: [Float] = {
+        let f = door, v = veil, W = incW, H = incH
+        var a = [Float](repeating: 0, count: W * H)
+        for y in 0..<H { for x in 0..<W where (x > 1020 && y < 520) || y > 1930 {
+            let o = (y * W + x) * 4
+            let lf = 0.3 * f[o] + 0.59 * f[o + 1] + 0.11 * f[o + 2], lv = 0.3 * v[o] + 0.59 * v[o + 1] + 0.11 * v[o + 2]
+            a[y * W + x] = min(1, max(0, (lf - lv - 0.015) / 0.12, (lv - lf - 0.008) / 0.03))
+        } }
+        return a
+    }()
 }
 func incisionTexture() -> CIImage {
-    let W = incW, H = incH, tipA = incision.tip * incL, open = incision.open, gl = incision.glow, dim = incision.dim
-    let tx = tipA * incU.x, ty = Double(H) + tipA * incU.y
+    let W = incW, H = incH, ms = incision.ms, S = incS
+    typealias C = (Double, Double, Double)
+    let D = IncApp.D
+    let head = IncApp.blade(ms)
+    let content = 1 - cssEase(0, 0, 0.58, 1, (ms - 150) / 300)                // the door's words: ease-out, 300 ms (as the take has them)
+    let partOff = IncApp.part(ms)                                            // pt
+    let halves = 1 - cssEase(0.4, 0, 0.7, 1, (ms - 980) / 460)
+    let bloodA = 1 - cssEase(0.4, 0, 0.6, 1, (ms - 800) / 360)
+    let bedA = 1 - cssEase(0.4, 0, 0.6, 1, (ms - 900) / 500)
+    let hotA = 1 - cssEase(0, 0, 0.58, 1, (ms - 400) / 200)
+    let lipA = cssEase(0.2, 0.7, 0.3, 1, (ms - 420) / 340)
+    let bladeA = ms < 0.8 * IncApp.bladeMs ? 1 : max(0, 1 - (ms / IncApp.bladeMs - 0.8) / 0.2)
+    // premultiplied gradient stops, by distance
+    typealias Stop = (Double, Double, Double, Double, Double)               // at, r, g, b, a
+    func grad(_ s: [Stop], _ e: Double) -> (C, Double) {
+        if e <= s[0].0 { return ((s[0].1, s[0].2, s[0].3), s[0].4) }
+        for i in 0..<(s.count - 1) where e < s[i + 1].0 {
+            let a = s[i], b = s[i + 1], k = (e - a.0) / (b.0 - a.0)
+            let al = a.4 + (b.4 - a.4) * k
+            if al < 1e-6 { return ((0, 0, 0), 0) }
+            let r = (a.1 * a.4 + (b.1 * b.4 - a.1 * a.4) * k) / al, g = (a.2 * a.4 + (b.2 * b.4 - a.2 * a.4) * k) / al,
+                bl = (a.3 * a.4 + (b.3 * b.4 - a.3 * a.4) * k) / al
+            return ((r, g, bl), al)
+        }
+        let l = s[s.count - 1]; return ((l.1, l.2, l.3), l.4)
+    }
+    let faceA: [Stop] = [(0, 214, 236, 250, 0.55), (1.1, 120, 150, 170, 0.12), (2.2, 36, 5, 10, 0.72), (5, 18, 2, 5, 0.45), (11, 18, 2, 5, 0)]
+    let faceB: [Stop] = [(0, 150, 176, 196, 0.18), (1.4, 34, 5, 10, 0.78), (5, 16, 2, 5, 0.5), (12, 16, 2, 5, 0)]
+    let bed: [Stop] = [(0, 9, 2, 4, 0), (0.26, 9, 2, 4, 0.5), (0.43, 12, 2, 5, 0.94), (0.484, 20, 2, 7, 1), (0.496, 31, 4, 10, 1), (0.5, 38, 6, 12, 1),
+                       (0.505, 29, 4, 9, 1), (0.517, 17, 2, 6, 1), (0.57, 12, 2, 5, 0.94), (0.74, 9, 2, 4, 0.5), (1, 9, 2, 4, 0)]
+    let bloom: [Stop] = [(0, 255, 255, 255, 1), (0.04, 240, 252, 255, 0.96), (0.12, 160, 230, 255, 0.5), (0.4, 60, 200, 255, 0.14),
+                         (0.7, 34, 190, 255, 0.04), (1, 34, 190, 255, 0)]
+    let wake: [Stop] = [(0, 90, 200, 255, 0), (0.4, 110, 210, 255, 0.16), (0.82, 170, 232, 255, 0.6), (0.99, 255, 255, 255, 1), (1, 255, 255, 255, 1)]
+    // the glow behind the blade: dashes of these lengths ending at its head (width, colour, alpha)
+    let hot: [(Double, Double, C, Double)] = [(560, 9, (90, 205, 255), 0.10), (300, 4.5, (120, 220, 255), 0.16), (150, 1.5, (214, 246, 255), 0.75), (46, 1.6, (255, 255, 255), 1)]
     var out = [UInt8](repeating: 255, count: W * H * 4)
-    IncPix.door.withUnsafeBufferPointer { D in out.withUnsafeMutableBufferPointer { O in
-        func at(_ x: Double, _ y: Double) -> (Double, Double, Double)? {
+    IncPix.door.withUnsafeBufferPointer { DR in IncPix.room.withUnsafeBufferPointer { RM in IncPix.veil.withUnsafeBufferPointer { VL in
+    IncPix.chrome.withUnsafeBufferPointer { CH in out.withUnsafeMutableBufferPointer { O in
+        func sample(_ P: UnsafeBufferPointer<Float>, _ x: Double, _ y: Double) -> C? {
             if x < 0 || y < 0 || x > Double(W) || y > Double(H) { return nil }
             let fx = min(Double(W) - 1.001, max(0, x - 0.5)), fy = min(Double(H) - 1.001, max(0, y - 0.5))
             let ix = Int(fx), iy = Int(fy), u = fx - Double(ix), v = fy - Double(iy)
             let i00 = (iy * W + ix) * 4, i10 = i00 + 4, i01 = i00 + W * 4, i11 = i01 + 4
             func ch(_ k: Int) -> Double {
-                (Double(D[i00 + k]) * (1 - u) + Double(D[i10 + k]) * u) * (1 - v) + (Double(D[i01 + k]) * (1 - u) + Double(D[i11 + k]) * u) * v
+                (Double(P[i00 + k]) * (1 - u) + Double(P[i10 + k]) * u) * (1 - v) + (Double(P[i01 + k]) * (1 - u) + Double(P[i11 + k]) * u) * v
             }
             return (ch(0), ch(1), ch(2))
         }
-        func tint(_ c: (Double, Double, Double), _ k: Double, _ t: (Double, Double, Double)) -> (Double, Double, Double) {
-            (c.0 + (t.0 - c.0) * k, c.1 + (t.1 - c.1) * k, c.2 + (t.2 - c.2) * k)
+        func over(_ c: inout C, _ s: C, _ a: Double) {                       // colours 0-1
+            let a = min(1, max(0, a)); c = (c.0 + (s.0 - c.0) * a, c.1 + (s.1 - c.1) * a, c.2 + (s.2 - c.2) * a)
         }
-        let navy = (0.036, 0.068, 0.13), blood = (0.72, 0.07, 0.11), deepRed = (0.30, 0.02, 0.04), score = (0.55, 0.05, 0.09)
+        func c255(_ c: C) -> C { (c.0 / 255, c.1 / 255, c.2 / 255) }
+        let px1 = 1 / S                                                      // a device px, in pt
+        func cover(_ inside: Double) -> Double { min(1, max(0, 0.5 + inside / px1)) }   // AA: signed distance (pt) inside an edge
         for y in 0..<H {
             for x in 0..<W {
                 let px = Double(x) + 0.5, py = Double(y) + 0.5, ry = py - Double(H)
-                let a = px * incU.x + ry * incU.y, d = px * incN.x + ry * incN.y
-                let o = (y * W + x) * 4
-                let g = incHalfGap(a)
-                var c: (Double, Double, Double)
-                if g < 0.02 || abs(d) > g {
-                    // the screen, drawn back from the cut: most near it, as tissue gives; the rest goes with its half
-                    let sd = d > 0 ? 1.0 : -1.0, e = abs(d) - g, gw = max(0, g - open)
-                    let back = g < 0.02 ? 0 : open + gw * exp(-e / 190)
-                    if let s0 = at(px - sd * incN.x * back, py - sd * incN.y * back) {
-                        c = tint(s0, dim, navy)
-                        // light from the blade's pool, across the dimmed screen
-                        let dx = px - tx, dy = py - ty
-                        let pool = gl * exp(-(dx * dx + dy * dy) / (2 * 420 * 420))
-                        c = (c.0 + 0.05 * pool, c.1 + 0.11 * pool, c.2 + 0.2 * pool)
-                        if g >= 0.02 {
-                            let w = min(1, gw / 10 + open / 10)
-                            c = tint(c, 0.9 * w * exp(-e / 5), blood)              // the cut edge, red
-                            c = tint(c, 0.35 * w * exp(-e / 22), deepRed)          // reddening into the tissue
-                        } else if incision.tip > 0 && a <= tipA {
-                            c = tint(c, 0.9 * exp(-d * d / 1.4), score)            // scored, not yet open
+                let a = (px * incU.x + ry * incU.y) / S, d = (px * incN.x + ry * incN.y) / S      // pt: along, across
+                let o = (y * W + x) * 4, oi = y * W + x
+                var c = (Double(RM[o]), Double(RM[o + 1]), Double(RM[o + 2]))              // the room: the Map
+                if ms >= 0 {
+                    // the wound bed, under the halves
+                    let (bc, ba) = grad(bed, (d + 140) / 280)
+                    over(&c, c255(bc), ba * bedA)
+                    // the halves: each the veil, moved off the cut, clipped to the screen
+                    for side in [-1.0, 1.0] {
+                        let dl = d - side * partOff                             // in the half's own frame
+                        let inside = side < 0 ? -dl : dl
+                        guard inside > -px1 else { continue }
+                        let sx = px - side * incN.x * partOff * S, sy = py - side * incN.y * partOff * S
+                        guard let v = sample(VL, sx, sy) else { continue }
+                        var hc = v
+                        if let dr = sample(DR, px, py) { over(&hc, dr, content) }
+                        over(&c, hc, halves * cover(inside))
+                        // its cut face
+                        let (fc, fa) = grad(side < 0 ? faceA : faceB, max(0, inside))
+                        over(&c, c255(fc), fa * lipA * halves * cover(inside))
+                        // its blood, from the cut into the half, where the blade has been
+                        guard a > -1, a < D + 1 else { continue }
+                        let s = IncApp.station(a)
+                        let g = 1 - pow(1 - min(1, max(0, (ms - s.tp - 45) / 520)), 3)
+                        let wb = s.w * (side < 0 ? 0.62 : 1.25) * g
+                        if wb > 0.01 && bloodA > 0 {
+                            let edge = cover(inside)
+                            func band(_ m: Double) -> Double { edge * cover(m - inside) }
+                            over(&c, c255((30, 3, 7)), 0.45 * bloodA * band(wb * 1.4 + 0.6 * g))
+                            over(&c, c255((61, 7, 15)), bloodA * band(wb))
+                            over(&c, c255((42, 4, 9)), bloodA * band(wb * 0.38))
+                            if wb > 3.4 * IncApp.sc {                               // the wet line
+                                let dw = abs(inside - wb * 0.8)
+                                over(&c, c255((255, 220, 228)), 0.11 * bloodA * min(1, max(0, 0.5 + (0.35 - dw) / px1)))
+                            }
                         }
-                    } else { c = (0.06, 0.01, 0.02) }
-                } else { c = (0.06, 0.01, 0.02) }                                   // the cut (the floor is drawn over it)
-                if gl > 0 {
-                    let dx = px - tx, dy = py - ty, r2 = dx * dx + dy * dy
-                    var lit = 0.0
-                    if r2 < 90000 { lit += 1.5 * exp(-r2 / 160) + 0.38 * exp(-r2 / 5200) }
-                    if a > tipA && a < tipA + 1000 { lit += 0.5 * (1 - (a - tipA) / 1000) * exp(-d * d / 1.8) }   // the streak ahead
-                    c = (c.0 + gl * 0.82 * lit, c.1 + gl * 0.92 * lit, c.2 + gl * 1.0 * lit)
-                }
+                        if side > 0 && bloodA > 0 {                                 // the drops, beading and running
+                            for q in IncApp.drops {
+                                let gq = 1 - pow(1 - min(1, max(0, (ms - q.at) / 460)), 3)
+                                guard gq > 0.001 else { continue }
+                                // the drop's centre in screen pt (x right, y down), its top fixed as it grows
+                                let cx = q.a * incU.x + (q.off + partOff) * incN.x
+                                let cyTop = q.a * incU.y + (q.off + partOff) * incN.y - q.ry
+                                let cy = cyTop + q.ry * gq + 2.2 * gq * gq
+                                let qx = px / S - cx, qy = (py - Double(H)) / S - cy
+                                let r = sqrt(qx * qx / (q.rx * q.rx * gq * gq) + qy * qy / (q.ry * q.ry * gq * gq))
+                                let rpt = (1 - r) * min(q.rx, q.ry) * gq
+                                over(&c, c255((95, 11, 23)), bloodA * cover(rpt))
+                            }
+                        }
+                    }
+                    // the cut line and the glow behind the blade (on the screen, not on the halves)
+                    if hotA > 0 {
+                        func stroke(_ a0: Double, _ a1: Double, _ w: Double) -> Double {   // round-capped, AA
+                            let b0 = max(0, a0), b1 = min(D, a1)
+                            guard b1 > b0 else { return 0 }
+                            let ca = min(max(a, b0), b1), dist = hypot(a - ca, d)
+                            return min(1, max(0, 0.5 + (w / 2 - dist) / px1))
+                        }
+                        over(&c, (2 / 255, 2 / 255, 4 / 255), 0.85 * hotA * stroke(0, head, 1.1))
+                        for h in hot { over(&c, c255(h.2), h.3 * hotA * stroke(head - h.0, head, h.1)) }
+                    }
+                    // the blade
+                    if bladeA > 0 {
+                        let da = a - head
+                        if da > -340 && da <= 0 && abs(d) < 1 + px1 {
+                            let (wc, wa) = grad(wake, (da + 340) / 340)
+                            over(&c, c255(wc), wa * bladeA * min(1, max(0, 0.5 + (1 - abs(d)) / px1)))
+                        }
+                        let r = sqrt((da / 110) * (da / 110) + (d / 40) * (d / 40))
+                        if r < 1 { let (bc2, ba2) = grad(bloom, r); over(&c, c255(bc2), ba2 * bladeA) }
+                    }
+                } else if let dr = sample(DR, px, py) { c = dr }
+                // the status bar and the home bar, over all of it
+                let ka = Double(CH[oi])
+                if ka > 0 { over(&c, (Double(DR[o]), Double(DR[o + 1]), Double(DR[o + 2])), ka) }
                 O[o] = UInt8(max(0, min(255, c.0 * 255))); O[o + 1] = UInt8(max(0, min(255, c.1 * 255))); O[o + 2] = UInt8(max(0, min(255, c.2 * 255)))
             }
         }
-    } }
+    } } } } }
     let provider = CGDataProvider(data: Data(out) as CFData)!
     let cg = CGImage(width: W, height: H, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: W * 4, space: space,
                      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil,
@@ -1313,66 +1502,9 @@ func coverPt3(_ d: Duo, _ x: Double, _ y: Double, _ h: Double) -> V3 {
     realDuo ? duoWorld(d)(fold3(coverLeft + x, coverTop + y, d.theta, duoT + h))
             : duoWorld(d)(fold(88 + x - coverHingeX, 80 + y + coverDrop, d.theta, back: -h))
 }
-// The same in the cut's own terms: `a` along it, `s` across.
+// The same in the cut's own terms (device px): `a` along it from the bottom-left corner, `s` across.
 func incPt(_ d: Duo, _ a: Double, _ s: Double, _ h: Double) -> V3 {
     coverPt3(d, a * incU.x + s * incN.x, Double(incH) + a * incU.y + s * incN.y, h)
-}
-// What the cut opens onto, drawn over the screen: the Map below the glass, seen through the opening; the cut's walls,
-// each edge dropping from a fine pale lip, red, then darker, down to the Map (only the wall facing the lens, and only as
-// far down as the line of sight over the other edge lets it be seen); and the lips.
-func incisionScene(_ d: Duo, _ c: Cam) -> CIImage {
-    let tipA = incision.tip * incL, deep = incision.deep
-    guard tipA > 1 else { return CIImage.empty() }
-    let eye = camEye(c), N = 160
-    let stops: [(Double, (Double, Double, Double))] = [(0, (0.9, 0.5, 0.5)), (0.06, (0.8, 0.16, 0.2)), (0.4, (0.52, 0.05, 0.09)), (1, (0.17, 0.015, 0.03))]
-    func wall(_ f: Double) -> (Double, Double, Double) {
-        var i = 0
-        while i + 2 < stops.count && f > stops[i + 1].0 { i += 1 }
-        let a = stops[i], b = stops[i + 1], k = min(1, max(0, (f - a.0) / (b.0 - a.0)))
-        return (a.1.0 + (b.1.0 - a.1.0) * k, a.1.1 + (b.1.1 - a.1.1) * k, a.1.2 + (b.1.2 - a.1.2) * k)
-    }
-    func ok(_ ps: [V3]) -> Bool { ps.allSatisfy { depth($0, c) > 30 } }
-    var hole: [([CGPoint], CGColor)] = [], q: [([CGPoint], CGColor)] = [], lips: [([CGPoint], CGColor)] = []
-    let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
-    for i in 0..<N {
-        let a0 = tipA * Double(i) / Double(N), a1 = tipA * Double(i + 1) / Double(N)
-        let g0 = incHalfGap(a0), g1 = incHalfGap(a1)
-        guard g0 > 0.3 || g1 > 0.3 else { continue }
-        let r = [incReach(a0, -1), incReach(a1, -1), incReach(a0, 1), incReach(a1, 1)].map { max(0, $0 - 1) }
-        let o = [incPt(d, a0, -min(g0, r[0]), 0), incPt(d, a1, -min(g1, r[1]), 0), incPt(d, a1, min(g1, r[3]), 0), incPt(d, a0, min(g0, r[2]), 0)]
-        if ok(o) { hole.append((o.map { project($0, c) }, white)) }
-        for side in [-1.0, 1.0] {
-            let ri0 = side < 0 ? r[0] : r[2], ri1 = side < 0 ? r[1] : r[3]
-            guard g0 < ri0, g1 < ri1, deep > 1 else { continue }
-            let l0 = incPt(d, a0, side * g0, 0), l1 = incPt(d, a1, side * g1, 0)
-            guard ok([l0, l1]) else { continue }
-            lips.append(([project(l0, c), project(l1, c)], CGColor(srgbRed: 0.95, green: 0.62, blue: 0.6, alpha: 0.85)))
-            let am = (a0 + a1) / 2, gm = (g0 + g1) / 2, m = incPt(d, am, side * gm, 0)
-            let across = vunit(incPt(d, am, side * (gm - 1), 0) - m), up = vunit(incPt(d, am, side * gm, 1) - m)
-            guard vdot(across, eye - m) > 0 else { continue }
-            let hE = vdot(eye - m, up)
-            guard hE > 0 else { continue }
-            let sNear = vdot(eye - m, across) - 2 * gm * d.scale
-            let vis = sNear > 0 ? min(deep, 2 * gm * hE / sNear) : deep
-            let lam = 0.6 + 0.4 * max(0, vdot(across, vunit(eye - m)))
-            let rows = 16
-            for k in 0..<rows {
-                let h0 = vis * Double(k) / Double(rows), h1 = vis * Double(k + 1) / Double(rows)
-                let cs = [incPt(d, a0, side * g0, -h0), incPt(d, a1, side * g1, -h0), incPt(d, a1, side * g1, -h1), incPt(d, a0, side * g0, -h1)]
-                guard ok(cs) else { continue }
-                let col = wall((h0 + h1) / 2 / 58)
-                q.append((cs.map { project($0, c) }, CGColor(srgbRed: col.0 * lam, green: col.1 * lam, blue: col.2 * lam, alpha: 1)))
-            }
-        }
-    }
-    if hole.isEmpty { return CIImage.empty() }
-    let mask = polys(hole)
-    let floorImg = shade(IncPix.map, 0.7 + 0.3 * (1 - deep / 58))
-    let floor = safeLayer(floorImg, { coverPt3(d, $0, $1, -deep) }, c)
-        .applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: CIImage.empty(), kCIInputMaskImageKey: mask])
-    let p0 = project(incPt(d, tipA * 0.8, 0, 0), c), p1 = project(incPt(d, tipA * 0.8, 2, 0), c)
-    let lw = max(1, min(3 * SS, hypot(Double(p0.x - p1.x), Double(p0.y - p1.y))))
-    return polys(q, lines: lips, width: lw).composited(over: floor).cropped(to: frameRect)
 }
 // A take's frame with a touch on it: "mark|frame|kind|x|y|r|alpha". kind "tap": the soft disc a touch leaves; "ring":
 // a ring of light, for Touch ID's match.
@@ -1628,12 +1760,13 @@ if film == "omfs" {
 
 // Residency: the film for iPhone Duo (drone.swift and the earlier cut) gets a cold open and a new ending from here,
 // on the film's own clock, after the 4.4 s "Meet Residency" card (film/recorder/duo/drone.sh joins them):
-//   0-7.6 s    the folded Duo's cover, close: the app's door ("Evening list.", Scrub in with Touch ID; the take's own
-//              frames), a touch on Scrub in, the system's Touch ID sheet, the match; then the incision, drawn here
-//              and slowed (see "the incision"), the camera low behind the blade; the halves draw back, the Map rises,
-//              and a push into the map cuts on its blur to the earlier film's first close-up of the same map (its
-//              10th frame, 0.33 s in);
-//   61.47 s on the earlier film's last frames of the folded Duo, matched to drone.swift's camera, then a pull back
+//   0-8.9 s    the folded Duo's cover, close: the app's door ("Evening list.", Scrub in with Touch ID; the take's own
+//              frames), a touch on Scrub in, the system's Touch ID sheet, the match; one glide down to the bottom-left
+//              corner, then the app's own incision drawn here in slow motion (see "the incision"), the camera low over
+//              the middle of the cut behind the blade; as the lips part it settles over the Northeast, the halves
+//              fading to the Map beneath, onto the earlier film's own close-up of it at 1.0 s (its 30th frame), where
+//              it cuts, just before that film pulls back to the whole map;
+//   62.1 s on the earlier film's last frames of the folded Duo, matched to drone.swift's camera, then a pull back
 //              that finds the MacBook beside it on the Mac app's own Command center, a sweep of light, the lid down,
 //              and the end card.
 // Phone stills: phone/res-take-000…199 (the live take at 30 fps) and res-cover (drone/cap/cover.png).
@@ -1653,70 +1786,70 @@ if film == "res" {
     }
     meet = Meet(icon: "residency.png", tint: 0xb6b5fc, kicker: "THE MATCH", title: "Residency", line: "Your guide to the Match.")
     cardLen = 4.4
-    // The door, the touch on Scrub in, the Touch ID sheet; then, slowed and flown, the incision: down to the screen's
-    // bottom-left corner as the finger matches, low along the cut behind the blade's light as the screen parts to
-    // either side, red at its edges; up off it as the two halves draw back to the screen's edges like water, and into
-    // the Northeast on the Map beneath, where the film begins.
+    // The door, the touch on Scrub in, the Touch ID sheet and the match; then one glide down to the screen's bottom-left
+    // corner, and the incision in slow motion (the app's 1.5 s over 4.1 s: the blade at a sixth of its speed, the
+    // opening at about half), the camera low over the middle of the cut, behind the blade, the halves to either side;
+    // as the lips part it settles, in one move, down over the Northeast, the halves fading to the Map beneath it, onto
+    // the earlier film's own view at 1.0 s (sharp, just before it pulls back to the whole map), where it cuts.
     let k1 = [K(0, cp(500, 560), kSim(980, dc), 14, -7, dof: 0.8),           // the day: "Evening list."
               K(1.15, cp(520, 760), kSim(1120, dc), 11, -6, dof: 0.7),      // over what is next
               K(1.6, cp(560, 1260), kSim(1750, dc), 9, -5, dof: 0.4),       // back, so the button comes in under it
               K(2.05, cp(330, 1720), kSim(780, dc), 8, -5, dof: 0.9),       // down to Scrub in and its fingerprint
-              K(3.25, cp(590, 980), kSim(1380, dc), 4, -3, dof: 0.6),       // back for the Touch ID sheet
-              K(3.8, cp(330, 1600), kSim(1100, dc), 6, -4, dof: 0.6)]       // toward the corner the cut starts from
-    let cutA = 3.55, cutB = 5.75, openA = 5.75, openB = 6.85, endO = 7.6
-    func tipAt(_ t: Double) -> Double {                                   // slow off the corner, steady, slow into the far one
-        let u = clamp((t - cutA) / (cutB - cutA)); return 0.5 * (u * u * (3 - 2 * u)) + 0.5 * u
+              K(3.25, cp(590, 980), kSim(1380, dc), 4, -3, dof: 0.6)]       // back for the Touch ID sheet
+    let glideA = 3.55, cutA = 4.5, bladeT = 2.2, openT = 1.9
+    let endO = cutA + bladeT + openT + 0.3                               // 8.9: the app's 1500 ms (the Map alone) at 8.6
+    // the app's clock: a sixth of its speed for the blade, then about half for the opening, eased between
+    let rate1 = IncApp.bladeMs / bladeT, rate2 = (1500 - IncApp.bladeMs) / openT
+    func appMs(_ t: Double) -> Double {
+        if t <= cutA { return t < cutA ? -1 : 0 }
+        let n = 240, h = (t - cutA) / Double(n)
+        var m = 0.0
+        for i in 0..<n {
+            let tt = cutA + (Double(i) + 0.5) * h
+            m += h * mix(rate1, rate2, smooth((tt - (cutA + bladeT - 0.25)) / 0.5))
+        }
+        return m
     }
-    func flight(_ t: Double) -> Cam {                                    // low behind the blade, looking along the cut
-        let a = tipAt(t) * incL, d = dc
-        let u = clamp((t - cutA) / (cutB - cutA))                          // gaining on the blade, lower as it goes
-        let back = mix(560, 330, smooth(u)), high = mix(270, 150, smooth(u))
-        let side = 150 * (1 - smoother(u / 0.6))                           // in from one side, onto the line of the cut
-        let eye = incPt(d, a - back, side, high), target = incPt(d, a + mix(260, 40, smooth(u)), side * 0.3, -40)
-        let bank = 0.09 * sin(u * .pi * 1.3)                                   // a little bank, as a drone has
-        let up = (incPt(d, a, 0, 1) - incPt(d, a, 0, 0)) + (incPt(d, a, 1, 0) - incPt(d, a, 0, 0)) * bank
-        return lookCam(eye, target, up, dof: 0.0)
+    // low over the cut, behind the blade, looking along it; steady, no bank
+    func flight(_ t: Double) -> Cam {
+        let u = smoother((t - cutA + 0.15) / (bladeT + 0.9))
+        let s = mix(0, 0.7 * incL, u)
+        let eye = incPt(dc, s - 700, 0, 430), target = incPt(dc, s + 420, 0, 0)
+        return lookCam(eye, target, incPt(dc, s, 0, 1) - incPt(dc, s, 0, 0), dof: 0.0)
     }
-    let over = K(openB, cp(699, 1017), kSim(2950, dc), 1, -1, dof: 0.2).c   // the whole screen, parted
-    let kN = [Key(t: openB, c: over), K(endO, cp(1081, 989), kSim(430, dc), -7, 6, dof: 1.0)]
+    // the earlier film's view at 1.0 s: close over the Northeast, straight down
+    func tune(_ k: String, _ v: Double) -> Double { Double(ProcessInfo.processInfo.environment[k] ?? "") ?? v }
+    let ne = K(endO, cp(tune("NE_X", 1091), tune("NE_Y", 988)), kSim(tune("NE_W", 512), dc), tune("NE_YAW", 9), tune("NE_PITCH", -2), dof: 0).c
+    let settleA = cutA + bladeT - 0.45
     shots.append(Shot(t0: 0, t1: endO, fadeIn: 0) { t in
         var d = dc
         var c: Cam
-        if t < 3.3 {
-            c = camAt(k1, t, ease: 0.55)
-            let f = takeFrame(t)
-            if t > 1.72 && t < 2.2 {                                          // the touch on Scrub in
-                let u = (t - 1.72) / 0.48
-                d.cover = String(format: "mark|%03d|tap|291|1771|%.1f|%.3f", f, 52 + 10 * u, smooth(u / 0.25) * (1 - smooth((u - 0.6) / 0.4)))
-            } else { d.cover = "res-take-" + String(format: "%03d", f) }
+        if t < 3.62 {
+            c = t < glideA ? camAt(k1, t, ease: 0.55) : camMix(camAt(k1, t, ease: 0.55), flight(cutA), smoother((t - glideA) / (cutA + 0.15 - glideA)))
+            if t < 3.3 {
+                let f = takeFrame(t)
+                if t > 1.72 && t < 2.2 {                                      // the touch on Scrub in
+                    let u = (t - 1.72) / 0.48
+                    d.cover = String(format: "mark|%03d|tap|291|1771|%.1f|%.3f", f, 52 + 10 * u, smooth(u / 0.25) * (1 - smooth((u - 0.6) / 0.4)))
+                } else { d.cover = "res-take-" + String(format: "%03d", f) }
+            } else {                                                          // the finger matches: a ring of light on the sheet's fingerprint
+                let u = (t - 3.3) / 0.32
+                d.cover = String(format: "mark|128|ring|256|737|%.1f|%.3f", 70 + 60 * easeOutQuint(u), 1 - smooth(u))
+            }
             return Moment(cam: c, duo: d, focus: "duo")
         }
-        if t < 3.62 {                                                        // the finger matches: a ring of light on the sheet's fingerprint
-            let u = (t - 3.3) / 0.32
-            c = camAt(k1, t, ease: 0.55)
-            d.cover = String(format: "mark|128|ring|256|737|%.1f|%.3f", 70 + 60 * easeOutQuint(u), 1 - smooth(u))
-            return Moment(cam: c, duo: d, focus: "duo")
+        incision = Incision(ms: appMs(t))
+        d.cover = t < cutA ? "res-take-132" : "incision"
+        if t < cutA + 0.15 {
+            c = camMix(camAt(k1, t, ease: 0.55), flight(cutA), smoother((t - glideA) / (cutA + 0.15 - glideA)))
+        } else {
+            c = camMix(flight(t), ne, smoother((t - settleA) / (endO - 1.0 / 30 - settleA)))
         }
-        incision = Incision()
-        incision.tip = t < cutA ? 0 : tipAt(t)
-        incision.wedge = 135 * smooth((t - cutA) / 0.6)
-        incision.open = 1180 * smoother((t - openA) / (openB - openA))
-        incision.glow = smooth((t - cutA + 0.05) / 0.25) * (1 - smooth((t - (cutB - 0.1)) / 0.4))
-        incision.dim = 0.62 * smooth((t - cutA) / 1.6)
-        incision.deep = 58 * (1 - smoother((t - openA) / (openB - openA)))
-        d.cover = "incision"
-        if t < openA {
-            c = camMix(camAt(k1, t, ease: 0.55), flight(max(t, cutA)), smoother((t - 3.62) / 0.75))
-        } else if t < openB {
-            c = camMix(flight(cutB), over, smoother((t - openA) / (openB - openA)))
-        } else { c = camAt(kN, t, ease: 0.55) }
-        let z = t > endO - 0.45 ? zoomSpeed(kN, t, ease: 0.55) * 0.3 : 0
-        let dd = d
-        return Moment(cam: c, duo: d, focus: "duo", zoom: z, over: { cam in incisionScene(dd, cam) })
+        return Moment(cam: c, duo: d, focus: "duo")
     })
     // The ending. drone.swift's camera over the folded phone, 53.65-54.6 s of the earlier film (here 59.5-60.5): the
     // same view of the Duo, turned 18° toward the Mac, is the same picture.
-    let sh = 7.6 - 10.0 / 30, E = 54.2 + sh                             // the earlier film's 0.33 s is here 7.6 s; the join is its 54.2 s
+    let sh = 8.9 - 1.0, E = 54.2 + sh                                     // the earlier film's 1.0 s is here 8.9 s; the join is its 54.2 s
     // the folded Duo standing on the desk beside the MacBook Pro (its scale kept at the earlier film's, for the join)
     var d1 = Duo(pos: V3(x: duoHome.x + 700, y: mbFloorY - duoCY * 0.9, z: duoHome.z), scale: 0.9, yaw: -18, theta: 0, cover: "res-cover")
     d1.floor = mbFloorY
@@ -1738,6 +1871,17 @@ if film == "res" {
     captions = [Caption(t0: 52.95 + sh, t1: 54.45 + sh, text: "Folded or open.")]
     dips = [(0, 0.5)]                                                     // up from black
     endAt = E + 5.6; duration = endAt + 4.8
+}
+
+// A check of the incision alone: INC_TEST="ms,ms,..." writes the screen at those app milliseconds and stops.
+if let list = ProcessInfo.processInfo.environment["INC_TEST"], film == "res" {
+    for v in list.split(separator: ",") {
+        incision = Incision(ms: Double(v)!)
+        let img = incisionTexture()
+        try! ci.writePNGRepresentation(of: img, to: URL(fileURLWithPath: (ProcessInfo.processInfo.environment["INC_OUT"] ?? ".") + "/inc-\(v).png"),
+                                       format: .RGBA8, colorSpace: space)
+    }
+    exit(0)
 }
 
 // MARK: render

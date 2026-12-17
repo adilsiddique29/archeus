@@ -6,19 +6,19 @@
 // rising and falling as the camera goes over, panned the way the camera travels.
 // The film has since grown a "Meet" card, a cold open and a MacBook (stage.swift, `res`): the times here are the earlier
 // film's, and T() places them on the film as it is now. The card (0-4.4 s) gets a chord and two bells; the cold open
-// (4.4-12.0 s) its own sounds: a tick as a finger touches Scrub in and as the Touch ID sheet comes up, a chime as the
+// (4.4-13.3 s) its own sounds: a tick as a finger touches Scrub in and as the Touch ID sheet comes up, a chime as the
 // finger matches, the incision as a long, fine slice drawn across the stereo field the way the cut runs with the
-// camera's flyby under it, the halves parting, air rising as the camera pushes into the map, and a low boom on the cut
-// into the film. After the
+// camera's flyby under it, the lips parting, air settling as the camera comes down over the map, and a soft low note
+// as it reaches the earlier film's own view of it. After the
 // fold, a new chord carries the pull back to the Mac, a chime as it is found, and air into the lid's close.
 // Writes a 48 kHz stereo 16-bit WAV.  Usage: swiftc -O -swift-version 5 duo-score.swift -o duo-score && ./duo-score out.wav [narration-duo]
 import Foundation
 
-// The film opens on its "Meet Residency" card (4.4 s), then the 7.6 s cold open, which takes the place of the earlier
-// film's first 10 frames; from the end card on, it is 5.2 s later again (the MacBook). `shift` moves the sounds written
+// The film opens on its "Meet Residency" card (4.4 s), then the 8.9 s cold open, which takes the place of the earlier
+// film's first second (30 frames); from the end card on, it is 5.2 s later again (the MacBook). `shift` moves the sounds written
 // for the film before it had the card and the longer cold open (when the earlier film ran 176 frames later).
-let card = 4.4, open = 7.6
-let lead = card + open - 10.0 / 30, macHold = 5.2, shift = lead - 176.0 / 30
+let card = 4.4, open = 8.9, cutA = 4.5
+let lead = card + open - 1.0, macHold = 5.2, shift = lead - 176.0 / 30
 func T(_ x: Double) -> Double { x < 54.4 ? x + lead : x + lead + macHold }
 let rate = 48_000.0, duration = T(59.4), beat = 0.7
 let n = Int(duration * rate)
@@ -52,7 +52,7 @@ let chords: [(Double, Double, [Double])] = ([
 ].map { (T($0.0), $0.1, $0.2) } + [
     (0.0, 31, [59, 62, 66, 69]),      // Gmaj9: the card, "Meet Residency"
     (card, 38, [50, 57, 64]),         // the cold open: open fifths, low, over the door
-    (card + 3.55, 35, [50, 57, 62, 66]),   // Bm(add11): the cut
+    (card + cutA, 35, [50, 57, 62, 66]),   // Bm(add11): the cut
     (60.5 + shift, 33, [61, 64, 66, 71]),  // A6/9: back from the phone to the Mac beside it
 ]).sorted { $0.0 < $1.0 }
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
@@ -227,7 +227,7 @@ flyby(T(47.3), T(51.2), 0.36, pan: (0.3, 0.72))              // low over the Com
 air(T(52.25), 1.4, 0.13, rising: true)                    // the pull back to the whole phone
 air(T(52.25), 1.1, 0.05, rising: false)
 // A soft low thump as it lies flat, as it closes, and where the beat lets go.
-for (at, g) in [(T(9.4), 0.19), (T(53.65), 0.13), (T(54.6), 0.17), (card, 0.12), (card + open, 0.26)] {   // and the boom, on the cut into the film
+for (at, g) in [(T(9.4), 0.19), (T(53.65), 0.13), (T(54.6), 0.17), (card, 0.12), (card + open, 0.13)] {   // and a soft one as it reaches the film's own view
     let j0 = Int(at * rate)
     for j in j0..<min(n, j0 + Int(1.2 * rate)) {
         let u = Double(j - j0) / rate
@@ -257,11 +257,12 @@ air(card - 1.5, 1.5, 0.1, rising: true)                         // into the cold
 click(card + 1.78, 0.04)                                        // a touch on Scrub in
 click(card + 2.15, 0.05); bell(card + 2.15, 86, 0.018, 0.25, 0.5)   // the Touch ID sheet comes up
 bell(card + 3.35, 81, 0.045, 0.9, 0.45); bell(card + 3.41, 88, 0.035, 0.9, 0.55)   // the finger matches
-slice(card + 3.5, 2.35, 0.075)                                 // the blade's run, corner to corner, slowed
-flyby(card + 3.5, card + 5.9, 0.3, pan: (0.35, 0.65), lift: 0.9)   // and the camera low behind it
-air(card + 5.7, 1.3, 0.12, rising: false)                      // the halves part
-air(card + 5.75, 1.1, 0.06, rising: true)
-air(card + open - 1.15, 1.15, 0.17, rising: true)              // into the map, and cut
+air(card + 3.55, 1.0, 0.07, rising: true)                      // the glide down to the corner
+slice(card + cutA - 0.05, 2.45, 0.075)                         // the blade's run, corner to corner, slowed
+flyby(card + cutA - 0.1, card + cutA + 2.5, 0.3, pan: (0.35, 0.65), lift: 0.9)   // and the camera low behind it
+air(card + cutA + 1.95, 1.5, 0.12, rising: false)              // the lips spring apart
+air(card + cutA + 2.0, 1.3, 0.06, rising: true)
+air(card + open - 2.2, 2.2, 0.1, rising: false)                // settling down over the map
 // The ending, after the fold: back from the phone to find the Mac, a chime as it is there, air into the lid's close.
 air(61.9 + shift, 1.7, 0.09, rising: true); air(61.9 + shift, 1.3, 0.04, rising: false)
 for (k, m) in [81.0, 85, 88].enumerated() { bell(63.35 + shift + Double(k) * 0.07, m, 0.035, 1.0, 0.35 + 0.15 * Double(k)) }
@@ -271,7 +272,7 @@ air(65.45 + shift, 1.6, 0.09, rising: true); click(65.45 + shift, 0.1); click(65
 // under its own narration). The music ducks under the voice.
 let VOICE: [(Double, String)] = [(1.0, "line-01.wav"), (9.7, "line-02.wav"), (18.1, "line-03.wav"), (23.7, "line-04.wav"),
     (29.2, "line-05.wav"), (34.5, "line-06.wav"), (37.7, "line-07.wav"), (45.5, "line-08.wav"), (51.95, "line-09.wav"),
-    (55.7, "line-13.wav")].map { (T($0.0), $0.1) } + [(0.6, "line-11.wav"), (card + 3.55, "line-12.wav")]
+    (55.7, "line-13.wav")].map { (T($0.0), $0.1) } + [(0.6, "line-11.wav"), (card + cutA - 0.1, "line-12.wav")]
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))
