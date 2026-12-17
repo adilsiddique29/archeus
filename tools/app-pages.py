@@ -193,13 +193,13 @@ def extra(kind, a):
                     'tour-poster.webp?v=20261210g', 'deck-tutor-tour.mp4?v=20261217b', 'Deck Tutor, start to finish', 'tour')
     if kind == 'duofilm':
         return film('film', 'Residency, folded or open.', 'Scrub in with Touch ID and fly down the incision as it opens, then every program on one map and the rest of the app, folded or open on iPhone Duo, and on the Mac. Every screen is the app’s own, with a made-up list.',
-                    'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261217n', 'Residency, folded or open', 'residency-film')
+                    'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261217p', 'Residency, folded or open', 'residency-film')
     if kind == 'dtfilm':
         return film('film', 'Deck Tutor, Mac to iPhone.', 'Today on iPhone Duo, then taught aloud, Recall and ink on the Mac; Sync, and the phone opens on the same slide with the same ink. Every screen is the app’s own, with a made-up deck.',
-                    'deck-tutor-duo-poster.webp?v=20261216a', 'deck-tutor-duo.mp4?v=20261217m', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
+                    'deck-tutor-duo-poster.webp?v=20261216a', 'deck-tutor-duo.mp4?v=20261217p', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
     if kind == 'omfsfilm':
         return film('film', 'OMFS, Mac to iPhone.', 'Record a lecture on the Mac and watch it become slides, then Sync, and play it back on iPhone Duo. Every screen is the app’s own, with a scripted lecture.',
-                    'omfs-duo-poster.webp?v=20261216a', 'omfs-duo.mp4?v=20261217m', 'OMFS, Mac to iPhone', 'omfs-film')
+                    'omfs-duo-poster.webp?v=20261216a', 'omfs-duo.mp4?v=20261217p', 'OMFS, Mac to iPhone', 'omfs-film')
     if kind == 'timefold':
         # the same band as the homepage's (refresh.css), for the two apps that have Timefold
         return ('<section id="timefold" class="tf-home" aria-labelledby="tf-home-title"><div class="tf-home-sky" aria-hidden="true"></div><div class="wrap tf-home-wrap">'

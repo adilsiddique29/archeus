@@ -15,11 +15,13 @@
 import Foundation
 
 // The film opens on its "Meet Residency" card (4.4 s), then the 8.9 s cold open, which takes the place of the earlier
-// film's first second (30 frames); from the end card on, it is 5.2 s later again (the MacBook). `shift` moves the sounds written
+// film's first second (30 frames); from the end card on, it is 12.8 s later again: the MacBook (5.2 s)
+// and the wall of features (7.6 s, stage.swift's "the wall"). `shift` moves the sounds written
 // for the film before it had the card and the longer cold open (when the earlier film ran 176 frames later).
 let card = 4.4, open = 8.9, cutA = 4.5
-let lead = card + open - 1.0, macHold = 5.2, shift = lead - 176.0 / 30
+let lead = card + open - 1.0, macHold = 5.2 + 7.6, shift = lead - 176.0 / 30
 func T(_ x: Double) -> Double { x < 54.4 ? x + lead : x + lead + macHold }
+let wallT = T(54.6) - 7.6                                 // the wall of features, up to the end card
 let rate = 48_000.0, duration = T(59.4), beat = 0.7
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
@@ -53,6 +55,7 @@ let chords: [(Double, Double, [Double])] = ([
     (0.0, 31, [59, 62, 66, 69]),      // Gmaj9: the card, "Meet Residency"
     (card, 38, [50, 57, 64]),         // the cold open: open fifths, low, over the door
     (card + cutA, 35, [50, 57, 62, 66]),   // Bm(add11): the cut
+    (wallT, 35, [57, 62, 66, 73]), (wallT + 0.7, 31, [59, 62, 66, 69]), (wallT + 3.7, 33, [61, 64, 66, 71]),   // the wall, its pull back, all of it
     (60.5 + shift, 33, [61, 64, 66, 71]),  // A6/9: back from the phone to the Mac beside it
 ]).sorted { $0.0 < $1.0 }
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
@@ -60,6 +63,7 @@ let pulseOn = T(9.4), pulseOff = T(54.2), hatsOn = T(13.6), arpOn = T(1.2)
 
 // Sidechain: everything sustained dips a little after each kick.
 func duck(_ t: Double) -> Double {
+    if t >= wallT && t < wallT + 7.8 { return 1 - 0.32 * exp(-(t - wallT).truncatingRemainder(dividingBy: beat) * 9) }
     guard t >= pulseOn && t < pulseOff + 0.6 else { return 1 }
     let tb = (t - pulseOn).truncatingRemainder(dividingBy: beat)
     return 1 - 0.32 * exp(-tb * 9)
@@ -92,7 +96,7 @@ for (i, chord) in chords.enumerated() {
         let t = Double(j) / rate
         guard t > pulseOn - 0.6 && t < duration else { continue }
         let env = smooth((t - max(s, pulseOn - 0.6)) / 0.4) * (t < e ? 1 : exp(-(t - e) / 0.25)) * smooth((t - (pulseOn - 0.6)) / 1.2)
-        let endFade = t > pulseOff ? exp(-(t - pulseOff) / 1.6) : 1
+        let endFade = t >= wallT ? smooth((t - wallT) / 0.5) * (t > wallT + 7.2 ? exp(-(t - wallT - 7.2) / 1.6) : 1) : t > pulseOff ? exp(-(t - pulseOff) / 1.6) : 1
         let x = (sin(2 * .pi * fb * t) + 0.35 * sin(4 * .pi * fb * t)) * 0.11 * env * endFade * duck(t)
         L[j] += x; R[j] += x
     }
@@ -100,7 +104,7 @@ for (i, chord) in chords.enumerated() {
 
 // Kick on every beat, soft hats on the off-beats.
 var t = pulseOn
-while t < pulseOff - 0.01 {
+while t < pulseOff - 0.01 || (t >= wallT && t < wallT + 7.2) {
     let j0 = Int(t * rate)
     for j in j0..<min(n, j0 + Int(0.4 * rate)) {
         let u = Double(j - j0) / rate
@@ -117,6 +121,8 @@ while t < pulseOff - 0.01 {
         }
     }
     t += beat
+    if t >= pulseOff - 0.01 && t < wallT { t = wallT }                       // and again under the wall
+    if t >= wallT + 7.2 { break }
 }
 
 // Bell: sine partials with a quick decay.
@@ -133,7 +139,7 @@ func bell(_ at: Double, _ midi: Double, _ gain: Double, _ decay: Double, _ pan: 
 // Arpeggio in eighths from the first shot, quiet until the question is sent.
 var step = 0
 t = arpOn
-while t < pulseOff - 0.01 {
+while t < pulseOff - 0.01 || (t >= wallT && t < wallT + 7.2) {
     let i = chords.lastIndex(where: { $0.0 <= t + 0.001 })!
     let notes = chords[i].2.map { $0 + 12 }
     let pattern = [0, 2, 1, 3, 2, 1, 3, 2]
@@ -141,6 +147,7 @@ while t < pulseOff - 0.01 {
     let swell = smooth((t - arpOn) / 3) * (t < pulseOn ? 0.62 : 1) * (step % 2 == 0 ? 1 : 0.7)
     bell(t, note, 0.04 * swell, 0.32, step % 2 == 0 ? 0.35 : 0.65)
     step += 1; t += beat / 2
+    if t >= pulseOff - 0.01 && t < wallT { t = wallT }
 }
 // A chime as each title lands.
 for (at, notes) in [(4.75, [76.0, 81]), (9.45, [78.0, 85]), (17.75, [81.0, 86]), (31.75, [78.0, 85]), (37.35, [76.0, 81]), (41.55, [78.0, 83]), (45.05, [76.0, 81]), (52.05, [81.0, 86]), (55.4, [81.0, 88, 93])] {
@@ -267,12 +274,16 @@ air(card + open - 2.2, 2.2, 0.1, rising: false)                // settling down 
 air(61.9 + shift, 1.7, 0.09, rising: true); air(61.9 + shift, 1.3, 0.04, rising: false)
 for (k, m) in [81.0, 85, 88].enumerated() { bell(63.35 + shift + Double(k) * 0.07, m, 0.035, 1.0, 0.35 + 0.15 * Double(k)) }
 air(65.45 + shift, 1.6, 0.09, rising: true); click(65.45 + shift, 0.1); click(65.48 + shift, 0.05)
+// The wall of features: the beat comes back under it; air and a pass as the camera pulls back, a chime as it is all there.
+air(wallT + 0.9, 1.6, 0.12, rising: true); air(wallT + 0.9, 1.8, 0.06, rising: false)
+flyby(wallT + 0.7, wallT + 3.7, 0.2, pan: (0.5, 0.5), lift: 0.7)
+for (k, m) in [81.0, 85, 88].enumerated() { bell(wallT + 3.3 + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.15 * Double(k)) }
 // The narration (duo-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
 // second argument. Missing clips are skipped, so the score builds without a voice too (journey.swift uses these shots
 // under its own narration). The music ducks under the voice.
 let VOICE: [(Double, String)] = [(1.0, "line-01.wav"), (9.7, "line-02.wav"), (18.1, "line-03.wav"), (23.7, "line-04.wav"),
     (29.2, "line-05.wav"), (34.5, "line-06.wav"), (37.7, "line-07.wav"), (45.5, "line-08.wav"), (51.95, "line-09.wav"),
-    (55.7, "line-13.wav")].map { (T($0.0), $0.1) } + [(0.6, "line-11.wav"), (card + cutA - 0.1, "line-12.wav")]
+    (55.7, "line-13.wav")].map { (T($0.0), $0.1) } + [(0.6, "line-11.wav"), (card + cutA - 0.1, "line-12.wav"), (wallT + 0.45, "line-14.wav")]
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))

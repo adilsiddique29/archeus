@@ -161,6 +161,7 @@ func screenInto(_ art: CIImage, _ shot: CIImage, _ mask: CIImage, left: Double, 
     let y = art.extent.height - top - shot.extent.height
     let m = mask.transformed(by: CGAffineTransform(scaleX: shot.extent.width / mask.extent.width, y: shot.extent.height / mask.extent.height))
         .applyingFilter("CIMorphologyMinimum", parameters: ["inputRadius": 1.5])
+        .applyingFilter("CIMaskToAlpha")          // the masks are grey (white is screen), with no alpha of their own
         .transformed(by: CGAffineTransform(translationX: left, y: y))
     return shot.transformed(by: CGAffineTransform(translationX: left, y: y))
         .applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: art, kCIInputMaskImageKey: m]).cropped(to: art.extent)

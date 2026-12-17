@@ -256,6 +256,7 @@ func screenInto(_ art: CIImage, _ shot: CIImage, _ mask: CIImage, left: Double, 
     let y = art.extent.height - top - shot.extent.height
     let m = mask.transformed(by: CGAffineTransform(scaleX: shot.extent.width / mask.extent.width, y: shot.extent.height / mask.extent.height))
         .applyingFilter("CIMorphologyMinimum", parameters: ["inputRadius": 1.5])
+        .applyingFilter("CIMaskToAlpha")          // the masks are grey (white is screen), with no alpha of their own
         .transformed(by: CGAffineTransform(translationX: left, y: y))
     return shot.transformed(by: CGAffineTransform(translationX: left, y: y))
         .applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: art, kCIInputMaskImageKey: m]).cropped(to: art.extent)
@@ -580,7 +581,9 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
         return contact.composited(over: soft).composited(over: shade(glow, 1, alpha: 0.55 * seen)).cropped(to: frameRect)
     }()
     var staticPart = band(sP, sU, sFront)
-    if sees(sP(duoHalfW / 2, H / 2, 0), sFront) {
+    if d.theta < 0.5 {
+        // shut: the inner screen is inside, so it is not drawn (it would show faintly through the cover)
+    } else if sees(sP(duoHalfW / 2, H / 2, 0), sFront) {
         if d.theta >= 179.95 {
             return layer(sheen(innerImg, sFront, sU), { w(V3(x: $0, y: $1, z: 0)) }, c).composited(over: band(fP, fU, fFront, buttons: true)).composited(over: staticPart)
                 .composited(over: shadow).cropped(to: frameRect)
@@ -1924,6 +1927,211 @@ func drawCard(_ ctx: CGContext, _ m: Meet, _ t: Double) {
     drawVignette(ctx)
     ctx.setFillColor(rgb(0x000000, 1 - smooth(t / 0.5))); ctx.fill(full)
 }
+// MARK: the wall
+// Before the end card, everything the app does at once, the way Apple closes each part of a keynote: a wall of tiles,
+// small real screens (the same captures the film uses) and feature names (tools/app-features.py), the app's name in the
+// middle. It opens close on one tile and a single pull back finds the rest. OMFS opens on its twelve units, each with the
+// icon the iPhone app gives it (ios App/Shell/Flavor.swift deckSymbol; the skull and the plate are the app's own
+// drawings). The other icons are the apps' own line icons (film/recorder/wall/icons, from the reader page's set).
+enum TileKind {
+    case shot(String, String, Double, Double, Double)        // label, picture, crop x, y, width (fractions of the picture)
+    case card(String, String)                                // icon, label
+    case name, units
+}
+struct Tile { let c, r, w, h: Double; let kind: TileKind
+    var rect: CGRect { CGRect(x: 56 + c * 152, y: 48 + r * 139.5, width: w * 152 - 16, height: h * 139.5 - 16) } }
+struct Wall { var tiles: [Tile]; var hero: Int; var zoom: Double; var pull: Double; var pullLen: Double; var length: Double }
+var wall: Wall? = nil
+var wallAt = 0.0
+let iconDir = ProcessInfo.processInfo.environment["WALL_ICONS"] ?? (fontsDir + "/../../../film/recorder/wall/icons")
+let units: [(String, String)] = [("skull", "Anatomy"), ("sf:waveform.path.ecg", "Peri-Operative"), ("sf:syringe", "Anesthesia"), ("plate", "Teeth & Titanium"),
+    ("sf:ruler", "Orthognathic"), ("sf:bandage", "Trauma"), ("sf:figure.and.child.holdinghands", "Cleft Lip & Palate"), ("sf:gearshape.2", "TMJ"),
+    ("sf:face.smiling", "Cosmetics"), ("sf:microbe", "Pathology"), ("sf:scissors", "Ablation"), ("sf:puzzlepiece.extension", "Reconstruction")]
+func cards(_ c0: Double, _ r0: Double, _ cols: Int, _ list: [(String, String)]) -> [Tile] {
+    list.enumerated().map { i, x in Tile(c: c0 + 2 * Double(i % cols), r: r0 + Double(i / cols), w: 2, h: 1, kind: .card(x.0, x.1)) }
+}
+if film == "omfs" {
+    wall = Wall(tiles: [
+        Tile(c: 4, r: 0, w: 4, h: 3, kind: .units),
+        Tile(c: 4, r: 3, w: 4, h: 2, kind: .name),
+        Tile(c: 0, r: 0, w: 4, h: 3, kind: .shot("Record a lecture", "mac/record/00250.jpg", 0, 0.02, 1)),
+        Tile(c: 8, r: 0, w: 4, h: 3, kind: .shot("Taught out loud", "mac/teach/00150.jpg", 0.09, 0.08, 0.82)),
+        Tile(c: 0, r: 3, w: 4, h: 2, kind: .shot("Search every slide", "mac/home/00140.jpg", 0.2, 0.25, 0.6)),
+        Tile(c: 8, r: 3, w: 4, h: 2, kind: .shot("Timefold", "phone/tf-book-094.jpg", 0.035, 0.09, 0.865)),
+        Tile(c: 0, r: 5, w: 3, h: 3, kind: .shot("Slides from a lecture", "mac/review/00115.jpg", 0.07, 0.08, 0.51)),
+        Tile(c: 9, r: 5, w: 3, h: 3, kind: .shot("Lectures on iPhone", "phone/om-lecture-play.png", 0.035, 0.12, 0.53)),
+    ] + cards(3, 5, 3, [("ntQuestion", "Quiz and recall"), ("pen", "Mark it up"), ("spark", "Ask archeus"),
+                        ("notes", "Notes that link"), ("book", "Source books"), ("ntClipboard", "Clinical tools"),
+                        ("mic", "Say \u{201C}archeus\u{201D}"), ("sound", "Siri AI"), ("ntLink", "archeus Link")]),
+        hero: 0, zoom: 2.8, pull: 3.0, pullLen: 2.9, length: 9.4)
+}
+if film == "dt" {
+    wall = Wall(tiles: [
+        Tile(c: 0, r: 0, w: 4, h: 3, kind: .shot("Taught out loud", "mac/teach/00150.jpg", 0.09, 0.08, 0.82)),
+        Tile(c: 4, r: 2, w: 4, h: 2, kind: .name),
+        Tile(c: 4, r: 0, w: 4, h: 2, kind: .shot("Quick recall", "mac/recall/00060.jpg", 0.2, 0.15, 0.6)),
+        Tile(c: 8, r: 0, w: 4, h: 3, kind: .shot("Ink on any figure", "mac/zoom/00120.jpg", 0.1, 0.135, 0.76)),
+        Tile(c: 0, r: 3, w: 4, h: 3, kind: .shot("Today\u{2019}s plan", "phone/dt-today.png", 0.0, 0.118, 0.9)),
+        Tile(c: 8, r: 3, w: 4, h: 3, kind: .shot("Sticky notes", "site/mac-note.webp", 0.47, 0.3, 0.53)),
+    ] + cards(4, 4, 2, [("moon", "Hide answers"), ("spark", "Ask archeus"), ("grid", "Practice test folders"), ("sound", "Siri AI")])
+      + cards(0, 6, 6, [("search", "Search every deck"), ("refresh", "Due review"), ("ntChart", "Levels and scores"), ("hi", "Highlight"), ("notes", "Notes pages"), ("book", "Reader view"),
+                        ("text", "Select to ask"), ("mic", "Say \u{201C}archeus\u{201D}"), ("ntBulb", "Vignette me"), ("lock", "Stays on your Mac"), ("ntKey", "Keyboard first"), ("ntLink", "archeus Link")]),
+        hero: 0, zoom: 2.6, pull: 0.7, pullLen: 3.0, length: 7.6)
+}
+if film == "res" {
+    wall = Wall(tiles: [
+        Tile(c: 4, r: 0, w: 4, h: 3, kind: .shot("All 114 programs", "phone/res-map.png", 0.02, 0.355, 0.96)),
+        Tile(c: 3, r: 3, w: 6, h: 2, kind: .name),
+        Tile(c: 0, r: 0, w: 4, h: 3, kind: .shot("Command center", "mac/res-page/00000.jpg", 0.22, 0.0, 0.78)),
+        Tile(c: 8, r: 0, w: 4, h: 3, kind: .shot("Every program, in depth", "hi/program-p072.png", 0, 0.0, 1)),
+        Tile(c: 0, r: 3, w: 3, h: 3, kind: .shot("Compare", "hi/compare.png", 0.0, 0.14, 1)),
+        Tile(c: 9, r: 3, w: 3, h: 3, kind: .shot("Deadlines", "hi/deadlines.png", 0.0, 0.2, 1)),
+        Tile(c: 0, r: 6, w: 3, h: 2, kind: .shot("Externship planner", "hi/externships.png", 0.0, 0.16, 1)),
+        Tile(c: 9, r: 6, w: 3, h: 2, kind: .shot("Rank list", "hi/rank.png", 0.0, 0.145, 1)),
+    ] + cards(3, 5, 3, [("target", "My chances"), ("refresh", "Should I retake?"), ("ntChart", "Scorecard and fit"),
+                        ("calendar", "Calendar"), ("ntMemo", "Letters"), ("ntClipboard", "Checklist"),
+                        ("ntQuestion", "Interview prep"), ("spark", "Siri"), ("grid", "Widgets")]),
+        hero: 0, zoom: 2.6, pull: 0.7, pullLen: 3.0, length: 7.6)
+}
+var shotsEnd = endAt                                      // where the last shot gives way: to the wall, or to the end card
+if let w = wall { wallAt = endAt; endAt += w.length; duration += w.length }
+
+var wallShots: [Int: CGImage] = [:]
+func wallShot(_ i: Int, _ file: String, _ x: Double, _ y: Double, _ w: Double, _ box: CGSize) -> CGImage {
+    if let c = wallShots[i] { return c }
+    let path = file.hasPrefix("site/") ? fontsDir + "/" + file.dropFirst(5) : assets + "/" + file
+    let src = loadImage(path), sw = Double(src.width), cw = w * sw
+    let ch = cw * box.height / box.width, y0 = y * Double(src.height)
+    let part = src.cropping(to: CGRect(x: x * sw, y: y0, width: cw, height: min(ch, Double(src.height) - y0)))!
+    // close tiles keep their detail; the rest are drawn once at twice their size, so the wall stays still and clean
+    let k = min(1, (i == wall!.hero ? 3.0 : 2.0) * box.width / cw)
+    let ow = Int((Double(part.width) * k).rounded()), oh = Int((Double(part.height) * k).rounded())
+    let small = CIImage(cgImage: part).clampedToExtent().applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: k, kCIInputAspectRatioKey: 1])
+    let img = ci.createCGImage(small, from: CGRect(x: 0, y: 0, width: ow, height: oh))!
+    wallShots[i] = img
+    return img
+}
+var iconCache: [String: CGImage] = [:]
+func iconMask(_ name: String) -> CGImage {
+    if let c = iconCache[name] { return c }
+    let img: NSImage
+    if name.hasPrefix("sf:") {
+        guard let s = NSImage(systemSymbolName: String(name.dropFirst(3)), accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 100, weight: .regular)) else { fatalError("no symbol " + name) }
+        img = s
+    } else {
+        guard let s = NSImage(contentsOfFile: iconDir + "/" + name + ".svg") else { fatalError("no icon " + name) }
+        img = s
+    }
+    let k = 320 / max(img.size.width, img.size.height)
+    let w = Int(img.size.width * k), h = Int(img.size.height * k)
+    let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+    img.draw(in: NSRect(x: 0, y: 0, width: w, height: h))
+    NSGraphicsContext.restoreGraphicsState()
+    iconCache[name] = c.makeImage()!
+    return iconCache[name]!
+}
+// An icon in one colour, fitted in a box `s` across centred at (x, y); the context is y up.
+func drawIcon(_ c: CGContext, _ name: String, _ x: Double, _ y: Double, _ s: Double, _ color: CGColor) {
+    let m = iconMask(name), k = s / Double(max(m.width, m.height))
+    let r = CGRect(x: x - Double(m.width) * k / 2, y: y - Double(m.height) * k / 2, width: Double(m.width) * k, height: Double(m.height) * k)
+    c.saveGState(); c.beginTransparencyLayer(in: r, auxiliaryInfo: nil)
+    c.draw(m, in: r); c.setBlendMode(.sourceIn); c.setFillColor(color); c.fill(r)
+    c.endTransparencyLayer(); c.restoreGState()
+}
+func wallText(_ c: CGContext, _ s: String, _ f: CTFont, _ color: CGColor, _ x: Double, _ y: Double, center: Bool = false, maxW: Double = 1e9) {
+    let size = Double(CTFontGetSize(f))
+    let a: [CFString: Any] = [kCTFontAttributeName: f, kCTKernAttributeName: -0.018 * size, kCTForegroundColorAttributeName: color]
+    let l = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, s as CFString, a as CFDictionary))
+    let w = Double(CTLineGetTypographicBounds(l, nil, nil, nil))
+    if w > maxW { FileHandle.standardError.write("too wide: \(s) \(w) > \(maxW)\n".data(using: .utf8)!) }
+    c.textPosition = CGPoint(x: center ? x - w / 2 : x, y: y - size * 0.35)
+    CTLineDraw(l, c)
+}
+let labelFont = font("FKGroteskTrial-Medium.otf", 25), cardFont = font("FKGroteskTrial-Medium.otf", 21), unitFont = font("FKGroteskTrial-Medium.otf", 15)
+let nameFont = font("FKGroteskTrial-Medium.otf", 84)
+let tileFill = grad([(0, 0x1a2436, 1), (1, 0x0d131e, 1)])
+func drawWall(_ ctx: CGContext, _ w: Wall, _ t: Double) {
+    let hero = w.tiles[w.hero].rect, tint = meet!.tint
+    // one move: a slow drift in on the first tile, then back to the whole wall, which never quite stops
+    let e = smoother((t - w.pull) / w.pullLen)
+    let z = exp(mix(log(w.zoom * (1 + 0.012 * t)), log(1 - 0.0035 * max(0, t - w.pull - w.pullLen)), e))
+    // the centre follows the zoom, so the first tile stays where it is in the picture as it shrinks into place
+    let f = (1 / z - 1 / w.zoom) / (1 - 1 / w.zoom), g = clamp(f)
+    let cx = mix(hero.midX, Wd / 2, g), cy = mix(hero.midY, Hd / 2, g)
+    let leave = smooth((t - (w.length - 0.55)) / 0.5)
+    ctx.saveGState()
+    ctx.setAlpha(1 - leave)
+    ctx.translateBy(x: Wd / 2, y: Hd / 2); ctx.scaleBy(x: z, y: z); ctx.translateBy(x: -cx, y: cy - Hd)
+    ctx.interpolationQuality = .high
+    for (i, tile) in w.tiles.enumerated() {
+        let r0 = tile.rect
+        let dist = hypot(r0.midX - hero.midX, r0.midY - hero.midY)
+        let at = i == w.hero ? 0 : w.pull + 0.25 + dist / 1250 * 1.15
+        let a = smooth((t - at) / 0.55)
+        if a <= 0 { continue }
+        let s = i == w.hero ? 1 : mix(0.9, 1, easeOutQuint((t - at) / 1.1))
+        let r = CGRect(x: r0.minX, y: Hd - r0.maxY, width: r0.width, height: r0.height)       // y up
+        ctx.saveGState()
+        ctx.setAlpha(a * (1 - leave))
+        ctx.translateBy(x: r.midX, y: r.midY); ctx.scaleBy(x: s, y: s); ctx.translateBy(x: -r.midX, y: -r.midY)
+        ctx.beginTransparencyLayer(in: r.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
+        let shape = rounded(r, 26)
+        ctx.saveGState(); ctx.addPath(shape); ctx.clip()
+        ctx.drawLinearGradient(tileFill, start: CGPoint(x: r.minX, y: r.maxY), end: CGPoint(x: r.minX, y: r.minY), options: [])
+        switch tile.kind {
+        case .shot(let label, let file, let x, let y, let cw):
+            wallText(ctx, label, labelFont, rgb(0xf5f7fb), r.minX + 24, r.maxY - 32, maxW: r.width - 40)
+            let box = CGRect(x: r.minX + 20, y: r.minY - 2, width: r.width - 40, height: r.height - 60)
+            let img = wallShot(i, file, x, y, cw, box.size)
+            let h = box.width * Double(img.height) / Double(img.width)
+            let pr = CGRect(x: box.minX, y: box.maxY - h, width: box.width, height: h)
+            let pp = rounded(CGRect(x: box.minX, y: box.minY - 40, width: box.width, height: box.height + 40), 14)
+            ctx.saveGState(); ctx.addPath(pp); ctx.clip(); ctx.setFillColor(rgb(0x070b12)); ctx.fill(box)
+            ctx.draw(img, in: pr); ctx.restoreGState()
+            ctx.addPath(pp); ctx.setStrokeColor(rgb(0xffffff, 0.1)); ctx.setLineWidth(1); ctx.strokePath()
+        case .card(let icon, let label):
+            drawIcon(ctx, icon, r.minX + 38, r.maxY - 42, 34, rgb(tint))
+            wallText(ctx, label, cardFont, rgb(0xf5f7fb), r.minX + 22, r.minY + 29, maxW: r.width - 34)
+        case .name:
+            let glow = grad([(0, tint, 0.3), (1, tint, 0.02)])
+            ctx.drawRadialGradient(glow, startCenter: CGPoint(x: r.midX, y: r.midY), startRadius: 0, endCenter: CGPoint(x: r.midX, y: r.midY), endRadius: r.width * 0.62, options: [])
+            let attrs: [CFString: Any] = [kCTFontAttributeName: nameFont, kCTKernAttributeName: -0.035 * 84]
+            let l = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, meet!.title as CFString, attrs as CFDictionary))
+            let tw = Double(CTLineGetTypographicBounds(l, nil, nil, nil)), ic = 96.0, gap = 28.0
+            let x0 = r.midX - (ic + gap + tw) / 2
+            if ic + gap + tw > r.width - 30 { FileHandle.standardError.write("name too wide\n".data(using: .utf8)!) }
+            let ir = CGRect(x: x0, y: r.midY - ic / 2, width: ic, height: ic)
+            ctx.saveGState(); ctx.addPath(rounded(ir, ic * 0.2237)); ctx.clip(); ctx.draw(meetIcon!, in: ir); ctx.restoreGState()
+            ctx.saveGState()
+            ctx.textPosition = CGPoint(x: x0 + ic + gap, y: r.midY - 84 * 0.35)
+            ctx.setTextDrawingMode(.clip); CTLineDraw(l, ctx)
+            let span = tw * 2.35, sh = (span - tw) * (0.12 + 0.55 * smooth((t - at) / 3.4))
+            ctx.drawLinearGradient(sheen, start: CGPoint(x: x0 + ic + gap - sh, y: r.midY), end: CGPoint(x: x0 + ic + gap - sh + span, y: r.midY + span * 0.1),
+                                   options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            ctx.restoreGState()
+        case .units:
+            wallText(ctx, "12 units. 151 topics.", labelFont, rgb(0xf5f7fb), r.minX + 24, r.maxY - 36)
+            let cw = (r.width - 24) / 4, ch = (r.height - 72) / 3
+            for (j, u) in units.enumerated() {
+                let tj = t - 0.35 - 0.12 * Double(j), aj = smooth(tj / 0.45)
+                if aj <= 0 { continue }
+                let x = r.minX + 12 + cw * (Double(j % 4) + 0.5), y = r.maxY - 62 - ch * (Double(j / 4) + 0.5) - 14 * (1 - easeOutQuint(tj / 0.9))
+                ctx.saveGState(); ctx.setAlpha(aj)
+                drawIcon(ctx, u.0, x, y + 14, 42 * mix(0.75, 1, easeOutQuint(tj / 0.8)), rgb(tint))
+                wallText(ctx, u.1, unitFont, rgb(0xdfe5ee), x, y - 30, center: true, maxW: cw - 6)
+                ctx.restoreGState()
+            }
+        }
+        ctx.restoreGState()
+        ctx.addPath(rounded(r.insetBy(dx: 0.5, dy: 0.5), 25.5)); ctx.setStrokeColor(rgb(0xffffff, 0.09)); ctx.setLineWidth(1); ctx.strokePath()
+        ctx.endTransparencyLayer()
+        ctx.restoreGState()
+    }
+    ctx.restoreGState()
+}
 func render(_ ctx: CGContext, _ tt: Double) {
     if let m = meet, tt < cardLen { drawCard(ctx, m, tt); return }
     let t = tt - cardLen
@@ -1933,12 +2141,12 @@ func render(_ ctx: CGContext, _ tt: Double) {
         // A change of shot dips through the dark stage: the old one fades out before its cut, the new one in after
         // it, never the two at once, so no screen's words show through another's. At least 0.5 s from end to end.
         func dip(_ x: Shot) -> Double { x.fadeIn <= 0 ? 0 : max(x.fadeIn, 0.5) }
-        let start = s.t0 - dip(s) / 2, stop = next.map { $0.t0 + dip($0) / 2 } ?? endAt + 0.3
+        let start = s.t0 - dip(s) / 2, stop = next.map { $0.t0 + dip($0) / 2 } ?? shotsEnd + 0.3
         if t < start || t >= stop { continue }
         let aIn = dip(s) <= 0 ? 1 : smooth((t - s.t0) / (dip(s) / 2))
         let aOut = next.map { n in dip(n) <= 0 ? 1 : 1 - smooth((t - (n.t0 - dip(n) / 2)) / (dip(n) / 2)) } ?? 1
         let a = aIn * aOut
-        let fade = t > endAt - 0.4 ? 1 - smooth((t - (endAt - 0.4)) / 0.6) : 1
+        let fade = t > shotsEnd - 0.4 ? 1 - smooth((t - (shotsEnd - 0.4)) / 0.6) : 1
         if a <= 0 || fade <= 0 { continue }
         draw(ctx, picture(s.moment(min(max(t, s.t0), s.t1))), alpha: a * fade)
     }
@@ -1954,6 +2162,7 @@ func render(_ ctx: CGContext, _ tt: Double) {
     for ti in titles where t >= ti.t0 && t < ti.t1 {
         drawLine(ctx, Line(text: ti.text, font: font("FKGroteskTrial-Medium.otf", ti.size), fill: ti.fill, y: ti.y, delay: 0), age: t - ti.t0, out: (t - (ti.t1 - 0.4)) / 0.4)
     }
+    if let w = wall, t >= wallAt, t < endAt { drawWall(ctx, w, t - wallAt) }
     if t >= endAt {
         let age = t - endAt
         drawOrb(ctx, orbEnd.frame(0.35 + age), centerY: 455, sphere: 190 * mix(0.86, 1, easeOutQuint(age / 1.2)), alpha: smooth(age / 0.6))

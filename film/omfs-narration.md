@@ -22,7 +22,8 @@ voice runs alongside them. `stage-score.swift` takes the folder as its third arg
 | 60.2 | The cards turn over to the questions (line-12) | Hold and slide, and they turn over to the questions you asked. |
 | 64.3 | The calendar; a month turns like a page (line-13) | Or leaf back through the months. |
 | 67.6 | Both; it folds, the lid closes (line-09) | On your Mac, and in your pocket. |
-| 73.8 | End card (line-10) | OMFS. On iPhone and Mac. |
+| 73.45 | The wall: the twelve units, then everything (line-15) | Twelve units, from anatomy to reconstruction. And everything you need to learn them. |
+| 83.2 | End card (line-10) | OMFS. On iPhone and Mac. |
 
 The film starts at the Mac with a lecture being recorded (the Deck Tutor film starts on the phone).
 

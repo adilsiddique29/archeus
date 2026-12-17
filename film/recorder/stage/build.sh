@@ -23,15 +23,16 @@ FF=~/Documents/Codex/2026-12-05/all-right/work/film-encoder/imageio_ffmpeg/binar
 NODE=/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node
 export PLAYWRIGHT=/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules/playwright
 FONTS=$R/dist/client/assets
+export WALL_ICONS=$R/film/recorder/wall/icons          # the wall of features: the apps' own icons
 A=$O/$FILM; mkdir -p $A/mac $O/mc
 ln -sfn $DRONE/bezel $A/bezel; mkdir -p $A/orb; ln -sfn $DRONE/orb/orb-end $A/orb/orb-end; ln -sfn $I/cap/phone $A/phone
 
 # The Mac scenes
 if [[ $FILM == dt ]]; then
-  SCENES=(home teach recall zoom); SYNCED=dt-synced; VOICE=narration-dt; OUT=deck-tutor-duo; END=54.0
+  SCENES=(home teach recall zoom); SYNCED=dt-synced; VOICE=narration-dt; OUT=deck-tutor-duo; END=57.2
   for s in $SCENES; do [[ -d $A/mac/$s ]] || (cd $R/film/recorder/tour && $NODE shoot.cjs --scene $s --out $A/mac/$s); done
 else
-  SCENES=(home teach record review); SYNCED=om-synced; VOICE=narration-omfs; OUT=omfs-duo; END=58.2
+  SCENES=(home teach record review); SYNCED=om-synced; VOICE=narration-omfs; OUT=omfs-duo; END=87.6
   : ${OMFS_FILM_DIR:?the folder holding deck/ from omfs/deck.py}; : ${LECTURE_FAKE_DIR:?the folder holding lecture_fake.py}
   for s in $SCENES; do [[ -d $A/mac/$s ]] || (cd $R/film/recorder/omfs && $NODE shoot.cjs --scene $s --out $A/mac/$s); done
 fi

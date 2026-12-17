@@ -50,7 +50,9 @@ mkdir -p $O/st-res/phone $O/st-res/mac/res-page
 ln -sfn $O/bezel $O/st-res/bezel; ln -sfn $O/orb $O/st-res/orb
 for f in door touchid map; do cp $I/cap/res-$f.png $O/st-res/phone/; done
 cp $I/cap/cover.png $O/st-res/phone/res-cover.png
-$FF -loglevel error -y -i $I/cap/res-cut.mp4 -start_number 0 $O/st-res/phone/res-cut-%02d.png
+$FF -loglevel error -y -i $I/cap/res-take.mov -vf fps=30 -start_number 0 $O/st-res/phone/res-take-%03d.png
+ln -sfn $I/hi $O/st-res/hi                                  # the wall of features' small screens
+export WALL_ICONS=$R/film/recorder/wall/icons                # and the apps' own icons
 $FF -loglevel error -y -i $I/cap/res-mac.png -q:v 1 $O/st-res/mac/res-page/00000.jpg
 
 # Renderers and score
@@ -66,24 +68,24 @@ seg seg-b 47.45-59.4
 DUO_NO_CAPTIONS=1 seg seg-j 18.1-25.0
 stg() { $O/stage res $O/st-res $FONTS $2 2>$O/$1.log | $FF -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1200 -r 30 -i - \
           -c:v libx264 -crf 12 -preset slow -tune film -pix_fmt yuv420p $O/$1.mp4 }
-stg res-open 0-6.2
-stg res-end 60.0667-70.45
+stg res-open 0-13.3
+stg res-end 66.5-84.5
 
 # The earlier cuts
 git -C $R show b37ed05:dist/client/assets/residency-duo.mp4 > $O/old-duo.mp4
 git -C $R show b37ed05:dist/client/assets/omfs-journey.mp4 > $O/old-journey.mp4
 V='fps=30,format=yuv420p,settb=AVTB'
 
-# Residency on iPhone Duo, 70.45 s: the cold open 0-6.2 | then, 176 frames later than they were, earlier 0.33-17.77 |
-# glides 17.47-32.2 | earlier 31.9-47.77 | ending 47.47-54.6, which dissolves at its 54.2 s (60.07 s) into the same
-# picture from stage.swift, and on to the Mac and the end card
+# Residency on iPhone Duo, 84.5 s: the card and the cold open 0-13.3 | then, 12.3 s later than they were, earlier
+# 1.0-17.77 | glides 17.47-32.2 | earlier 31.9-47.77 | ending 47.47-54.6, which dissolves at its 54.2 s (66.5 s) into the
+# same picture from stage.swift, and on to the Mac, the wall of features and the end card
 $FF -loglevel error -y -i $O/old-duo.mp4 -i $O/seg-a.mp4 -i $O/seg-b.mp4 -i $O/res-open.mp4 -i $O/res-end.mp4 -i $O/score.wav -filter_complex "\
 [0:v]trim=start_frame=0:end_frame=533,setpts=PTS-STARTPTS,${V}[o1];[0:v]trim=start_frame=957:end_frame=1433,setpts=PTS-STARTPTS,${V}[o2];\
 [1:v]setpts=PTS-STARTPTS,${V}[a];[2:v]setpts=PTS-STARTPTS,${V}[b];\
 [o1][a]xfade=transition=fadeblack:duration=0.3:offset=17.4667[x1];[x1][o2]xfade=transition=fadeblack:duration=0.3:offset=31.9[x2];\
-[x2][b]xfade=transition=fadeblack:duration=0.3:offset=47.4667[x3];[x3]trim=start_frame=10:end_frame=1638,setpts=PTS-STARTPTS,${V}[mid];\
+[x2][b]xfade=transition=fadeblack:duration=0.3:offset=47.4667[x3];[x3]trim=start_frame=30:end_frame=1638,setpts=PTS-STARTPTS,${V}[mid];\
 [3:v]setpts=PTS-STARTPTS,${V}[c];[4:v]setpts=PTS-STARTPTS,${V}[e];[c][mid]concat=n=2:v=1:a=0,${V}[x4];\
-[x4][e]xfade=transition=fade:duration=0.4:offset=60.0667[v]" -map "[v]" -map 5:a \
+[x4][e]xfade=transition=fade:duration=0.4:offset=66.5[v]" -map "[v]" -map 5:a \
   -c:v libx264 -crf 17 -preset slow -tune film -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -shortest $O/residency-duo.mp4
 
 # The journey film plays the Duo film 26.4 s later: its glides replace 44.5-51.4, under its own soundtrack plus one flyby

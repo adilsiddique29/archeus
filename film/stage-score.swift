@@ -18,6 +18,9 @@ struct Plan {
     var voice: [Double]                                  // start of line-01.wav, line-02.wav, ... (negative: not used)
     var ticks: [(Double, Double, Double, Double)] = []   // at, gain, pitch (Hz), pan: a soft haptic tick
     var beat = 0.7, transpose = 0.0, card = 0.0, meetVoice = 0.6   // the card's length; its line is the last in `voice`
+    // the wall of features (stage.swift, "the wall") between the last shot and the end card: everything at or after `wallAt`
+    // moves by `wallLen`; its pull back starts `pull` s in and takes 3 s; its line is `wallVoice`
+    var wallAt = 0.0, wallLen = 0.0, pull = 0.0, wallVoice = "", unitTicks = false
 }
 let Dmaj9: [Double] = [57, 61, 64, 66], Bm9: [Double] = [57, 62, 66, 73], Gmaj9: [Double] = [59, 62, 66, 69]
 let A69: [Double] = [61, 64, 66, 71], Bm7: [Double] = [57, 62, 66, 69], Gmaj7: [Double] = [59, 62, 66, 74]
@@ -39,7 +42,8 @@ let plans: [String: Plan] = [
         clicks: [3.8, 30.5, 36.7],
         voice: [-1, 6.7, 13.0, 17.6, -1, 22.2, 29.0, 0.9, 34.4, 40.7, 0],
         ticks: [(23.8, 0.05, 2600, 0.5)],
-        beat: 0.62, transpose: 2, card: 4.4, meetVoice: 0.6),
+        beat: 0.62, transpose: 2, card: 4.4, meetVoice: 0.6,
+        wallAt: 40.0, wallLen: 7.6, pull: 0.7, wallVoice: "line-12.wav"),
     // OMFS, the lecture first: record (0 s), the words as they are said (2.8), slides from the lecture (9.4), taught aloud
     // (14.6), search (20.6); a slow, even pull back to the whole screen (25.6); it syncs and the recordings come over
     // (30.4); the Mac (38); the lecture plays (39.8); Timefold (46.8 to 62.4): the folded phone lies back flat (to 49.6),
@@ -74,7 +78,8 @@ let plans: [String: Plan] = [
             }
             return k
         }(),
-        beat: 0.8, transpose: -5, card: 4.4, meetVoice: 0.6),
+        beat: 0.8, transpose: -5, card: 4.4, meetVoice: 0.6,
+        wallAt: 68.6, wallLen: 9.4, pull: 3.0, wallVoice: "line-15.wav", unitTicks: true),
 ]
 let film = CommandLine.arguments[1]
 guard let base = plans[film] else { print("film is dt or omfs"); exit(1) }
@@ -82,21 +87,28 @@ guard let base = plans[film] else { print("film is dt or omfs"); exit(1) }
 // come in, and the end card's chord and bells stay as they are.
 let plan: Plan = {
     var p = base
-    let c = base.card, k = base.transpose
+    let c = base.card, k = base.transpose, W = base.wallAt, wl = base.wallLen
     func key(_ m: Double) -> Double { m + k }
     func root(_ m: Double) -> Double { let r = m + k; return r < 30 ? r + 12 : r }
-    p.duration = base.duration + c
-    p.chords = [(0, root(31), Gmaj9.map(key))] + base.chords.enumerated().map { i, ch in
-        i == base.chords.count - 1 ? (ch.0 + c, ch.1, ch.2) : (ch.0 + c, root(ch.1), ch.2.map(key)) }
-    p.pulseOn += c; p.pulseOff += c; p.hatsOn += c; p.arpOn += c
-    p.chimes = [(0.35, [key(81), key(86)])] + base.chimes.enumerated().map { i, ch in
-        i == base.chimes.count - 1 ? (ch.0 + c, ch.1) : (ch.0 + c, ch.1.map(key)) }
-    p.airs = [(c - 1.5, 1.5, 0.11, true)] + base.airs.map { ($0.0 + c, $0.1, $0.2, $0.3) }
-    p.flybys = base.flybys.map { ($0.0 + c, $0.1 + c, $0.2, $0.3, $0.4, $0.5) }
-    p.thumps = [(c, 0.13)] + base.thumps.map { ($0.0 + c, $0.1) }
+    func at(_ t: Double) -> Double { t + c + (t >= W - 0.01 ? wl : 0) }       // the card before, the wall in the way
+    let wall = W + c, back = wall + base.pull, there = back + 2.6             // the wall, its pull back, all of it in view
+    p.duration = base.duration + c + wl
+    p.chords = [(0, root(31), Gmaj9.map(key))] + base.chords.dropLast().map { (at($0.0), root($0.1), $0.2.map(key)) }
+        + [(wall, root(35), Bm9.map(key)), (back, root(31), Gmaj9.map(key)), (there + 0.4, root(33), A69.map(key))]
+        + [base.chords.last!].map { (at($0.0), $0.1, $0.2) }
+    p.pulseOn += c; p.pulseOff += c + wl; p.hatsOn += c; p.arpOn += c
+    p.chimes = [(0.35, [key(81), key(86)])] + base.chimes.dropLast().map { (at($0.0), $0.1.map(key)) }
+        + [(there, [key(81), key(85), key(88)])] + [base.chimes.last!].map { (at($0.0), $0.1) }
+    p.airs = [(c - 1.5, 1.5, 0.11, true)] + base.airs.map { (at($0.0), $0.1, $0.2, $0.3) }
+        + [(back + 0.2, 1.6, 0.12, true), (back + 0.2, 1.8, 0.06, false)]
+    p.flybys = base.flybys.map { ($0.0 + c, $0.1 + c, $0.2, $0.3, $0.4, $0.5) } + [(back, back + 3.0, 0.2, 0.5, 0.5, 0.7)]
+    p.thumps = [(c, 0.13), (there, 0.12)] + base.thumps.map { (at($0.0), $0.1) }
     p.clicks = base.clicks.map { $0 + c }
     p.ticks = base.ticks.map { ($0.0 + c, $0.1, $0.2, $0.3) }
-    p.voice = base.voice.enumerated().map { i, v in i == base.voice.count - 1 ? base.meetVoice : (v < 0 ? -1 : v + c) }
+    if base.unitTicks {                                                       // each unit's icon as it lands (stage.swift: 0.35 s, then every 0.12)
+        for i in 0..<12 { p.ticks.append((wall + 0.45 + 0.12 * Double(i), 0.055, 2000 * pow(2, Double(i) / 12), 0.3 + 0.13 * Double(i % 4))) }
+    }
+    p.voice = base.voice.enumerated().map { i, v in i == base.voice.count - 1 ? base.meetVoice : (v < 0 ? -1 : at(v)) }
     return p
 }()
 let rate = 48_000.0, duration = plan.duration, beat = plan.beat
@@ -279,6 +291,7 @@ for (at, g, f, pan) in plan.ticks {
 // folder given as the third argument. Missing clips are skipped, so the score builds without a voice too. The music
 // ducks under the voice.
 let VOICE: [(Double, String)] = plan.voice.enumerated().map { ($0.element, String(format: "line-%02d.wav", $0.offset + 1)) }.filter { $0.0 >= 0 }
+    + [(plan.wallAt + plan.card + 0.45, plan.wallVoice)]
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))

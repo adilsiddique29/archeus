@@ -17,7 +17,8 @@ voice runs alongside them. `stage-score.swift` takes the folder as its third arg
 | 26.6 | Sync on the cover screen | Press Sync, and your study moves over from your Mac, on your own Wi-Fi. |
 | 33.4 | It opens on the same ink | Open it up, and your ink is right where you left it. |
 | 38.8 | Both on the desk; the Duo folds, the Mac stays open | On your Mac, and in your pocket. |
-| 45.1 | End card | Deck Tutor. On iPhone and Mac. |
+| 44.85 | The wall of features (line-12) | Teach, recall, ask, mark up. Everything you need for boards, in one place. |
+| 52.7 | End card | Deck Tutor. On iPhone and Mac. |
 
 The film starts on the phone and stays at the desk with the Mac open (the OMFS film starts at the Mac and ends with the
 lid closing); line-01 (search) and line-05 ("Then take it with you.") are no longer used.
