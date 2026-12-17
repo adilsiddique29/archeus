@@ -1,0 +1,37 @@
+[
+  {
+    "index": 1,
+    "output": "01.jpg",
+    "src": "01.jpg",
+    "href": "01.jpg",
+    "title": "Unlock on Mac"
+  },
+  {
+    "index": 2,
+    "output": "02.jpg",
+    "src": "02.jpg",
+    "href": "02.jpg",
+    "title": "Open the model selector"
+  },
+  {
+    "index": 3,
+    "output": "03.jpg",
+    "src": "03.jpg",
+    "href": "03.jpg",
+    "title": "Read the worked answer"
+  },
+  {
+    "index": 4,
+    "output": "04.jpg",
+    "src": "04.jpg",
+    "href": "04.jpg",
+    "title": "Save the reasoning on the slide"
+  },
+  {
+    "index": 5,
+    "output": "05.jpg",
+    "src": "05.jpg",
+    "href": "05.jpg",
+    "title": "Resume on the unfolded Duo"
+  }
+]

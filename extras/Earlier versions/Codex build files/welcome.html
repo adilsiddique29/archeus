@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>archeus · Welcome</title>
+<style>
+@font-face {
+  font-family: 'FK Display';
+  src: url('@@DISPLAY@@') format('opentype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'FK Grotesk';
+  src: url('@@GROTESK@@') format('opentype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'FK Grotesk';
+  src: url('@@MEDIUM@@') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'FK Grotesk';
+  src: url('@@BOLD@@') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+@@ORB_CSS@@
+@@WELCOME_CSS@@
+</style>
+</head>
+<body>
+<div id="scene" class="window" data-phase="welcome">
+  <div class="intro" aria-hidden="true">
+    <div class="intro-wash"></div>
+    <div class="signature">
+      <svg viewBox="0 0 420 200" preserveAspectRatio="none" fill="none" focusable="false" aria-hidden="true">
+        <defs>
+          <linearGradient id="metal" x1="27" y1="158" x2="382" y2="29" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#BFB18B"/>
+            <stop offset=".18" stop-color="#FFF5DE"/>
+            <stop offset=".38" stop-color="#EDF3FA"/>
+            <stop offset=".53" stop-color="#ADCEE8"/>
+            <stop offset=".72" stop-color="#FAFCFF"/>
+            <stop offset="1" stop-color="#BDDEFC"/>
+          </linearGradient>
+          <linearGradient id="refraction" x1="318" y1="110" x2="300" y2="154" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#EFD8AB"/>
+            <stop offset=".29" stop-color="#F1DFBD"/>
+            <stop offset=".44" stop-color="#BEDBFF"/>
+            <stop offset=".73" stop-color="#71B5EE"/>
+            <stop offset="1" stop-color="#DEA572"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#metal)">
+        <g id="letters" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+          <path class="ink-stroke ink-h" pathLength="1" d="M35 151C64 135 97 91 107 52C114 25 100 24 91 42C79 67 76 115 65 153C83 120 99 100 116 102C137 105 112 144 125 152C137 160 151 143 162 130"/>
+          <path class="ink-stroke ink-e" pathLength="1" d="M162 130C175 129 193 118 190 105C186 90 169 99 161 118C151 140 163 153 179 153C196 153 209 138 220 122"/>
+          <path class="ink-stroke ink-l1" pathLength="1" d="M220 122C242 94 263 52 253 36C247 25 235 35 229 52C219 81 207 133 220 148C233 161 254 143 265 123"/>
+          <path class="ink-stroke ink-l2" pathLength="1" d="M265 123C286 95 305 54 297 35C291 22 278 33 272 54C261 85 251 137 263 149C276 162 298 141 311 124"/>
+          <path class="ink-stroke ink-o" pathLength="1" d="M311 124C324 105 335 98 348 101C361 105 362 124 350 140C340 154 322 157 314 146C305 133 317 112 331 105C345 98 365 104 384 96"/>
+        </g>
+        </g>
+        <use href="#letters" stroke="url(#refraction)" class="refracted-ink"/>
+      </svg>
+    </div>
+  </div>
+
+  <main class="stage">
+    <div class="optic" aria-hidden="true">
+      <div class="orb" id="orb"></div>
+      <img class="app-badge" id="app-badge" alt="">
+    </div>
+    <section id="welcome" class="copy" aria-labelledby="welcome-title">
+      <h1 id="welcome-title" tabindex="-1" data-rise><span class="sheen">Welcome to <span id="app-name">OMFS</span></span></h1>
+      <ul id="features" class="features"></ul>
+    </section>
+    <section id="overview" class="copy overview" aria-labelledby="overview-title" hidden>
+      <img id="overview-icon" alt="" data-rise>
+      <h2 id="overview-title" tabindex="-1" data-rise></h2>
+      <p id="overview-description" data-rise></p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="switcher">
+      <button type="button" id="app-picker" aria-label="Preview app" aria-controls="app-list" aria-expanded="false">
+        archeus
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+      </button>
+      <div class="app-list" id="app-list" role="group" aria-label="Preview app" hidden>
+        <button type="button" data-app="omfs" aria-pressed="true"><img src="@@ICON_OMFS@@" alt="">OMFS</button>
+        <button type="button" data-app="dent" aria-pressed="false"><img src="@@ICON_DENT@@" alt="">Deck Tutor</button>
+        <button type="button" data-app="classroom" aria-pressed="false"><img src="@@ICON_CLASSROOM@@" alt="">Classroom</button>
+        <button type="button" data-app="clinical" aria-pressed="false"><img src="@@ICON_CLINICAL@@" alt="">Clinical</button>
+        <button type="button" data-app="residency" aria-pressed="false"><img src="@@ICON_RESIDENCY@@" alt="">Residency</button>
+      </div>
+    </div>
+    <button type="button" id="motion-control" title="Replay intro" aria-label="Replay intro">
+      <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1.6 7m-1.6-7V4m0 6h6"/></svg>
+      <span id="motion-label">Replay intro</span>
+    </button>
+    <div class="actions">
+      <button type="button" data-action="continue">Continue</button>
+      <button type="button" data-action="back" hidden>Back to welcome</button>
+    </div>
+  </footer>
+</div>
+<script>
+@@ORB_JS@@
+@@WELCOME_JS@@
+</script>
+</body>
+</html>

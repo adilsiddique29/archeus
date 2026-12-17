@@ -1,0 +1,45 @@
+.archeus-orb {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.archeus-orb__canvas,
+.archeus-orb__still {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  display: block;
+}
+
+.archeus-orb__canvas {
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 280ms ease-out;
+}
+
+.archeus-orb__still {
+  block-size: var(--archeus-orb-size, 58%);
+  max-inline-size: 100%;
+  inline-size: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transition: opacity 280ms ease-out;
+}
+
+.archeus-orb--live > .archeus-orb__canvas {
+  opacity: 1;
+}
+
+.archeus-orb--live > .archeus-orb__still {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archeus-orb__canvas,
+  .archeus-orb__still {
+    transition: none;
+  }
+}
