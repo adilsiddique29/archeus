@@ -1,8 +1,9 @@
 // Original score for the Deck Tutor and OMFS films on Mac and iPhone Duo (stage.swift): synthesized, so there is
 // nothing to license. Built from the Residency film's score (duo-score.swift): the same pad, pulse, bells and air, on
-// each film's own cuts. The beat comes in as the first feature lands (5 s); each shot gets a chord; the camera's pull
-// back from the Mac is a swell into a low hit, the Duo sweeps in on a flyby, opening and folding the phone and closing
-// the lid each settle on a soft click and thump, and the end card gets a last chord, held.
+// each film's own cuts, and each film in its own key and tempo: Deck Tutor quicker and brighter (a whole tone up, 97
+// BPM), OMFS slower and deeper (a fourth down, 75 BPM). Each opens on its "Meet" card: a soft chord and a bell under
+// the icon, air rising into the film and a low hit as it starts; the plans below are on the film's own clock, after
+// the card. The end card keeps one sound for every film: the same held chord and three bells, untransposed.
 // Writes a 48 kHz stereo 16-bit WAV.
 // Usage: swiftc -O -swift-version 5 stage-score.swift -o stage-score && ./stage-score <dt|omfs> out.wav [narration-dt]
 import Foundation
@@ -14,49 +15,53 @@ struct Plan {
     var airs: [(Double, Double, Double, Bool)]          // at, length, gain, rising
     var flybys: [(Double, Double, Double, Double, Double, Double)]   // t0, t1, gain, pan from, pan to, lift
     var thumps: [(Double, Double)]; var clicks: [Double]
-    var voice: [Double]                                  // start of line-01.wav, line-02.wav, ...
+    var voice: [Double]                                  // start of line-01.wav, line-02.wav, ... (negative: not used)
     var ticks: [(Double, Double, Double, Double)] = []   // at, gain, pitch (Hz), pan: a soft haptic tick
+    var beat = 0.7, transpose = 0.0, card = 0.0, meetVoice = 0.6   // the card's length; its line is the last in `voice`
 }
 let Dmaj9: [Double] = [57, 61, 64, 66], Bm9: [Double] = [57, 62, 66, 73], Gmaj9: [Double] = [59, 62, 66, 69]
 let A69: [Double] = [61, 64, 66, 71], Bm7: [Double] = [57, 62, 66, 69], Gmaj7: [Double] = [59, 62, 66, 74]
 let held: [Double] = [57, 61, 64, 69, 76]
 let plans: [String: Plan] = [
-    // Deck Tutor: search, teach, recall, ink (0 to 20.6 s); a slow, even pull back to the whole screen (20.6); its cover syncs (25.6);
-    // the Mac (30.6); it opens on the ink (32.7 to 34.3); Today (37.4); both, the fold (44.2 to 45.5) and the lid
-    // (45.4 to 47.3); end card (48.8).
-    "dt": Plan(duration: 54.0,
-        chords: [(0, 38, Dmaj9), (5.0, 35, Bm9), (11.4, 31, Gmaj9), (16.0, 33, A69), (20.6, 35, Bm7), (25.6, 31, Gmaj7),
-                 (30.6, 33, A69), (32.4, 38, Dmaj9), (37.4, 35, Bm9), (42.6, 31, Gmaj9), (48.8, 38, held)],
-        pulseOn: 5.0, pulseOff: 48.4, hatsOn: 11.4, arpOn: 0.8,
-        chimes: [(4.95, [76, 81]), (11.35, [78, 85]), (25.55, [81, 86]), (34.25, [78, 85]), (37.35, [76, 81]), (49.55, [81, 88, 93])],
-        airs: [(20.6, 2.4, 0.09, true), (20.6, 1.4, 0.05, false), (34.3, 1.5, 0.13, true), (34.3, 1.0, 0.05, false),
-               (45.5, 1.2, 0.08, true), (47.3, 1.6, 0.11, true), (48.8, 1.2, 0.13, true), (49.45, 1.6, 0.09, false)],
-        flybys: [(0.6, 5.2, 0.22, 0.4, 0.6, 0.8), (16.0, 20.4, 0.25, 0.45, 0.55, 0.9), (20.8, 25.6, 0.1, 0.52, 0.48, 0.4),
-                 (25.6, 30.6, 0.23, 0.4, 0.62, 0.9), (37.4, 42.6, 0.25, 0.32, 0.7, 1.0)],
-        thumps: [(5.0, 0.15), (20.6, 0.12), (34.3, 0.15), (45.5, 0.11), (47.3, 0.14), (48.8, 0.16)],
-        clicks: [34.3, 45.5, 47.3],
-        voice: [0.8, 5.5, 11.8, 16.5, 22.4, 26.0, 33.0, 38.0, 43.4, 49.6]),
-    // OMFS: search, teach, record, the words as they are said, slides from the lecture (0 to 25.6 s); a slow, even
-    // pull back to the whole screen (25.6); it syncs and the recordings come over (30.4); the Mac (38); the lecture plays (39.8);
-    // Timefold (46.8 to 62.4): the folded phone lies back flat (to 49.6), opens (49.9 to 51.5) and the camera rises off its
-    // edge as the days scroll by (51.6 to 54.8), skims the cards as they turn over one by one (55.2 to 59.4), and a month
-    // turns like a page (61.1); both, the fold (64.0 to 65.3) and the lid (65.2 to 67.1); end card (68.6).
+    // Deck Tutor, phone first: Today on the folded Duo, it opens (2.2 to 3.8 s); at the Mac, taught aloud (6.2), Recall
+    // (12.6), ink (17.2); the cover syncs (21.8, Sync pressed at 23.8, done at 24.7); the Mac (26.8); it opens on the ink
+    // (28.9 to 30.5); both on the desk, the Duo folds (35.4 to 36.7) and the Mac stays open; end card (40.0).
+    "dt": Plan(duration: 45.2,
+        chords: [(0, 38, Dmaj9), (3.4, 31, Gmaj9), (6.2, 35, Bm9), (12.6, 31, Gmaj9), (17.2, 33, A69), (21.8, 35, Bm7),
+                 (26.8, 31, Gmaj7), (28.6, 33, A69), (33.6, 38, Dmaj9), (40.0, 38, held)],
+        pulseOn: 6.2, pulseOff: 39.6, hatsOn: 12.6, arpOn: 0.6,
+        chimes: [(3.35, [76, 81]), (6.15, [78, 85]), (24.7, [81, 86]), (30.45, [78, 85]), (40.75, [81, 88, 93])],
+        airs: [(2.2, 1.6, 0.12, true), (2.2, 1.0, 0.05, false), (28.9, 1.5, 0.13, true), (28.9, 1.0, 0.05, false),
+               (35.4, 1.3, 0.08, true), (40.0, 1.2, 0.13, true), (40.65, 1.6, 0.09, false)],
+        flybys: [(0.3, 6.0, 0.2, 0.4, 0.6, 0.8), (17.2, 21.6, 0.25, 0.45, 0.55, 0.9), (21.8, 26.6, 0.2, 0.4, 0.62, 0.9),
+                 (33.6, 39.6, 0.25, 0.32, 0.7, 1.0)],
+        thumps: [(3.8, 0.12), (6.2, 0.15), (30.5, 0.13), (36.7, 0.11), (40.0, 0.16)],
+        clicks: [3.8, 30.5, 36.7],
+        voice: [-1, 6.7, 13.0, 17.6, -1, 22.2, 29.0, 0.9, 34.4, 40.7, 0],
+        ticks: [(23.8, 0.05, 2600, 0.5)],
+        beat: 0.62, transpose: 2, card: 4.4, meetVoice: 0.6),
+    // OMFS, the lecture first: record (0 s), the words as they are said (2.8), slides from the lecture (9.4), taught aloud
+    // (14.6), search (20.6); a slow, even pull back to the whole screen (25.6); it syncs and the recordings come over
+    // (30.4); the Mac (38); the lecture plays (39.8); Timefold (46.8 to 62.4): the folded phone lies back flat (to 49.6),
+    // opens (49.9 to 51.5) and the camera rises off its edge as the days scroll by (51.6 to 54.8), skims the cards as they
+    // turn over one by one (55.2 to 59.4), and a month turns like a page (61.1); both, the fold (64.0 to 65.3) and the lid
+    // (65.2 to 67.1); end card (68.6).
     "omfs": Plan(duration: 73.8,
-        chords: [(0, 38, Dmaj9), (5.0, 35, Bm9), (11.0, 31, Gmaj9), (13.8, 33, A69), (20.4, 35, Bm7), (25.6, 31, Gmaj7),
+        chords: [(0, 38, Dmaj9), (2.8, 35, Bm9), (9.4, 31, Gmaj9), (14.6, 33, A69), (20.6, 35, Bm7), (25.6, 31, Gmaj7),
                  (30.4, 33, A69), (38.0, 38, Dmaj9), (39.8, 35, Bm9), (46.8, 31, Gmaj7), (49.8, 33, A69), (55.2, 35, Bm9),
                  (59.4, 38, Dmaj9), (62.4, 31, Gmaj9), (68.6, 38, held)],
-        pulseOn: 5.0, pulseOff: 68.2, hatsOn: 11.0, arpOn: 0.8,
-        chimes: [(4.95, [76, 81]), (10.95, [78, 85]), (20.35, [76, 81]), (30.35, [81, 86]), (34.55, [78, 85]), (39.75, [76, 81]),
+        pulseOn: 2.8, pulseOff: 68.2, hatsOn: 9.4, arpOn: 0.6,
+        chimes: [(2.75, [76, 81]), (9.35, [78, 85]), (20.55, [76, 81]), (30.35, [81, 86]), (34.55, [78, 85]), (39.75, [76, 81]),
                  (51.45, [81, 85, 88]), (59.35, [78, 85]), (69.35, [81, 88, 93])],
         airs: [(25.6, 2.4, 0.09, true), (25.6, 1.4, 0.05, false), (49.6, 2.2, 0.07, true), (51.5, 1.6, 0.1, true),
                (51.5, 1.2, 0.05, false), (60.95, 0.7, 0.07, true), (61.0, 0.9, 0.05, false),
                (65.3, 1.2, 0.08, true), (67.1, 1.6, 0.11, true), (68.6, 1.2, 0.13, true), (69.25, 1.6, 0.09, false)],
-        flybys: [(0.6, 5.2, 0.22, 0.4, 0.6, 0.8), (13.8, 20.2, 0.24, 0.35, 0.68, 0.9), (25.8, 30.4, 0.1, 0.52, 0.48, 0.4),
+        flybys: [(2.8, 9.2, 0.22, 0.4, 0.6, 0.8), (14.6, 20.4, 0.24, 0.35, 0.68, 0.9), (25.8, 30.4, 0.1, 0.52, 0.48, 0.4),
                  (30.4, 38.0, 0.23, 0.45, 0.55, 0.8), (39.8, 46.8, 0.24, 0.35, 0.65, 0.9),
                  (51.4, 55.4, 0.2, 0.5, 0.5, 0.6), (55.0, 59.6, 0.24, 0.3, 0.7, 1.0)],
-        thumps: [(5.0, 0.15), (25.6, 0.12), (49.6, 0.09), (51.5, 0.1), (61.5, 0.07), (65.3, 0.11), (67.1, 0.14), (68.6, 0.16)],
+        thumps: [(2.8, 0.15), (25.6, 0.12), (49.6, 0.09), (51.5, 0.1), (61.5, 0.07), (65.3, 0.11), (67.1, 0.14), (68.6, 0.16)],
         clicks: [51.5, 65.3, 67.1],
-        voice: [0.8, 5.5, 11.2, 14.3, 20.9, 27.0, 31.0, 40.3, 63.2, 69.4, 50.9, 55.8, 59.9],
+        voice: [21.0, 15.1, 0.5, 3.3, 9.9, 27.0, 31.0, 40.3, 63.2, 69.4, 50.9, 55.8, 59.9, 0],
         ticks: {
             var k: [(Double, Double, Double, Double)] = []
             // the days crossing as they scroll: the frames of the take (from 50.9 s) where each day passes the marker
@@ -68,11 +73,33 @@ let plans: [String: Plan] = [
                 k.append((55.6 + Double(f) / 30, 0.055, 2300 * pow(2, Double(i) / 24), 0.3 + 0.4 * Double(i) / 8))
             }
             return k
-        }()),
+        }(),
+        beat: 0.8, transpose: -5, card: 4.4, meetVoice: 0.6),
 ]
 let film = CommandLine.arguments[1]
-guard let plan = plans[film] else { print("film is dt or omfs"); exit(1) }
-let rate = 48_000.0, duration = plan.duration, beat = 0.7
+guard let base = plans[film] else { print("film is dt or omfs"); exit(1) }
+// The film's own clock starts after the card: everything moves by its length, the film's own key and the card's sounds
+// come in, and the end card's chord and bells stay as they are.
+let plan: Plan = {
+    var p = base
+    let c = base.card, k = base.transpose
+    func key(_ m: Double) -> Double { m + k }
+    func root(_ m: Double) -> Double { let r = m + k; return r < 30 ? r + 12 : r }
+    p.duration = base.duration + c
+    p.chords = [(0, root(31), Gmaj9.map(key))] + base.chords.enumerated().map { i, ch in
+        i == base.chords.count - 1 ? (ch.0 + c, ch.1, ch.2) : (ch.0 + c, root(ch.1), ch.2.map(key)) }
+    p.pulseOn += c; p.pulseOff += c; p.hatsOn += c; p.arpOn += c
+    p.chimes = [(0.35, [key(81), key(86)])] + base.chimes.enumerated().map { i, ch in
+        i == base.chimes.count - 1 ? (ch.0 + c, ch.1) : (ch.0 + c, ch.1.map(key)) }
+    p.airs = [(c - 1.5, 1.5, 0.11, true)] + base.airs.map { ($0.0 + c, $0.1, $0.2, $0.3) }
+    p.flybys = base.flybys.map { ($0.0 + c, $0.1 + c, $0.2, $0.3, $0.4, $0.5) }
+    p.thumps = [(c, 0.13)] + base.thumps.map { ($0.0 + c, $0.1) }
+    p.clicks = base.clicks.map { $0 + c }
+    p.ticks = base.ticks.map { ($0.0 + c, $0.1, $0.2, $0.3) }
+    p.voice = base.voice.enumerated().map { i, v in i == base.voice.count - 1 ? base.meetVoice : (v < 0 ? -1 : v + c) }
+    return p
+}()
+let rate = 48_000.0, duration = plan.duration, beat = plan.beat
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
 var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
@@ -251,7 +278,7 @@ for (at, g, f, pan) in plan.ticks {
 // The narration (dt-narration.md, omfs-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the
 // folder given as the third argument. Missing clips are skipped, so the score builds without a voice too. The music
 // ducks under the voice.
-let VOICE: [(Double, String)] = plan.voice.enumerated().map { ($0.element, String(format: "line-%02d.wav", $0.offset + 1)) }
+let VOICE: [(Double, String)] = plan.voice.enumerated().map { ($0.element, String(format: "line-%02d.wav", $0.offset + 1)) }.filter { $0.0 >= 0 }
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))

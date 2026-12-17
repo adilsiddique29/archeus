@@ -9,16 +9,18 @@ voice runs alongside them. `stage-score.swift` takes the folder as its third arg
 
 | Starts at (s) | Over | Line |
 |------|------|------|
-| 0.8 | Search, results and preview | Search every slide in your deck, and land on the one you need. |
-| 5.5 | The slide taught aloud | It teaches each slide out loud, one line at a time. |
-| 11.8 | Recall | Recall asks it back, then brings it round again when it's due. |
-| 16.5 | Ink on the figure | Mark up any figure, right where it matters. |
-| 22.4 | Pull back; the Duo comes in | Then take it with you. |
-| 26.0 | Sync on the cover screen | Press Sync, and your study moves over from your Mac, on your own Wi-Fi. |
-| 33.0 | It opens on the same ink | Open it up, and your ink is right where you left it. |
-| 38.0 | Today | Today shows exactly where to pick up. |
-| 43.4 | Both; it folds, the lid closes | On your Mac, and in your pocket. |
-| 49.6 | End card | Deck Tutor. On iPhone and Mac. |
+| 0.6 | The "Meet Deck Tutor" card (line-11) | Meet Deck Tutor, your study partner for boards. |
+| 5.3 | Today on the folded Duo; it opens (line-08) | Today shows exactly where to pick up. |
+| 11.1 | The slide taught aloud, on the Mac | It teaches each slide out loud, one line at a time. |
+| 17.4 | Recall | Recall asks it back, then brings it round again when it's due. |
+| 22 | Ink on the figure | Mark up any figure, right where it matters. |
+| 26.6 | Sync on the cover screen | Press Sync, and your study moves over from your Mac, on your own Wi-Fi. |
+| 33.4 | It opens on the same ink | Open it up, and your ink is right where you left it. |
+| 38.8 | Both on the desk; the Duo folds, the Mac stays open | On your Mac, and in your pocket. |
+| 45.1 | End card | Deck Tutor. On iPhone and Mac. |
+
+The film starts on the phone and stays at the desk with the Mac open (the OMFS film starts at the Mac and ends with the
+lid closing); line-01 (search) and line-05 ("Then take it with you.") are no longer used.
 
 Picture: `stage.swift` (dt), from the Mac recordings and iPhone Duo screenshots in film/recorder/stage/. Rebuild everything
 with `film/recorder/stage/build.sh dt`.

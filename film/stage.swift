@@ -86,13 +86,14 @@ func drawVignette(_ ctx: CGContext) {
 }
 
 // MARK: type
-enum Fill { case white, soft, sheen }
-struct Line { let text: String; let font: CTFont; let fill: Fill; let y: Double; let delay: Double; var x: Double? = nil }
+enum Fill: Equatable { case white, soft, sheen, tint(UInt32) }
+struct Line { let text: String; let font: CTFont; let fill: Fill; let y: Double; let delay: Double; var x: Double? = nil; var track: Double? = nil }
 // One line of type, centred. White and soft lines arrive a word at a time; sheen lines arrive whole.
 func drawLine(_ ctx: CGContext, _ l: Line, age: Double, out: Double) {
     let size = Double(CTFontGetSize(l.font))
-    let color: CGColor = l.fill == .soft ? rgb(0x8f9bad) : rgb(0xf5f7fb)
-    let attrs: [CFString: Any] = [kCTFontAttributeName: l.font, kCTKernAttributeName: -0.035 * size, kCTForegroundColorAttributeName: color]
+    var color: CGColor = l.fill == .soft ? rgb(0x8f9bad) : rgb(0xf5f7fb)
+    if case .tint(let hex) = l.fill { color = rgb(hex) }
+    let attrs: [CFString: Any] = [kCTFontAttributeName: l.font, kCTKernAttributeName: (l.track ?? -0.035) * size, kCTForegroundColorAttributeName: color]
     let whole = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, l.text as CFString, attrs as CFDictionary))
     var ascent: CGFloat = 0, descent: CGFloat = 0
     let width = Double(CTLineGetTypographicBounds(whole, &ascent, &descent, nil))
@@ -220,6 +221,28 @@ func layer(_ img: CIImage, _ map: @escaping (Double, Double) -> V3, _ c: Cam, li
     return place(lit, quad(rr, map, c)).cropped(to: frameRect)
 }
 
+// The same for a surface the camera flies low over, part of it behind the lens: it goes in tiles, and a tile not wholly
+// in front of the lens is left out (it is out of the picture, under or behind the camera).
+func safeLayer(_ img: CIImage, _ map: @escaping (Double, Double) -> V3, _ c: Cam, light: Double = 1) -> CIImage {
+    let w = Double(img.extent.width), h = Double(img.extent.height)
+    if [map(0, 0), map(w, 0), map(w, h), map(0, h)].allSatisfy({ depth($0, c) > 60 }) { return layer(img, map, c, light: light) }
+    let lit = light == 1 ? img : shade(img, light)
+    var out = CIImage.empty()
+    let nx = 14, ny = 20
+    for i in 0..<nx { for j in 0..<ny {
+        let x0 = w * Double(i) / Double(nx), x1 = w * Double(i + 1) / Double(nx), y0 = h * Double(j) / Double(ny), y1 = h * Double(j + 1) / Double(ny)
+        let r = CGRect(x: x0 - 1.5, y: y0 - 1.5, width: x1 - x0 + 3, height: y1 - y0 + 3).intersection(CGRect(x: 0, y: 0, width: w, height: h))
+        let cs = [map(r.minX, r.minY), map(r.maxX, r.minY), map(r.maxX, r.maxY), map(r.minX, r.maxY)]
+        guard cs.allSatisfy({ depth($0, c) > 60 }) else { continue }
+        let q = cs.map { project($0, c) }
+        if q.allSatisfy({ $0.x < 0 }) || q.allSatisfy({ $0.x > Ws }) || q.allSatisfy({ $0.y < 0 }) || q.allSatisfy({ $0.y > Hs }) { continue }
+        let tile = lit.cropped(to: CGRect(x: r.minX, y: h - r.maxY, width: r.width, height: r.height))
+            .transformed(by: CGAffineTransform(translationX: -r.minX, y: -(h - r.maxY)))
+        out = place(tile, q).cropped(to: frameRect).composited(over: out)
+    } }
+    return out
+}
+
 // MARK: the Duo
 // The real iPhone Duo (iPhone19,4), at the Simulator's 460 px an inch (18.11 px a mm). Apple's tech specs: open it is
 // 164.6 x 117.8 x 5.2 mm (2981 x 2133 px, 94 px deep), folded 84.1 x 117.8 x 11.3 mm. The inner screen (2853 x 2007 px)
@@ -333,6 +356,8 @@ func innerFace(_ name: String) -> CIImage {
     innerFaces[name] = f; return f
 }
 func coverFace(_ name: String) -> CIImage {
+    if name == "incision" { return bake(screenInto(mockOuter, incisionTexture(), coverMask, left: coverLeft, top: coverTop)) }
+    if name.hasPrefix("mark|") { return bake(screenInto(mockOuter, markedShot(name), coverMask, left: coverLeft, top: coverTop)) }
     if let f = coverFaces[name] { return f }
     if coverFaces.count > 3 { coverFaces.removeAll() }
     let f = bake(screenInto(mockOuter, ciImage(phoneFile(name)), coverMask, left: coverLeft, top: coverTop))
@@ -433,6 +458,7 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
     let th = d.theta * .pi / 180
     func rot(_ v: V3) -> V3 { rotY(rotX(rotZ(v, d.roll), d.tilt), d.yaw) }
     func sees(_ p: V3, _ n: V3) -> Bool { vdot(n, eye - p) > 0 }
+    func front(_ ps: [V3]) -> Bool { ps.allSatisfy { depth($0, c) > 30 } }
     let innerImg: CIImage = d.inner.isEmpty ? mockInner : mixed(innerFace(d.inner), d.innerB.isEmpty ? nil : innerFace(d.innerB), d.innerMix)
     let coverImg: CIImage? = d.cover.isEmpty ? nil : mixed(coverFace(d.cover), d.coverB.isEmpty ? nil : coverFace(d.coverB), d.coverMix)
     // the two halves: a point (u from the hinge, v, dd deep) and the world direction of u
@@ -450,12 +476,12 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
             for (z0, z1, lean) in strips {
                 let n = vunit(n0 * (1 - abs(lean) * 0.55) + face * lean)
                 let m = P((a.0 + b.0) / 2, (a.1 + b.1) / 2, T * (z0 + z1) / 2)
-                guard sees(m, n) else { continue }
-                q.append(([P(a.0, a.1, T * z0), P(b.0, b.1, T * z0), P(b.0, b.1, T * z1), P(a.0, a.1, T * z1)].map { project($0, c) },
-                          titanium(n, eye - m)))
+                let corners = [P(a.0, a.1, T * z0), P(b.0, b.1, T * z0), P(b.0, b.1, T * z1), P(a.0, a.1, T * z1)]
+                guard sees(m, n), front(corners) else { continue }
+                q.append((corners.map { project($0, c) }, titanium(n, eye - m)))
             }
             let m = P((a.0 + b.0) / 2, (a.1 + b.1) / 2, 0)
-            if sees(m, vunit(n0 + face)) { e.append(([P(a.0, a.1, 1), P(b.0, b.1, 1)].map { project($0, c) }, chamfer(vunit(n0 + face * 0.7), eye - m))) }
+            if sees(m, vunit(n0 + face)), front([P(a.0, a.1, 1), P(b.0, b.1, 1)]) { e.append(([P(a.0, a.1, 1), P(b.0, b.1, 1)].map { project($0, c) }, chamfer(vunit(n0 + face * 0.7), eye - m))) }
         }
         if buttons {
             // a button: a low box standing off the side, `out` px, between depths d0 and d1
@@ -471,7 +497,7 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
                     ([p(1, 0, d0), p(1, 1, d0), p(1, 1, d1), p(1, 0, d1)], along)]
                 for (f, n) in faces {
                     let m = f.reduce(V3(x: 0, y: 0, z: 0), +) * 0.25
-                    guard sees(m, n) else { continue }
+                    guard sees(m, n), front(f) else { continue }
                     q.append((f.map { project($0, c) }, titanium(n, eye - m)))
                 }
             }
@@ -485,6 +511,7 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
     }
     func backFace(_ P: (Double, Double, Double) -> V3, _ n: V3) -> CIImage {
         let m = P(duoHalfW / 2, H / 2, T)
+        guard front(duoOutline.map { P($0.0, $0.1, T) }) else { return CIImage.empty() }
         return polys([(duoOutline.map { project(P($0.0, $0.1, T), c) } + [project(P(0, H, T), c), project(P(0, 0, T), c)],
                        titanium(n, eye - m, dark: 0.55))])
     }
@@ -533,6 +560,7 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
         for p in flat.reversed() { while upper.count >= 2 && cross(upper[upper.count - 2], upper[upper.count - 1], p) <= 0 { upper.removeLast() }; upper.append(p) }
         let hull = Array(lower.dropLast()) + Array(upper.dropLast())
         guard hull.count >= 3 else { return CIImage.empty() }
+        guard front(hull.map { V3(x: Double($0.x), y: floorY, z: Double($0.y)) }) else { return CIImage.empty() }
         let proj = hull.map { project(V3(x: Double($0.x), y: floorY, z: Double($0.y)), c) }
         // looking down on the floor the shadow is a soft pool; seen edge on, a thin line and fainter
         let n = Double(pts.count)
@@ -583,13 +611,13 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
         for i in 0..<n {
             let a = pts[i], b = pts[i + 1]
             let nn = rot(vunit(a.1 + b.1)), m = w(V3(x: (a.0.x + b.0.x) / 2, y: H / 2, z: (a.0.z + b.0.z) / 2))
-            guard sees(m, nn) else { continue }
-            q.append(([V3(x: a.0.x, y: 0, z: a.0.z), V3(x: b.0.x, y: 0, z: b.0.z), V3(x: b.0.x, y: H, z: b.0.z), V3(x: a.0.x, y: H, z: a.0.z)]
-                        .map { project(w($0), c) }, titanium(nn, eye - m)))
+            let ws = [V3(x: a.0.x, y: 0, z: a.0.z), V3(x: b.0.x, y: 0, z: b.0.z), V3(x: b.0.x, y: H, z: b.0.z), V3(x: a.0.x, y: H, z: a.0.z)].map { w($0) }
+            guard sees(m, nn), front(ws) else { continue }
+            q.append((ws.map { project($0, c) }, titanium(nn, eye - m)))
         }
         for (v, ny) in [(0.0, -1.0), (H, 1.0)] {                // the ends
             let nn = rot(V3(x: 0, y: ny, z: 0)), m = w(V3(x: hinge - r0 * 0.3, y: v, z: 0))
-            guard sees(m, nn) else { continue }
+            guard sees(m, nn), front(pts.map { w(V3(x: $0.0.x, y: v, z: $0.0.z)) }) else { continue }
             let ring = pts.map { project(w(V3(x: $0.0.x, y: v, z: $0.0.z)), c) } + [project(fP(0, v, 0), c), project(sP(0, v, 0), c)]
             q.append((ring, titanium(nn, eye - m, dark: 0.7)))
         }
@@ -601,7 +629,7 @@ func duoSolid(_ d: Duo, _ c: Cam) -> CIImage {
         let left = sheen(innerImg, fFront, fU * -1).cropped(to: CGRect(x: 0, y: 0, width: hinge, height: innerH))
         foldPart = layer(left, { fP(hinge - $0, $1, 0) }, c, light: light).composited(over: foldPart)
     } else if let cov = coverImg {
-        foldPart = layer(sheen(cov, fFront * -1, fU), { fP($0, $1, T) }, c, light: light).composited(over: foldPart)
+        foldPart = safeLayer(sheen(cov, fFront * -1, fU), { fP($0, $1, T) }, c, light: light).composited(over: foldPart)
     } else {
         foldPart = backFace(fP, fFront * -1).composited(over: foldPart)
     }
@@ -623,7 +651,7 @@ func duoLayerOld(_ d: Duo, _ c: Cam) -> CIImage {
     var out = CIImage.empty()
     let coverMap = { (x: Double, y: Double) in w(fold(x - coverHingeX, y + coverDrop, theta)) }
     if theta <= 0.3 || innerImg == nil {
-        return layer(coverImg, coverMap, c, light: light)
+        return safeLayer(coverImg, coverMap, c, light: light)
     }
     let plain = innerImg!
     let right = plain.cropped(to: CGRect(x: hinge, y: 0, width: innerW - hinge, height: innerH)).transformed(by: CGAffineTransform(translationX: -hinge, y: 0))
@@ -1116,7 +1144,8 @@ func zoomBlur(_ img: CIImage, _ amount: Double) -> CIImage {
 // MARK: a moment of the film
 // What is on the stage at one instant. `focus` names the layer the camera focuses on ("mac" or "duo"); the other blurs
 // by its distance from the focal plane. `zoom`: zoom blur, film px. `light`: a sweep of light 0...1 across, if set.
-struct Moment { var cam: Cam; var mac: Mac? = nil; var duo: Duo? = nil; var focus = "mac"; var zoom = 0.0; var light = -1.0; var lightK = 0.22 }
+struct Moment { var cam: Cam; var mac: Mac? = nil; var duo: Duo? = nil; var focus = "mac"; var zoom = 0.0; var light = -1.0; var lightK = 0.22
+                var over: ((Cam) -> CIImage)? = nil }   // drawn over the Duo, before its focus: the incision's cut walls
 func picture(_ m: Moment) -> CIImage {
     let c = m.cam
     var layers: [(Double, CIImage)] = []
@@ -1133,6 +1162,7 @@ func picture(_ m: Moment) -> CIImage {
     }
     if let duo = m.duo {
         var img = duoLayer(duo, c)
+        if let o = m.over { img = o(c).composited(over: img) }
         let ctr = duoWorld(duo)(V3(x: hinge, y: duoCY, z: 0))
         if m.focus == "duo" {
             let w = duoWorld(duo)
@@ -1182,6 +1212,203 @@ func zoomSpeed(_ keys: [Key], _ t: Double, ease: Double = 0.35) -> Double {
     return abs(log(b / a)) * Wd / 2
 }
 
+// MARK: the incision (Residency's cold open)
+// The app's own opening, slowed and flown through. Once Touch ID matches, a point of light runs corner to corner across
+// the cover screen, bottom left to top right, as the app's own streak does; behind it the screen, dimmed to the app's
+// dark blue, parts like tissue along a red-edged cut, its two edges dropping as walls into the screen onto the Map
+// beneath; then the halves draw back to the screen's edges and the Map rises to the glass. The screen before the cut
+// and the Map are the take's own frames (132 and 199); the cut is drawn here, not taken from the 30 fps capture, so it
+// can run slowly and be flown down, the camera low over the middle of the cut, behind the blade.
+struct Incision { var tip = 0.0, wedge = 0.0, open = 0.0, glow = 0.0, dim = 0.0, deep = 58.0 }   // tip: how far along
+var incision = Incision()                                // (0...1); wedge: half the gap behind it; open: both halves drawn back
+let incW = 1398, incH = 2034
+let incL = hypot(Double(incW), Double(incH))
+let incU = (x: Double(incW) / incL, y: -Double(incH) / incL)              // along the cut
+let incN = (x: Double(incH) / incL, y: Double(incW) / incL)               // across it, toward the lower right
+func rgbaPixels(_ path: String) -> [Float] {
+    let img = loadImage(path)
+    var buf = [UInt8](repeating: 0, count: incW * incH * 4)
+    buf.withUnsafeMutableBytes { b in
+        let c = CGContext(data: b.baseAddress, width: incW, height: incH, bitsPerComponent: 8, bytesPerRow: incW * 4, space: space,
+                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        c.draw(img, in: CGRect(x: 0, y: 0, width: incW, height: incH))
+    }
+    return buf.map { Float($0) / 255 }
+}
+enum IncPix { static let door = rgbaPixels(phoneFile("res-take-132")); static let map = ciImage(phoneFile("res-take-199")) }   // loaded when first used
+func incHalfGap(_ a: Double) -> Double {
+    let tipA = incision.tip * incL
+    guard a <= tipA, incision.tip > 0 else { return 0 }
+    return incision.wedge * smooth((tipA - a) / 520) * smooth(a / 120 + 0.3) + incision.open
+}
+// How far across the cut (either way) the screen goes at `a` along it.
+func incReach(_ a: Double, _ side: Double) -> Double {
+    side > 0 ? min((Double(incW) - a * incU.x) / incN.x, (-a * incU.y) / incN.y)
+             : min(a * incU.x / incN.x, (Double(incH) + a * incU.y) / incN.y)
+}
+func incisionTexture() -> CIImage {
+    let W = incW, H = incH, tipA = incision.tip * incL, open = incision.open, gl = incision.glow, dim = incision.dim
+    let tx = tipA * incU.x, ty = Double(H) + tipA * incU.y
+    var out = [UInt8](repeating: 255, count: W * H * 4)
+    IncPix.door.withUnsafeBufferPointer { D in out.withUnsafeMutableBufferPointer { O in
+        func at(_ x: Double, _ y: Double) -> (Double, Double, Double)? {
+            if x < 0 || y < 0 || x > Double(W) || y > Double(H) { return nil }
+            let fx = min(Double(W) - 1.001, max(0, x - 0.5)), fy = min(Double(H) - 1.001, max(0, y - 0.5))
+            let ix = Int(fx), iy = Int(fy), u = fx - Double(ix), v = fy - Double(iy)
+            let i00 = (iy * W + ix) * 4, i10 = i00 + 4, i01 = i00 + W * 4, i11 = i01 + 4
+            func ch(_ k: Int) -> Double {
+                (Double(D[i00 + k]) * (1 - u) + Double(D[i10 + k]) * u) * (1 - v) + (Double(D[i01 + k]) * (1 - u) + Double(D[i11 + k]) * u) * v
+            }
+            return (ch(0), ch(1), ch(2))
+        }
+        func tint(_ c: (Double, Double, Double), _ k: Double, _ t: (Double, Double, Double)) -> (Double, Double, Double) {
+            (c.0 + (t.0 - c.0) * k, c.1 + (t.1 - c.1) * k, c.2 + (t.2 - c.2) * k)
+        }
+        let navy = (0.036, 0.068, 0.13), blood = (0.72, 0.07, 0.11), deepRed = (0.30, 0.02, 0.04), score = (0.55, 0.05, 0.09)
+        for y in 0..<H {
+            for x in 0..<W {
+                let px = Double(x) + 0.5, py = Double(y) + 0.5, ry = py - Double(H)
+                let a = px * incU.x + ry * incU.y, d = px * incN.x + ry * incN.y
+                let o = (y * W + x) * 4
+                let g = incHalfGap(a)
+                var c: (Double, Double, Double)
+                if g < 0.02 || abs(d) > g {
+                    // the screen, drawn back from the cut: most near it, as tissue gives; the rest goes with its half
+                    let sd = d > 0 ? 1.0 : -1.0, e = abs(d) - g, gw = max(0, g - open)
+                    let back = g < 0.02 ? 0 : open + gw * exp(-e / 190)
+                    if let s0 = at(px - sd * incN.x * back, py - sd * incN.y * back) {
+                        c = tint(s0, dim, navy)
+                        // light from the blade's pool, across the dimmed screen
+                        let dx = px - tx, dy = py - ty
+                        let pool = gl * exp(-(dx * dx + dy * dy) / (2 * 420 * 420))
+                        c = (c.0 + 0.05 * pool, c.1 + 0.11 * pool, c.2 + 0.2 * pool)
+                        if g >= 0.02 {
+                            let w = min(1, gw / 10 + open / 10)
+                            c = tint(c, 0.9 * w * exp(-e / 5), blood)              // the cut edge, red
+                            c = tint(c, 0.35 * w * exp(-e / 22), deepRed)          // reddening into the tissue
+                        } else if incision.tip > 0 && a <= tipA {
+                            c = tint(c, 0.9 * exp(-d * d / 1.4), score)            // scored, not yet open
+                        }
+                    } else { c = (0.06, 0.01, 0.02) }
+                } else { c = (0.06, 0.01, 0.02) }                                   // the cut (the floor is drawn over it)
+                if gl > 0 {
+                    let dx = px - tx, dy = py - ty, r2 = dx * dx + dy * dy
+                    var lit = 0.0
+                    if r2 < 90000 { lit += 1.5 * exp(-r2 / 160) + 0.38 * exp(-r2 / 5200) }
+                    if a > tipA && a < tipA + 1000 { lit += 0.5 * (1 - (a - tipA) / 1000) * exp(-d * d / 1.8) }   // the streak ahead
+                    c = (c.0 + gl * 0.82 * lit, c.1 + gl * 0.92 * lit, c.2 + gl * 1.0 * lit)
+                }
+                O[o] = UInt8(max(0, min(255, c.0 * 255))); O[o + 1] = UInt8(max(0, min(255, c.1 * 255))); O[o + 2] = UInt8(max(0, min(255, c.2 * 255)))
+            }
+        }
+    } }
+    let provider = CGDataProvider(data: Data(out) as CFData)!
+    let cg = CGImage(width: W, height: H, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: W * 4, space: space,
+                     bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil,
+                     shouldInterpolate: true, intent: .defaultIntent)!
+    return CIImage(cgImage: cg)
+}
+// A point of the cover screen (its px, top-left origin) `h` above the glass (negative: into it), in the world.
+func coverPt3(_ d: Duo, _ x: Double, _ y: Double, _ h: Double) -> V3 {
+    realDuo ? duoWorld(d)(fold3(coverLeft + x, coverTop + y, d.theta, duoT + h))
+            : duoWorld(d)(fold(88 + x - coverHingeX, 80 + y + coverDrop, d.theta, back: -h))
+}
+// The same in the cut's own terms: `a` along it, `s` across.
+func incPt(_ d: Duo, _ a: Double, _ s: Double, _ h: Double) -> V3 {
+    coverPt3(d, a * incU.x + s * incN.x, Double(incH) + a * incU.y + s * incN.y, h)
+}
+// What the cut opens onto, drawn over the screen: the Map below the glass, seen through the opening; the cut's walls,
+// each edge dropping from a fine pale lip, red, then darker, down to the Map (only the wall facing the lens, and only as
+// far down as the line of sight over the other edge lets it be seen); and the lips.
+func incisionScene(_ d: Duo, _ c: Cam) -> CIImage {
+    let tipA = incision.tip * incL, deep = incision.deep
+    guard tipA > 1 else { return CIImage.empty() }
+    let eye = camEye(c), N = 160
+    let stops: [(Double, (Double, Double, Double))] = [(0, (0.9, 0.5, 0.5)), (0.06, (0.8, 0.16, 0.2)), (0.4, (0.52, 0.05, 0.09)), (1, (0.17, 0.015, 0.03))]
+    func wall(_ f: Double) -> (Double, Double, Double) {
+        var i = 0
+        while i + 2 < stops.count && f > stops[i + 1].0 { i += 1 }
+        let a = stops[i], b = stops[i + 1], k = min(1, max(0, (f - a.0) / (b.0 - a.0)))
+        return (a.1.0 + (b.1.0 - a.1.0) * k, a.1.1 + (b.1.1 - a.1.1) * k, a.1.2 + (b.1.2 - a.1.2) * k)
+    }
+    func ok(_ ps: [V3]) -> Bool { ps.allSatisfy { depth($0, c) > 30 } }
+    var hole: [([CGPoint], CGColor)] = [], q: [([CGPoint], CGColor)] = [], lips: [([CGPoint], CGColor)] = []
+    let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+    for i in 0..<N {
+        let a0 = tipA * Double(i) / Double(N), a1 = tipA * Double(i + 1) / Double(N)
+        let g0 = incHalfGap(a0), g1 = incHalfGap(a1)
+        guard g0 > 0.3 || g1 > 0.3 else { continue }
+        let r = [incReach(a0, -1), incReach(a1, -1), incReach(a0, 1), incReach(a1, 1)].map { max(0, $0 - 1) }
+        let o = [incPt(d, a0, -min(g0, r[0]), 0), incPt(d, a1, -min(g1, r[1]), 0), incPt(d, a1, min(g1, r[3]), 0), incPt(d, a0, min(g0, r[2]), 0)]
+        if ok(o) { hole.append((o.map { project($0, c) }, white)) }
+        for side in [-1.0, 1.0] {
+            let ri0 = side < 0 ? r[0] : r[2], ri1 = side < 0 ? r[1] : r[3]
+            guard g0 < ri0, g1 < ri1, deep > 1 else { continue }
+            let l0 = incPt(d, a0, side * g0, 0), l1 = incPt(d, a1, side * g1, 0)
+            guard ok([l0, l1]) else { continue }
+            lips.append(([project(l0, c), project(l1, c)], CGColor(srgbRed: 0.95, green: 0.62, blue: 0.6, alpha: 0.85)))
+            let am = (a0 + a1) / 2, gm = (g0 + g1) / 2, m = incPt(d, am, side * gm, 0)
+            let across = vunit(incPt(d, am, side * (gm - 1), 0) - m), up = vunit(incPt(d, am, side * gm, 1) - m)
+            guard vdot(across, eye - m) > 0 else { continue }
+            let hE = vdot(eye - m, up)
+            guard hE > 0 else { continue }
+            let sNear = vdot(eye - m, across) - 2 * gm * d.scale
+            let vis = sNear > 0 ? min(deep, 2 * gm * hE / sNear) : deep
+            let lam = 0.6 + 0.4 * max(0, vdot(across, vunit(eye - m)))
+            let rows = 16
+            for k in 0..<rows {
+                let h0 = vis * Double(k) / Double(rows), h1 = vis * Double(k + 1) / Double(rows)
+                let cs = [incPt(d, a0, side * g0, -h0), incPt(d, a1, side * g1, -h0), incPt(d, a1, side * g1, -h1), incPt(d, a0, side * g0, -h1)]
+                guard ok(cs) else { continue }
+                let col = wall((h0 + h1) / 2 / 58)
+                q.append((cs.map { project($0, c) }, CGColor(srgbRed: col.0 * lam, green: col.1 * lam, blue: col.2 * lam, alpha: 1)))
+            }
+        }
+    }
+    if hole.isEmpty { return CIImage.empty() }
+    let mask = polys(hole)
+    let floorImg = shade(IncPix.map, 0.7 + 0.3 * (1 - deep / 58))
+    let floor = safeLayer(floorImg, { coverPt3(d, $0, $1, -deep) }, c)
+        .applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: CIImage.empty(), kCIInputMaskImageKey: mask])
+    let p0 = project(incPt(d, tipA * 0.8, 0, 0), c), p1 = project(incPt(d, tipA * 0.8, 2, 0), c)
+    let lw = max(1, min(3 * SS, hypot(Double(p0.x - p1.x), Double(p0.y - p1.y))))
+    return polys(q, lines: lips, width: lw).composited(over: floor).cropped(to: frameRect)
+}
+// A take's frame with a touch on it: "mark|frame|kind|x|y|r|alpha". kind "tap": the soft disc a touch leaves; "ring":
+// a ring of light, for Touch ID's match.
+func markedShot(_ name: String) -> CIImage {
+    let f = name.split(separator: "|").map(String.init)
+    let base = ciImage(phoneFile("res-take-" + f[1]))
+    let x = Double(f[3])!, y = Double(f[4])!, r = Double(f[5])!, a = Double(f[6])!
+    let over = cgImage(incW, incH) { c in
+        let rect = CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
+        if f[2] == "tap" {
+            c.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.34 * a)); c.fillEllipse(in: rect)
+            c.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.5 * a)); c.setLineWidth(3); c.strokeEllipse(in: rect.insetBy(dx: 1.5, dy: 1.5))
+        } else {
+            c.setShadow(offset: .zero, blur: 26, color: CGColor(srgbRed: 0.45, green: 0.75, blue: 1, alpha: a))
+            c.setStrokeColor(CGColor(srgbRed: 0.62, green: 0.84, blue: 1, alpha: a)); c.setLineWidth(5); c.strokeEllipse(in: rect)
+        }
+    }
+    return over.composited(over: base).cropped(to: base.extent)
+}
+// A camera that looks from `eye` at `target` with `up` the way up in the picture (for flying low over a surface).
+func lookCam(_ eye: V3, _ target: V3, _ up: V3, dof: Double, ox: Double = 0, oy: Double = 0) -> Cam {
+    let f = vunit(target - eye)
+    let pitch = asin(max(-1, min(1, -f.y))) * 180 / .pi, yaw = atan2(f.x, -f.z) * 180 / .pi
+    let u = rotX(rotY(up, yaw), pitch)
+    var roll = (-Double.pi / 2 - atan2(u.y, u.x)) * 180 / .pi
+    while roll > 180 { roll -= 360 }
+    while roll <= -180 { roll += 360 }
+    return Cam(at: target, k: F / sqrt(vdot(target - eye, target - eye)), yaw: yaw, pitch: pitch, roll: roll, ox: ox, oy: oy, dof: dof)
+}
+// Two cameras mixed, `e` of the way from a to b: angles the short way round, the distance in log space.
+func camMix(_ a: Cam, _ b: Cam, _ e: Double) -> Cam {
+    func ang(_ x: Double, _ y: Double) -> Double { var d = y - x; while d > 180 { d -= 360 }; while d < -180 { d += 360 }; return x + d * e }
+    return Cam(at: vmix(a.at, b.at, e), k: exp(mix(log(a.k), log(b.k), e)), yaw: ang(a.yaw, b.yaw), pitch: mix(a.pitch, b.pitch, e),
+               roll: ang(a.roll, b.roll), ox: mix(a.ox, b.ox, e), oy: mix(a.oy, b.oy, e), dof: mix(a.dof, b.dof, e))
+}
+
 // MARK: the films
 struct Caption { let t0, t1: Double; let text: String; var top = false }
 struct Title { let t0, t1: Double; let text: String; let fill: Fill; let y: Double; let size: Double }
@@ -1192,6 +1419,11 @@ var titles: [Title] = []
 var endAt = 0.0, duration = 0.0, appName = ""
 // dips: moments where the frame goes briefly to black (t, half-length)
 var dips: [(Double, Double)] = []
+// The card the film opens on, before everything else (`cardLen` s): the app's icon, the stage it is for, its name, and
+// what it is, held while the narrator says "Meet …". The film's own clock starts when it ends.
+struct Meet { let icon: String; let tint: UInt32; let kicker: String; let title: String; let line: String }
+var meet: Meet? = nil
+var cardLen = 0.0
 
 // Where things stand: the Mac at the origin, its hinge along x; the Duo upright to its right, a little nearer the lens.
 let mac0 = Mac(pos: V3(x: 0, y: 0, z: 0))
@@ -1214,104 +1446,102 @@ func glide(_ t0: Double, _ t1: Double, fadeIn: Double = 0.3, _ keys: [Key], ease
 if film == "dt" {
     macApp = "archeus Deck Tutor"; macMenus = ["Edit", "View", "Window", "Help"]; macTitle = "archeus Deck Tutor"
     appName = "Deck Tutor"
-    // the Duo at the MacBook's scale (15 px a mm, its own 18.11), standing on the desk to its right, as in the OMFS film
+    meet = Meet(icon: "deck-tutor.png", tint: 0xb2acfa, kicker: "BOARDS", title: "Deck Tutor", line: "Your study partner for boards.")
+    cardLen = 4.3; dips = [(0, 0.5)]
+    // Phone first: the evening, the Duo standing folded on the desk with the Mac shut beside it; it opens on Today. Then
+    // the deep work at the Mac (taught aloud, Recall, ink), the sync from the cover, the ink on the phone, and both on the
+    // desk from the other side as the Duo folds; the Mac stays open. (The OMFS film starts at the Mac recording a lecture
+    // and ends with the lid coming down.)
     let sR = mmPx / 18.11
-    var d0 = Duo(pos: V3(x: 3800, y: mbFloorY - duoCY * sR, z: 700), scale: sR, yaw: -18, theta: 0, inner: "dt-reader-ink", cover: "dt-cover-sync")
+    var d0 = Duo(pos: V3(x: 3800, y: mbFloorY - duoCY * sR, z: 700), scale: sR, yaw: -18, theta: 0, inner: "dt-today", cover: "dt-cover-today")
     d0.floor = mbFloorY
-    // 1. Search every slide: the search box, then what it finds, with its preview
-    shots.append(glide(0, 5.0, fadeIn: 0, [K(0, MP(640, 260), kPage(1220), 3, 4, dof: 0.6), K(2.4, MP(640, 300), kPage(1060), 3, 4, dof: 0.7), K(5.0, MP(640, 455), kPage(860), 2, 2, dof: 0.8)]) { t, c in
-        Moment(cam: c, mac: shows("home", t, 0, -0.8)) })
-    // 2. It teaches the slide aloud: the bullets lit as they are said, the words beneath
-    shots.append(glide(5.0, 11.4, [K(5.0, MP(640, 360), kPage(1060), -9, 5, dof: 0.8), K(11.4, MP(640, 400), kPage(1120), -3, 2, dof: 0.8)]) { t, c in
-        Moment(cam: c, mac: shows("teach", t, 5.0, 1.0)) })
+    var shut = mac0; shut.lid = 0; shut.on = 0
+    // 1. Today on the cover, close; it opens, and Today fills the inner screen
+    let k1 = [K(0, duoCoverPt(d0, 560, 520), kSim(1250, d0), 12, 4, dof: 0.8), K(1.9, duoCoverPt(d0, 640, 760), kSim(1500, d0), 10, 3, dof: 0.7),
+              K(3.4, duoInnerPt(d0, 1426, 1003), kSim(3600, d0), 6, 5, dof: 0.4), K(6.2, duoInnerPt(d0, 760, 800), kSim(2050, d0), 11, 3, dof: 0.7)]
+    shots.append(glide(0, 6.2, fadeIn: 0, k1) { t, c in
+        var d = d0; d.theta = 180 * smoother((t - 2.2) / 1.6)
+        return Moment(cam: c, mac: shut, duo: d, focus: "duo") })
+    // 2. At the Mac: it teaches the slide aloud, the bullets lit as they are said
+    shots.append(glide(6.2, 12.6, fadeIn: 0.5, [K(6.2, MP(640, 360), kPage(1060), -9, 5, dof: 0.8), K(12.6, MP(640, 400), kPage(1120), -3, 2, dof: 0.8)]) { t, c in
+        Moment(cam: c, mac: shows("teach", t, 6.2, 1.0)) })
     // 3. Recall: the card, its answer, the grade and when it comes back
-    shots.append(glide(11.4, 16.0, [K(11.4, MP(640, 250), kPage(740), 11, -6, dof: 0.9), K(16.0, MP(640, 290), kPage(800), 4, -3, dof: 0.9)]) { t, c in
-        Moment(cam: c, mac: shows("recall", t, 11.4, 0.8)) })
+    shots.append(glide(12.6, 17.2, [K(12.6, MP(640, 250), kPage(740), 11, -6, dof: 0.9), K(17.2, MP(640, 290), kPage(800), 4, -3, dof: 0.9)]) { t, c in
+        Moment(cam: c, mac: shows("recall", t, 12.6, 0.8)) })
     // 4. Ink on the figure: the figure with its pen and colours, then in on the yellow circle as it is drawn
-    let k4 = [K(16.0, MP(640, 430), kPage(1220), 8, -5, dof: 0.8), K(17.3, MP(640, 425), kPage(1190), 7, -5, dof: 0.8),
-              K(19.3, MP(640, 272), kPage(780), 3, -2, dof: 0.9), K(20.6, MP(640, 270), kPage(760), 2, -2, dof: 0.9)]
-    shots.append(glide(16.0, 20.6, k4) { t, c in Moment(cam: c, mac: shows("zoom", t, 16.0, 1.2)) })
-    // 5. A slow, even dolly back from the ink to the whole screen, no blur: the figure, then the window, then the Mac
-    let k5 = [K(20.6, MP(640, 270), kPage(760), 2, -2, dof: 0.9), K(24.2, macScreenPt(mac0, deskW / 2, deskH / 2), 0.405, 0, 0),
-              K(25.6, macScreenPt(mac0, deskW / 2, deskH / 2), 0.395, 0, 0)]
-    shots.append(glide(20.6, 25.6, fadeIn: 0, k5, ease: 1) { t, c in
-        Moment(cam: c, mac: shows("zoom", t, 20.6, 5.8), focus: "mac") })
-    // 6. On the folded Duo: Sync now, the sync, and what came over
-    let k6 = [K(25.6, duoCoverPt(d0, 700, 720), kSim(1500, d0), 9, 4, dof: 0.7), K(30.6, duoCoverPt(d0, 700, 800), kSim(1440, d0), 15, 2, dof: 0.7)]
-    shots.append(glide(25.6, 30.6, fadeIn: 0, k6) { t, c in
+    let k4 = [K(17.2, MP(640, 430), kPage(1220), 8, -5, dof: 0.8), K(18.5, MP(640, 425), kPage(1190), 7, -5, dof: 0.8),
+              K(20.5, MP(640, 272), kPage(780), 3, -2, dof: 0.9), K(21.8, MP(640, 270), kPage(760), 2, -2, dof: 0.9)]
+    shots.append(glide(17.2, 21.8, k4) { t, c in Moment(cam: c, mac: shows("zoom", t, 17.2, 1.2)) })
+    // 5. On the folded Duo: Sync now, the sync, and what came over
+    let k5 = [K(21.8, duoCoverPt(d0, 700, 720), kSim(1500, d0), 9, 4, dof: 0.7), K(26.8, duoCoverPt(d0, 700, 800), kSim(1440, d0), 15, 2, dof: 0.7)]
+    shots.append(glide(21.8, 26.8, fadeIn: 0.5, k5) { t, c in
         var d = d0
-        d.cover = t < 27.6 ? "dt-cover-sync" : (t < 28.5 ? "dt-cover-syncing" : "dt-cover-synced")
+        d.cover = t < 23.8 ? "dt-cover-sync" : (t < 24.7 ? "dt-cover-syncing" : "dt-cover-synced")
         return Moment(cam: c, mac: shows("zoom", t, 0, 5.8), duo: d, focus: "duo") })
-    // 7. On the Mac, the same sync from its side
-    shots.append(glide(30.6, 32.4, fadeIn: 0, [K(30.6, MP(735, 300), kPage(640), -8, 4, dof: 0.8), K(32.4, MP(735, 330), kPage(660), -3, 2, dof: 0.8)]) { t, c in
-        Moment(cam: c, mac: shows("dt-synced", t, 30.6, 0)) })
-    // 8. The Duo opens on the same slide, the same ink; in on the figure
-    let k8 = [K(32.4, duoInnerPt(d0, 1426, 1003), kSim(3600, d0), 6, 5, dof: 0.4), K(34.6, duoInnerPt(d0, 1500, 980), kSim(3300, d0), 10, 4, dof: 0.5),
-              K(37.4, duoInnerPt(d0, 2075, 880), kSim(1480, d0), 15, 2, dof: 0.8)]
-    shots.append(glide(32.4, 37.4, fadeIn: 0, k8) { t, c in
-        var d = d0; d.theta = 180 * smoother((t - 32.7) / 1.6)
+    // 6. On the Mac, the same sync from its side
+    shots.append(glide(26.8, 28.6, fadeIn: 0, [K(26.8, MP(735, 300), kPage(640), -8, 4, dof: 0.8), K(28.6, MP(735, 330), kPage(660), -3, 2, dof: 0.8)]) { t, c in
+        Moment(cam: c, mac: shows("dt-synced", t, 26.8, 0)) })
+    // 7. The Duo opens on the same slide, the same ink; in on the figure
+    let k7 = [K(28.6, duoInnerPt(d0, 1426, 1003), kSim(3600, d0), 6, 5, dof: 0.4), K(30.8, duoInnerPt(d0, 1500, 980), kSim(3300, d0), 10, 4, dof: 0.5),
+              K(33.6, duoInnerPt(d0, 2075, 880), kSim(1480, d0), 15, 2, dof: 0.8)]
+    shots.append(glide(28.6, 33.6, fadeIn: 0, k7) { t, c in
+        var d = d0; d.inner = "dt-reader-ink"; d.cover = "dt-cover-synced"; d.theta = 180 * smoother((t - 28.9) / 1.6)
         return Moment(cam: c, mac: shows("zoom", t, 0, 5.8), duo: d, focus: "duo") })
-    // 9. Today on the Duo: where to pick up, what was studied, and the Mac it synced with
-    let k9 = [K(37.4, duoInnerPt(d0, 930, 1130), kSim(1780, d0), 9, 4, dof: 0.7), K(42.6, duoInnerPt(d0, 1426, 1110), kSim(3550, d0), 15, 2, dof: 0.5)]
-    shots.append(glide(37.4, 42.6, k9) { t, c in
-        var d = d0; d.theta = 180; d.inner = "dt-today"
-        return Moment(cam: c, mac: shows("zoom", t, 0, 5.8), duo: d, focus: "duo") })
-    // 10. Both again, on the desk: the Duo folds to its cover (44.2 to 45.5), then the lid comes down (45.5 to 47.3),
-    // the screen going dark as it nears the keys
-    let k10 = [K(42.6, V3(x: 1250, y: -650, z: 1150), 0.198, -10, -17, dof: 0.2), K(48.6, V3(x: 1350, y: -420, z: 1350), 0.182, -5, -24, dof: 0.2)]
-    shots.append(glide(42.6, 48.6, fadeIn: 0.5, k10) { t, c in
-        var d = d0; d.inner = "dt-today"; d.cover = "dt-cover-today"; d.theta = 180 * (1 - smoother((t - 44.2) / 1.3))
-        var m = shows("zoom", t, 0, 5.8)
-        m.lid = 110 * (1 - smoother((t - 45.5) / 1.8))
-        m.on = smooth((m.lid - 6) / 34)
-        return Moment(cam: c, mac: m, duo: d, focus: "duo", light: (t - 42.8) / 3.0, lightK: 0.12) })
+    // 8. Both on the desk, seen from the other side and low: the Duo folds to its cover (35.4 to 36.7) and the camera
+    // rises off it to the Mac, still open on the ink
+    let k8 = [K(33.6, V3(x: 3500, y: -1000, z: 900), 0.3, 16, -5, dof: 0.6), K(39.8, V3(x: 2200, y: -760, z: 900), 0.2, 7, -15, dof: 0.25)]
+    shots.append(glide(33.6, 39.8, fadeIn: 0.5, k8) { t, c in
+        var d = d0; d.inner = "dt-reader-ink"; d.cover = "dt-cover-today"; d.theta = 180 * (1 - smoother((t - 35.4) / 1.3))
+        return Moment(cam: c, mac: shows("zoom", t, 0, 5.8), duo: d, focus: "duo", light: (t - 34.0) / 3.2, lightK: 0.12) })
     captions = [
-        Caption(t0: 0.7, t1: 4.6, text: "Search every slide in your deck."),
-        Caption(t0: 5.6, t1: 10.8, text: "It teaches each one, out loud.", top: true),
-        Caption(t0: 11.9, t1: 15.6, text: "Recall brings it back when it's due."),
-        Caption(t0: 16.5, t1: 20.2, text: "Mark up any figure in ink."),
-        Caption(t0: 22.8, t1: 25.2, text: "Then take it with you."),
-        Caption(t0: 26.2, t1: 30.4, text: "Your iPhone syncs with your Mac over Wi-Fi."),
-        Caption(t0: 34.4, t1: 37.2, text: "The ink you drew is right there."),
-        Caption(t0: 38.2, t1: 42.2, text: "Pick up exactly where you left off.", top: true),
+        Caption(t0: 3.9, t1: 5.9, text: "Today, right where you left off."),
+        Caption(t0: 6.9, t1: 12.0, text: "Every slide, taught out loud.", top: true),
+        Caption(t0: 13.1, t1: 16.8, text: "Recall brings it back when it's due."),
+        Caption(t0: 17.7, t1: 21.4, text: "Mark up any figure in ink."),
+        Caption(t0: 22.4, t1: 26.6, text: "Your iPhone syncs with your Mac over Wi-Fi."),
+        Caption(t0: 30.6, t1: 33.4, text: "The ink you drew is right there."),
     ]
-    endAt = 48.8; duration = endAt + 5.2
+    endAt = 40.0; duration = endAt + 5.2
 }
 
 if film == "omfs" {
     macApp = "archeus OMFS"; macMenus = ["Edit", "View", "Window", "Help"]; macTitle = "archeus OMFS"
     appName = "OMFS"
+    meet = Meet(icon: "omfs.png", tint: 0x8edbfb, kicker: "THE OR", title: "OMFS", line: "Built for surgical training.")
+    cardLen = 4.3; dips = [(0, 0.5)]
     // the Duo at the MacBook's scale (15 px a mm, its own 18.11), standing on the desk to its right
     let sR = mmPx / 18.11
     var d0 = Duo(pos: V3(x: 3800, y: mbFloorY - duoCY * sR, z: 700), scale: sR, yaw: -18, theta: 180, inner: "om-open-sync", cover: "om-cover-today")
     d0.floor = mbFloorY
-    // 1. Search every slide of every unit
-    shots.append(glide(0, 5.0, fadeIn: 0, [K(0, MP(640, 260), kPage(1220), 3, 4, dof: 0.6), K(2.4, MP(640, 300), kPage(1060), 3, 4, dof: 0.7), K(5.0, MP(640, 480), kPage(880), 2, 2, dof: 0.8)]) { t, c in
-        Moment(cam: c, mac: shows("home", t, 0, -0.6)) })
-    // 2. It teaches the slide aloud, its figure beside it
-    shots.append(glide(5.0, 11.0, [K(5.0, MP(640, 380), kPage(1180), -8, 4, dof: 0.7), K(11.0, MP(640, 410), kPage(1240), -3, 2, dof: 0.7)]) { t, c in
-        Moment(cam: c, mac: shows("teach", t, 5.0, 1.6)) })
-    // 3. Record a lecture: the sheet, its title typed
-    shots.append(glide(11.0, 13.8, [K(11.0, MP(640, 300), kPage(780), 8, -4, dof: 0.8), K(13.8, MP(640, 315), kPage(820), 4, -3, dof: 0.8)]) { t, c in
-        Moment(cam: c, mac: shows("record", t, 11.0, 1.1)) })
-    // 4. Recording: the words typed as they are said, the slide changing beside them
-    shots.append(glide(13.8, 20.4, [K(13.8, MP(660, 380), kPage(1180), -8, 5, dof: 0.7), K(16.4, MP(700, 370), kPage(1120), -7, 4, dof: 0.7), K(20.4, MP(900, 320), kPage(820), -3, 2, dof: 0.9)]) { t, c in
-        Moment(cam: c, mac: shows("record", t, 13.8, 4.2)) })
-    // 5. The lecture made into slides, then added to the lecture deck
-    shots.append(glide(20.4, 25.6, [K(20.4, MP(640, 380), kPage(1220), 8, -4, dof: 0.7), K(25.6, MP(640, 400), kPage(1180), 3, -2, dof: 0.7)]) { t, c in
-        Moment(cam: c, mac: shows("review", t, 20.4, 1.4)) })
+    // The lecture first: the Mac records it, types it, makes slides of it, teaches them, and finds any slide in any
+    // unit; then the pull back from the search, and it goes with you (the Deck Tutor film starts on the phone instead).
+    // 1. Record a lecture: the sheet, its title typed
+    shots.append(glide(0, 2.8, fadeIn: 0, [K(0, MP(640, 300), kPage(780), 8, -4, dof: 0.8), K(2.8, MP(640, 315), kPage(820), 4, -3, dof: 0.8)]) { t, c in
+        Moment(cam: c, mac: shows("record", t, 0, 1.1)) })
+    // 2. Recording: the words typed as they are said, the slide changing beside them
+    shots.append(glide(2.8, 9.4, [K(2.8, MP(660, 380), kPage(1180), -8, 5, dof: 0.7), K(5.4, MP(700, 370), kPage(1120), -7, 4, dof: 0.7), K(9.4, MP(900, 320), kPage(820), -3, 2, dof: 0.9)]) { t, c in
+        Moment(cam: c, mac: shows("record", t, 2.8, 4.2)) })
+    // 3. The lecture made into slides, then added to the lecture deck
+    shots.append(glide(9.4, 14.6, [K(9.4, MP(640, 380), kPage(1220), 8, -4, dof: 0.7), K(14.6, MP(640, 400), kPage(1180), 3, -2, dof: 0.7)]) { t, c in
+        Moment(cam: c, mac: shows("review", t, 9.4, 1.4)) })
+    // 4. It teaches the slide aloud, its figure beside it
+    shots.append(glide(14.6, 20.6, [K(14.6, MP(640, 380), kPage(1180), -8, 4, dof: 0.7), K(20.6, MP(640, 410), kPage(1240), -3, 2, dof: 0.7)]) { t, c in
+        Moment(cam: c, mac: shows("teach", t, 14.6, 1.6)) })
+    // 5. Search every slide of every unit
+    shots.append(glide(20.6, 25.6, [K(20.6, MP(640, 260), kPage(1220), 3, 4, dof: 0.6), K(23.0, MP(640, 300), kPage(1060), 3, 4, dof: 0.7), K(25.6, MP(640, 480), kPage(880), 2, 2, dof: 0.8)]) { t, c in
+        Moment(cam: c, mac: shows("home", t, 20.6, -0.6)) })
     // 6. A slow, even dolly back to the whole screen, no blur
-    let k6 = [K(25.6, MP(640, 400), kPage(1180), 3, -2, dof: 0.7), K(29.0, macScreenPt(mac0, deskW / 2, deskH / 2), 0.405, 0, 0),
+    let k6 = [K(25.6, MP(640, 480), kPage(880), 2, 2, dof: 0.8), K(29.0, macScreenPt(mac0, deskW / 2, deskH / 2), 0.405, 0, 0),
               K(30.4, macScreenPt(mac0, deskW / 2, deskH / 2), 0.395, 0, 0)]
     shots.append(glide(25.6, 30.4, fadeIn: 0, k6, ease: 1) { t, c in
-        Moment(cam: c, mac: shows("review", t, 25.6, 6.6), focus: "mac") })
+        Moment(cam: c, mac: shows("home", t, 25.6, 4.4), focus: "mac") })
     // 7. Sync on the Duo: the Mac it pairs with, what came over, and the recording copied
     let k7 = [K(30.4, duoInnerPt(d0, 1426, 800), kSim(2300, d0), 9, 4, dof: 0.6), K(33.6, duoInnerPt(d0, 1426, 820), kSim(2200, d0), 11, 3, dof: 0.6),
               K(35.4, duoInnerPt(d0, 1426, 1250), kSim(2300, d0), 13, 2, dof: 0.6), K(38.0, duoInnerPt(d0, 1426, 1300), kSim(2350, d0), 15, 1, dof: 0.6)]
     shots.append(glide(30.4, 38.0, fadeIn: 0, k7) { t, c in
         var d = d0
         d.inner = t < 32.2 ? "om-open-sync" : (t < 34.6 ? "om-open-synced" : "om-open-copied")
-        return Moment(cam: c, mac: shows("review", t, 0, 6.6), duo: d, focus: "duo") })
+        return Moment(cam: c, mac: shows("home", t, 0, 9.2), duo: d, focus: "duo") })
     // 8. On the Mac, the same sync from its side
     shots.append(glide(38.0, 39.8, fadeIn: 0, [K(38.0, MP(735, 300), kPage(640), -8, 4, dof: 0.8), K(39.8, MP(735, 330), kPage(660), -3, 2, dof: 0.8)]) { t, c in
         Moment(cam: c, mac: shows("om-synced", t, 38.0, 0)) })
@@ -1327,7 +1557,7 @@ if film == "omfs" {
         else if t < 43.4 { d.inner = "om-lecture" }
         else if t < 44.5 { d.inner = String(format: "scroll:om-lecture>om-lecture-play@%.4f", smoother((t - 43.4) / 1.1)) }
         else { d.inner = "om-lecture-play" }
-        return Moment(cam: c, mac: shows("review", t, 0, 6.6), duo: d, focus: "duo") })
+        return Moment(cam: c, mac: shows("home", t, 0, 9.2), duo: d, focus: "duo") })
     // Timefold (46.8 to 62.4 s), on the Duo alone, from the app's own takes (film/recorder/omfs/timefold.md):
     // 11. Folded, Timefold on its cover; it lies back flat, the camera sinking with it to the screen's edge
     // 12. Flat, it opens; the camera rises off the bottom edge and up over the screen as the days scroll by
@@ -1381,11 +1611,11 @@ if film == "omfs" {
         m.on = smooth((m.lid - 6) / 34)
         return Moment(cam: c, mac: m, duo: d, focus: "duo", light: (t - S - 47.0) / 3.0, lightK: 0.12) })
     captions = [
-        Caption(t0: 0.7, t1: 4.6, text: "Search every slide of every unit."),
-        Caption(t0: 5.6, t1: 10.6, text: "It teaches each one, out loud.", top: true),
-        Caption(t0: 11.2, t1: 13.6, text: "Record a lecture on your Mac."),
-        Caption(t0: 14.6, t1: 19.8, text: "Every word is typed as it's said."),
-        Caption(t0: 21.0, t1: 25.0, text: "Then it turns the lecture into slides."),
+        Caption(t0: 0.6, t1: 2.6, text: "Record a lecture on your Mac."),
+        Caption(t0: 3.6, t1: 9.0, text: "Every word is typed as it's said."),
+        Caption(t0: 10.0, t1: 14.2, text: "Then it turns the lecture into slides."),
+        Caption(t0: 15.2, t1: 20.2, text: "It teaches each one, out loud.", top: true),
+        Caption(t0: 21.2, t1: 25.2, text: "Search every slide of every unit."),
         Caption(t0: 31.0, t1: 34.2, text: "Sync your iPhone over Wi-Fi."),
         Caption(t0: 34.8, t1: 37.8, text: "Every recording comes over, transcript and all."),
         Caption(t0: 41.0, t1: 46.4, text: "Play it back on your iPhone."),
@@ -1397,12 +1627,13 @@ if film == "omfs" {
 }
 
 // Residency: the film for iPhone Duo (drone.swift and the earlier cut) gets a cold open and a new ending from here,
-// on the film's own clock (film/recorder/duo/drone.sh joins them):
-//   0-6.2 s    the folded Duo's cover, close: the app's door ("Evening list.", Scrub in with Touch ID), the system's
-//              Touch ID sheet, then the app's own incision corner to corner opening onto the Map (all one live take
-//              from the Simulator's cover screen), and a push into the map that cuts on its blur to the earlier
-//              film's first close-up of the same map (its 10th frame, 0.33 s in);
-//   60.07 s on the earlier film's last frames of the folded Duo, matched to drone.swift's camera, then a pull back
+// on the film's own clock, after the 4.4 s "Meet Residency" card (film/recorder/duo/drone.sh joins them):
+//   0-7.6 s    the folded Duo's cover, close: the app's door ("Evening list.", Scrub in with Touch ID; the take's own
+//              frames), a touch on Scrub in, the system's Touch ID sheet, the match; then the incision, drawn here
+//              and slowed (see "the incision"), the camera low behind the blade; the halves draw back, the Map rises,
+//              and a push into the map cuts on its blur to the earlier film's first close-up of the same map (its
+//              10th frame, 0.33 s in);
+//   61.47 s on the earlier film's last frames of the folded Duo, matched to drone.swift's camera, then a pull back
 //              that finds the MacBook beside it on the Mac app's own Command center, a sweep of light, the lid down,
 //              and the end card.
 // Phone stills: phone/res-take-000…199 (the live take at 30 fps) and res-cover (drone/cap/cover.png).
@@ -1420,24 +1651,72 @@ if film == "res" {
         if t < 2.65 { f = 67 + (t - 2.15) * 30 } else { f = 131 - (3.35 - t) * 30 }
         return min(199, max(0, Int(f.rounded())))
     }
+    meet = Meet(icon: "residency.png", tint: 0xb6b5fc, kicker: "THE MATCH", title: "Residency", line: "Your guide to the Match.")
+    cardLen = 4.4
+    // The door, the touch on Scrub in, the Touch ID sheet; then, slowed and flown, the incision: down to the screen's
+    // bottom-left corner as the finger matches, low along the cut behind the blade's light as the screen parts to
+    // either side, red at its edges; up off it as the two halves draw back to the screen's edges like water, and into
+    // the Northeast on the Map beneath, where the film begins.
     let k1 = [K(0, cp(500, 560), kSim(980, dc), 14, -7, dof: 0.8),           // the day: "Evening list."
               K(1.15, cp(520, 760), kSim(1120, dc), 11, -6, dof: 0.7),      // over what is next
               K(1.6, cp(560, 1260), kSim(1750, dc), 9, -5, dof: 0.4),       // back, so the button comes in under it
               K(2.05, cp(330, 1720), kSim(780, dc), 8, -5, dof: 0.9),       // down to Scrub in and its fingerprint
               K(3.25, cp(590, 980), kSim(1380, dc), 4, -3, dof: 0.6),       // back for the Touch ID sheet
-              K(4.5, cp(699, 1017), kSim(2900, dc), 1, -1, dof: 0.2),       // the whole cover as the cut crosses it
-              K(5.55, cp(760, 1000), kSim(2350, dc), -2, 1, dof: 0.3),       // the map, all 114, a beat
-              K(6.2, cp(1081, 989), kSim(430, dc), -7, 6, dof: 1.0)]        // and into the Northeast, where the film begins
-    shots.append(Shot(t0: 0, t1: 6.2, fadeIn: 0) { t in
-        let c = camAt(k1, t, ease: 0.55)
+              K(3.8, cp(330, 1600), kSim(1100, dc), 6, -4, dof: 0.6)]       // toward the corner the cut starts from
+    let cutA = 3.55, cutB = 5.75, openA = 5.75, openB = 6.85, endO = 7.6
+    func tipAt(_ t: Double) -> Double {                                   // slow off the corner, steady, slow into the far one
+        let u = clamp((t - cutA) / (cutB - cutA)); return 0.5 * (u * u * (3 - 2 * u)) + 0.5 * u
+    }
+    func flight(_ t: Double) -> Cam {                                    // low behind the blade, looking along the cut
+        let a = tipAt(t) * incL, d = dc
+        let u = clamp((t - cutA) / (cutB - cutA))                          // gaining on the blade, lower as it goes
+        let back = mix(560, 330, smooth(u)), high = mix(270, 150, smooth(u))
+        let side = 150 * (1 - smoother(u / 0.6))                           // in from one side, onto the line of the cut
+        let eye = incPt(d, a - back, side, high), target = incPt(d, a + mix(260, 40, smooth(u)), side * 0.3, -40)
+        let bank = 0.09 * sin(u * .pi * 1.3)                                   // a little bank, as a drone has
+        let up = (incPt(d, a, 0, 1) - incPt(d, a, 0, 0)) + (incPt(d, a, 1, 0) - incPt(d, a, 0, 0)) * bank
+        return lookCam(eye, target, up, dof: 0.0)
+    }
+    let over = K(openB, cp(699, 1017), kSim(2950, dc), 1, -1, dof: 0.2).c   // the whole screen, parted
+    let kN = [Key(t: openB, c: over), K(endO, cp(1081, 989), kSim(430, dc), -7, 6, dof: 1.0)]
+    shots.append(Shot(t0: 0, t1: endO, fadeIn: 0) { t in
         var d = dc
-        d.cover = "res-take-" + String(format: "%03d", takeFrame(t))
-        let z = t > 5.75 ? zoomSpeed(k1, t, ease: 0.55) * 0.3 : 0
-        return Moment(cam: c, duo: d, focus: "duo", zoom: z)
+        var c: Cam
+        if t < 3.3 {
+            c = camAt(k1, t, ease: 0.55)
+            let f = takeFrame(t)
+            if t > 1.72 && t < 2.2 {                                          // the touch on Scrub in
+                let u = (t - 1.72) / 0.48
+                d.cover = String(format: "mark|%03d|tap|291|1771|%.1f|%.3f", f, 52 + 10 * u, smooth(u / 0.25) * (1 - smooth((u - 0.6) / 0.4)))
+            } else { d.cover = "res-take-" + String(format: "%03d", f) }
+            return Moment(cam: c, duo: d, focus: "duo")
+        }
+        if t < 3.62 {                                                        // the finger matches: a ring of light on the sheet's fingerprint
+            let u = (t - 3.3) / 0.32
+            c = camAt(k1, t, ease: 0.55)
+            d.cover = String(format: "mark|128|ring|256|737|%.1f|%.3f", 70 + 60 * easeOutQuint(u), 1 - smooth(u))
+            return Moment(cam: c, duo: d, focus: "duo")
+        }
+        incision = Incision()
+        incision.tip = t < cutA ? 0 : tipAt(t)
+        incision.wedge = 135 * smooth((t - cutA) / 0.6)
+        incision.open = 1180 * smoother((t - openA) / (openB - openA))
+        incision.glow = smooth((t - cutA + 0.05) / 0.25) * (1 - smooth((t - (cutB - 0.1)) / 0.4))
+        incision.dim = 0.62 * smooth((t - cutA) / 1.6)
+        incision.deep = 58 * (1 - smoother((t - openA) / (openB - openA)))
+        d.cover = "incision"
+        if t < openA {
+            c = camMix(camAt(k1, t, ease: 0.55), flight(max(t, cutA)), smoother((t - 3.62) / 0.75))
+        } else if t < openB {
+            c = camMix(flight(cutB), over, smoother((t - openA) / (openB - openA)))
+        } else { c = camAt(kN, t, ease: 0.55) }
+        let z = t > endO - 0.45 ? zoomSpeed(kN, t, ease: 0.55) * 0.3 : 0
+        let dd = d
+        return Moment(cam: c, duo: d, focus: "duo", zoom: z, over: { cam in incisionScene(dd, cam) })
     })
     // The ending. drone.swift's camera over the folded phone, 53.65-54.6 s of the earlier film (here 59.5-60.5): the
     // same view of the Duo, turned 18° toward the Mac, is the same picture.
-    let sh = 176.0 / 30, E = 54.2 + sh                                  // the earlier film runs 176 frames later; the join is its 54.2 s
+    let sh = 7.6 - 10.0 / 30, E = 54.2 + sh                             // the earlier film's 0.33 s is here 7.6 s; the join is its 54.2 s
     // the folded Duo standing on the desk beside the MacBook Pro (its scale kept at the earlier film's, for the join)
     var d1 = Duo(pos: V3(x: duoHome.x + 700, y: mbFloorY - duoCY * 0.9, z: duoHome.z), scale: 0.9, yaw: -18, theta: 0, cover: "res-cover")
     d1.floor = mbFloorY
@@ -1457,7 +1736,7 @@ if film == "res" {
         return Moment(cam: c, mac: m, duo: d1, focus: "duo", light: (t - (E + 1.6)) / 2.6, lightK: 0.14)
     })
     captions = [Caption(t0: 52.95 + sh, t1: 54.45 + sh, text: "Folded or open.")]
-    dips = [(0, 0.6)]                                                     // up from black
+    dips = [(0, 0.5)]                                                     // up from black
     endAt = E + 5.6; duration = endAt + 4.8
 }
 
@@ -1471,7 +1750,39 @@ func draw(_ ctx: CGContext, _ img: CIImage, alpha: Double) {
     let cg = ci.createCGImage(small, from: full)!
     ctx.saveGState(); ctx.setAlpha(alpha); ctx.draw(cg, in: full); ctx.restoreGState()
 }
-func render(_ ctx: CGContext, _ t: Double) {
+let kickerFont = font("FKGroteskTrial-Medium.otf", 30), meetFont = font("FKGroteskTrial-Medium.otf", 132)
+let meetIcon: CGImage? = meet.map { loadImage(fontsDir + "/" + $0.icon) }
+func drawCard(_ ctx: CGContext, _ m: Meet, _ t: Double) {
+    drawBackdrop(ctx)
+    let a = smooth(t / 0.7) * (1 - smooth((t - (cardLen - 0.55)) / 0.5))
+    ctx.saveGState(); ctx.setAlpha(a)
+    if let icon = meetIcon {
+        let s = 168 * mix(0.9, 1, easeOutQuint(t / 1.3)), cy = Hd - 392 + 14 * (1 - easeOutQuint(t / 1.3))
+        let c = CGPoint(x: Wd / 2, y: cy)
+        let glow = CGGradient(colorsSpace: space, colors: [rgb(m.tint, 0.26), rgb(m.tint, 0)] as CFArray, locations: [0, 1])!
+        ctx.drawRadialGradient(glow, startCenter: c, startRadius: 0, endCenter: c, endRadius: s * 1.9, options: [])
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 40, color: rgb(0x000000, 0.6))
+        let r = CGRect(x: c.x - s / 2, y: c.y - s / 2, width: s, height: s)
+        ctx.addPath(CGPath(roundedRect: r, cornerWidth: s * 0.2237, cornerHeight: s * 0.2237, transform: nil))
+        ctx.setFillColor(rgb(0x000000, 1)); ctx.fillPath()
+        ctx.addPath(CGPath(roundedRect: r, cornerWidth: s * 0.2237, cornerHeight: s * 0.2237, transform: nil)); ctx.clip()
+        ctx.setShadow(offset: .zero, blur: 0, color: nil)
+        ctx.interpolationQuality = .high
+        ctx.draw(icon, in: r)
+        ctx.restoreGState()
+    }
+    ctx.restoreGState()
+    let out = (t - (cardLen - 0.55)) / 0.5
+    drawLine(ctx, Line(text: m.kicker, font: kickerFont, fill: .tint(m.tint), y: 548, delay: 0.45, track: 0.18), age: t, out: out)
+    drawLine(ctx, Line(text: m.title, font: meetFont, fill: .sheen, y: 652, delay: 0.7), age: t, out: out)
+    drawLine(ctx, Line(text: m.line, font: sub, fill: .soft, y: 772, delay: 1.25), age: t, out: out)
+    drawVignette(ctx)
+    ctx.setFillColor(rgb(0x000000, 1 - smooth(t / 0.5))); ctx.fill(full)
+}
+func render(_ ctx: CGContext, _ tt: Double) {
+    if let m = meet, tt < cardLen { drawCard(ctx, m, tt); return }
+    let t = tt - cardLen
     drawBackdrop(ctx)
     for (i, s) in shots.enumerated() {
         let next = i + 1 < shots.count ? shots[i + 1] : nil
