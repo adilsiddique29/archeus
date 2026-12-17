@@ -193,7 +193,7 @@ def extra(kind, a):
                     'tour-poster.webp?v=20261210g', 'deck-tutor-tour.mp4?v=20261211b', 'Deck Tutor, start to finish', 'tour')
     if kind == 'duofilm':
         return film('film', 'Residency, folded or open.', 'Every program on one map, then the rest of the app, folded or open on iPhone Duo. Every screen is the app’s own, with a made-up list.',
-                    'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261211b', 'Residency, folded or open', 'residency-film')
+                    'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261216a', 'Residency, folded or open', 'residency-film')
     if kind == 'ask':
         cards = [('Choose your model.', 'Connect Anthropic for Claude Haiku, Sonnet, Opus and Fable, or Groq for open models: GPT-OSS, Llama, Qwen and Kimi. Or leave it on Automatic.'),
                  ('Go beyond your slides.', 'Turn on Beyond and the question also goes to the web. Those answers are labeled as web, and your slides are still cited first.'),

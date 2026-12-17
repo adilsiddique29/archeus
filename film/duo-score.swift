@@ -1,11 +1,13 @@
 // Original score for the Residency film on iPhone Duo (duo.swift): synthesized, so there is nothing to license.
 // About 86 BPM (0.7 s beats): the beat comes in as the phone opens flat (9.4 s), each of the app's views lands on a bar
-// (every 2.8 s from 17.8 s), Siri, Muse and Claude get their own bars (31.8 s to 47.9 s), and the fold closes on a soft
-// click (49.7 s) before the end card (52.5 s).
+// (every 2.8 s from 17.8 s), Siri, Muse and Claude get their own bars (31.8 s to 47.9 s); the camera flies low over the
+// Command center, pulls back to the whole phone (52.25 s) and the fold closes on a soft click (53.65 s) before the end
+// card (54.6 s). Each low glide over a screen (drone.swift) has its own flyby: air that swells and passes, its pitch
+// rising and falling as the camera goes over, panned the way the camera travels.
 // Writes a 48 kHz stereo 16-bit WAV.  Usage: swiftc -O -swift-version 5 duo-score.swift -o duo-score && ./duo-score out.wav [narration-duo]
 import Foundation
 
-let rate = 48_000.0, duration = 57.3, beat = 0.7
+let rate = 48_000.0, duration = 59.4, beat = 0.7
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
 var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
@@ -31,12 +33,12 @@ let chords: [(Double, Double, [Double])] = [
     (37.4, 31, [59, 62, 66, 69]),  // Gmaj9: Muse
     (41.6, 33, [61, 64, 66, 71]),  // A6/9: Claude
     (45.1, 31, [59, 62, 66, 74]),  // Gmaj7: Recent changes, with Undo
-    (47.9, 35, [57, 62, 66, 69]),  // Bm7: it folds
-    (50.0, 31, [59, 62, 66, 74]),  // Gmaj7: "Folded or open."
-    (52.5, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
+    (47.9, 35, [57, 62, 66, 69]),  // Bm7: low over the Command center
+    (52.1, 31, [59, 62, 66, 74]),  // Gmaj7: it folds; "Folded or open."
+    (54.6, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
 ]
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
-let pulseOn = 9.4, pulseOff = 52.1, hatsOn = 13.6, arpOn = 1.2
+let pulseOn = 9.4, pulseOff = 54.2, hatsOn = 13.6, arpOn = 1.2
 
 // Sidechain: everything sustained dips a little after each kick.
 func duck(_ t: Double) -> Double {
@@ -123,7 +125,7 @@ while t < pulseOff - 0.01 {
     step += 1; t += beat / 2
 }
 // A chime as each title lands.
-for (at, notes) in [(4.75, [76.0, 81]), (9.45, [78.0, 85]), (17.75, [81.0, 86]), (31.75, [78.0, 85]), (37.35, [76.0, 81]), (41.55, [78.0, 83]), (45.05, [76.0, 81]), (49.95, [81.0, 86]), (53.3, [81.0, 88, 93])] {
+for (at, notes) in [(4.75, [76.0, 81]), (9.45, [78.0, 85]), (17.75, [81.0, 86]), (31.75, [78.0, 85]), (37.35, [76.0, 81]), (41.55, [78.0, 83]), (45.05, [76.0, 81]), (52.05, [81.0, 86]), (55.4, [81.0, 88, 93])] {
     for (k, m) in notes.enumerated() { bell(at + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
 }
 
@@ -153,11 +155,61 @@ func air(_ at: Double, _ len: Double, _ gain: Double, rising: Bool) {
 }
 air(9.4, 1.8, 0.16, rising: true)      // the cover half swings open
 air(9.4, 1.4, 0.08, rising: false)
-air(49.7, 1.8, 0.12, rising: true)     // and closes again
-air(52.5, 1.2, 0.14, rising: true)     // into the end card
-air(53.15, 1.6, 0.09, rising: false)   // the orb opens into its wave
+air(53.65, 1.6, 0.12, rising: true)    // and closes again
+air(54.6, 1.2, 0.14, rising: true)     // into the end card
+air(55.25, 1.6, 0.09, rising: false)   // the orb opens into its wave
+
+// Flyby: band-passed air that swells as the camera skims a screen and fades as it leaves. Its centre rises toward the
+// middle of the pass and falls after, like something passing close; it pans the way the camera travels, and a low
+// band under it gives the pass some body. Kept under the music: a soft whoosh, a dB or two above it at the closest point.
+let flyGain = Double(ProcessInfo.processInfo.environment["FLYBY"] ?? "1") ?? 1   // FLYBY=0 leaves the flybys out, to compare
+func flyby(_ t0: Double, _ t1: Double, _ gain: Double, pan: (Double, Double), lift: Double = 1) {
+    let j0 = max(0, Int(t0 * rate)), j1 = min(n, Int(t1 * rate)), len = Double(j1 - j0)
+    var lowL = 0.0, bandL = 0.0, lowR = 0.0, bandR = 0.0, subL = 0.0, subR = 0.0
+    for j in j0..<j1 {
+        let u = Double(j - j0) / len
+        let sw: Double = sin(Double.pi * min(1.0, u * 1.08))
+        let env: Double = sw * sw * (0.75 + 0.25 * u)                            // swells in, passes, fades
+        let d: Double = (u - 0.55) / 0.28
+        let pass: Double = exp(-d * d)                                           // nearest the lens past the middle
+        let fc: Double = 420.0 + 1700.0 * pass * lift
+        let f: Double = 2.0 * sin(Double.pi * fc / rate), q = 1.25
+        let nl = noise(), nr = noise()
+        var hi = nl - lowL - q * bandL; bandL += f * hi; lowL += f * bandL
+        hi = nr - lowR - q * bandR; bandR += f * hi; lowR += f * bandR
+        subL += 0.004 * (nl - subL); subR += 0.004 * (nr - subR)
+        let p: Double = pan.0 + (pan.1 - pan.0) * smooth(u)
+        let g: Double = env * gain * flyGain
+        let l: Double = (bandL * 0.55 + tanh(subL * 6.0)) * g, r: Double = (bandR * 0.55 + tanh(subR * 6.0)) * g
+        L[j] += l * (1 - p) * 2; R[j] += r * p * 2
+        sendL[j] += l * 0.5; sendR[j] += r * 0.5
+    }
+}
+// FLYBY_ONLY="t0-t1" writes just one flyby (that long, panned left to right) to the output, unnormalised, to mix into
+// another film's soundtrack: the journey film (journey.swift) plays these glides under its own score.
+if let only = ProcessInfo.processInfo.environment["FLYBY_ONLY"] {
+    let p = only.split(separator: "-").map { Double($0)! }
+    for j in 0..<n { L[j] = 0; R[j] = 0 }
+    flyby(p[0], p[1], 0.33, pan: (0.3, 0.7))
+    var out = Data("RIFF".utf8)
+    func le<T: FixedWidthInteger>(_ v: T) { withUnsafeBytes(of: v.littleEndian) { out.append(contentsOf: $0) } }
+    let frames = Int((p[1] + 0.1) * rate)
+    le(UInt32(36 + frames * 4)); out.append(contentsOf: Data("WAVEfmt ".utf8)); le(UInt32(16)); le(UInt16(1)); le(UInt16(2))
+    le(UInt32(48_000)); le(UInt32(48_000 * 4)); le(UInt16(4)); le(UInt16(16)); out.append(contentsOf: Data("data".utf8)); le(UInt32(frames * 4))
+    for j in 0..<frames { le(Int16(max(-1, min(1, L[j])) * 32767)); le(Int16(max(-1, min(1, R[j])) * 32767)) }
+    try! out.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+    exit(0)
+}
+flyby(17.4, 20.8, 0.33, pan: (0.3, 0.7))              // along a program's training
+flyby(20.4, 23.6, 0.29, pan: (0.32, 0.68))             // across Compare
+flyby(23.2, 26.4, 0.29, pan: (0.45, 0.55), lift: 0.8)  // down Deadlines
+flyby(26.0, 29.2, 0.29, pan: (0.32, 0.66))             // over Externships
+flyby(28.8, 32.3, 0.29, pan: (0.45, 0.56), lift: 0.8)  // down the Rank list
+flyby(47.3, 51.2, 0.36, pan: (0.3, 0.72))              // low over the Command center
+air(52.25, 1.4, 0.13, rising: true)                    // the pull back to the whole phone
+air(52.25, 1.1, 0.05, rising: false)
 // A soft low thump as it lies flat, as it closes, and where the beat lets go.
-for (at, g) in [(9.4, 0.19), (49.7, 0.13), (52.5, 0.17)] {
+for (at, g) in [(9.4, 0.19), (53.65, 0.13), (54.6, 0.17)] {
     let j0 = Int(at * rate)
     for j in j0..<min(n, j0 + Int(1.2 * rate)) {
         let u = Double(j - j0) / rate
@@ -165,13 +217,13 @@ for (at, g) in [(9.4, 0.19), (49.7, 0.13), (52.5, 0.17)] {
         L[j] += x; R[j] += x
     }
 }
-click(49.7, 0.12); click(49.73, 0.06)
+click(53.65, 0.12); click(53.68, 0.06)
 // The narration (duo-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
 // second argument. Missing clips are skipped, so the score builds without a voice too (journey.swift uses these shots
 // under its own narration). The music ducks under the voice.
 let VOICE: [(Double, String)] = [(1.0, "line-01.wav"), (9.7, "line-02.wav"), (18.1, "line-03.wav"), (23.7, "line-04.wav"),
-    (29.2, "line-05.wav"), (34.5, "line-06.wav"), (37.7, "line-07.wav"), (45.5, "line-08.wav"), (48.3, "line-09.wav"),
-    (53.6, "line-10.wav")]
+    (29.2, "line-05.wav"), (34.5, "line-06.wav"), (37.7, "line-07.wav"), (45.5, "line-08.wav"), (51.95, "line-09.wav"),
+    (55.7, "line-10.wav")]
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))

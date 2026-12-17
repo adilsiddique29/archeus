@@ -1,0 +1,500 @@
+{
+ "custom": {
+  "list": []
+ },
+ "journal": {
+  "notes": []
+ },
+ "p": {
+  "p014": {
+   "cons": [],
+   "contacts": [],
+   "ext": "",
+   "exte": "",
+   "exts": "",
+   "idate": "",
+   "kv": [],
+   "notes": [],
+   "pros": [],
+   "r": {
+    "gut": 4,
+    "trauma": 5
+   },
+   "star": true,
+   "status": "research",
+   "tags": [],
+   "todos": [],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  },
+  "p017": {
+   "cons": [],
+   "contacts": [],
+   "ext": "",
+   "exte": "",
+   "exts": "",
+   "idate": "",
+   "kv": [],
+   "notes": [],
+   "pros": [],
+   "r": {
+    "trauma": 4
+   },
+   "star": true,
+   "status": "research",
+   "tags": [],
+   "todos": [],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  },
+  "p047": {
+   "cons": [],
+   "contacts": [],
+   "ext": "scheduled",
+   "exte": "2027-06-25",
+   "exts": "2027-06-14",
+   "idate": "",
+   "kv": [],
+   "notes": [],
+   "pros": [],
+   "r": {
+    "gut": 4,
+    "onc": 5,
+    "research": 5
+   },
+   "star": true,
+   "status": "applying",
+   "tags": [],
+   "todos": [
+    {
+     "done": false,
+     "due": "2027-01-08",
+     "id": "t3",
+     "t": "Send updated CV to the coordinator"
+    }
+   ],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  },
+  "p069": {
+   "cons": [],
+   "contacts": [],
+   "ext": "",
+   "exte": "",
+   "exts": "",
+   "idate": "",
+   "kv": [],
+   "notes": [
+    {
+     "id": "n-464a864f-5514-4ad5-a4e2-c6762d90f9e5-0",
+     "t": "Ask about the OR schedule on interview day",
+     "tag": "Interview",
+     "ts": 1796946106886
+    }
+   ],
+   "pros": [],
+   "r": {},
+   "star": true,
+   "status": "research",
+   "tags": [],
+   "todos": [],
+   "u": 1796946113918,
+   "vdl": "",
+   "web": ""
+  },
+  "p072": {
+   "cons": [],
+   "contacts": [],
+   "ext": "done",
+   "exte": "2026-07-17",
+   "exts": "2026-07-06",
+   "idate": "",
+   "kv": [],
+   "notes": [
+    {
+     "id": "n1",
+     "t": "Residents seemed happy on the open house call.",
+     "tag": "Interview",
+     "ts": 1795700000000
+    }
+   ],
+   "pros": [
+    "Huge trauma volume"
+   ],
+   "r": {
+    "culture": 4,
+    "gut": 5,
+    "onc": 4,
+    "ortho": 4,
+    "trauma": 5
+   },
+   "star": true,
+   "status": "applying",
+   "tags": [],
+   "todos": [
+    {
+     "done": false,
+     "due": "2027-01-15",
+     "id": "t1",
+     "t": "Ask for a letter from the externship attending"
+    },
+    {
+     "done": false,
+     "due": "2027-02-05",
+     "id": "t2",
+     "t": "Book flight to Birmingham"
+    }
+   ],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  },
+  "p076": {
+   "cons": [],
+   "contacts": [],
+   "ext": "requested",
+   "exte": "",
+   "exts": "",
+   "idate": "",
+   "kv": [],
+   "notes": [],
+   "pros": [],
+   "r": {
+    "onc": 4,
+    "research": 5
+   },
+   "star": true,
+   "status": "applying",
+   "tags": [],
+   "todos": [
+    {
+     "done": true,
+     "due": "2026-11-20",
+     "id": "t5",
+     "t": "Request the program director's letter"
+    }
+   ],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  },
+  "p087": {
+   "cons": [],
+   "contacts": [],
+   "ext": "",
+   "exte": "",
+   "exts": "",
+   "idate": "",
+   "kv": [],
+   "notes": [],
+   "pros": [],
+   "r": {
+    "research": 4,
+    "trauma": 4
+   },
+   "star": true,
+   "status": "applying",
+   "tags": [],
+   "todos": [
+    {
+     "done": false,
+     "due": "2026-12-19",
+     "id": "t4",
+     "t": "Finish the personal statement draft"
+    }
+   ],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  },
+  "p089": {
+   "cons": [],
+   "contacts": [],
+   "ext": "scheduled",
+   "exte": "2027-07-23",
+   "exts": "2027-07-12",
+   "idate": "",
+   "kv": [],
+   "notes": [],
+   "pros": [],
+   "r": {
+    "culture": 4,
+    "gut": 4,
+    "ortho": 5
+   },
+   "star": true,
+   "status": "applying",
+   "tags": [],
+   "todos": [
+    {
+     "done": false,
+     "due": "2027-06-15",
+     "id": "t-ef76805a-0b32-4719-8749-aa47b1100e4b-0",
+     "t": "Book housing for the July externship"
+    }
+   ],
+   "u": 1796946113918,
+   "vdl": "",
+   "web": ""
+  },
+  "p105": {
+   "cons": [],
+   "contacts": [],
+   "ext": "",
+   "exte": "",
+   "exts": "",
+   "idate": "",
+   "kv": [],
+   "notes": [],
+   "pros": [],
+   "r": {},
+   "star": true,
+   "status": "research",
+   "tags": [],
+   "todos": [],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  },
+  "p111": {
+   "cons": [],
+   "contacts": [],
+   "ext": "",
+   "exte": "",
+   "exts": "",
+   "idate": "",
+   "kv": [],
+   "notes": [
+    {
+     "id": "n2",
+     "t": "Strong cleft and craniofacial exposure.",
+     "tag": "Research",
+     "ts": 1795200000000
+    }
+   ],
+   "pros": [],
+   "r": {
+    "culture": 5,
+    "gut": 4,
+    "trauma": 4
+   },
+   "star": true,
+   "status": "applying",
+   "tags": [],
+   "todos": [],
+   "u": 1796946093813,
+   "vdl": "",
+   "web": ""
+  }
+ },
+ "profile": {
+  "cbse": "73",
+  "cbseDate": "2026-05-01",
+  "cbseMonth": "2026-05",
+  "ext": "4",
+  "gpa": "3.7",
+  "name": "",
+  "napply": "35",
+  "noRank": false,
+  "rank": "12",
+  "research": "2"
+ },
+ "saved": "2026-12-10T23:41:53.918Z",
+ "settings": {
+  "checklist": [
+   {
+    "cat": "Exams",
+    "done": false,
+    "due": "",
+    "id": "k0",
+    "t": "Take the CBSE"
+   },
+   {
+    "cat": "Exams",
+    "done": false,
+    "due": "",
+    "id": "k1",
+    "t": "Send official scores to PASS and to programs that ask"
+   },
+   {
+    "cat": "Documents",
+    "done": false,
+    "due": "",
+    "id": "k2",
+    "t": "Personal statement final draft"
+   },
+   {
+    "cat": "Documents",
+    "done": false,
+    "due": "",
+    "id": "k3",
+    "t": "CV updated"
+   },
+   {
+    "cat": "Documents",
+    "done": false,
+    "due": "",
+    "id": "k4",
+    "t": "Official transcripts requested"
+   },
+   {
+    "cat": "Documents",
+    "done": false,
+    "due": "",
+    "id": "k5",
+    "t": "Class rank / dean's letter requested"
+   },
+   {
+    "cat": "Documents",
+    "done": false,
+    "due": "",
+    "id": "k6",
+    "t": "Professional photo"
+   },
+   {
+    "cat": "Letters",
+    "done": false,
+    "due": "",
+    "id": "k7",
+    "t": "Letter 1 requested (OMFS faculty)"
+   },
+   {
+    "cat": "Letters",
+    "done": false,
+    "due": "",
+    "id": "k8",
+    "t": "Letter 2 requested"
+   },
+   {
+    "cat": "Letters",
+    "done": false,
+    "due": "",
+    "id": "k9",
+    "t": "Letter 3 requested"
+   },
+   {
+    "cat": "Letters",
+    "done": false,
+    "due": "",
+    "id": "k10",
+    "t": "Externship letter requested"
+   },
+   {
+    "cat": "Letters",
+    "done": false,
+    "due": "",
+    "id": "k11",
+    "t": "All letters show as received in PASS"
+   },
+   {
+    "cat": "Externships",
+    "done": false,
+    "due": "",
+    "id": "k12",
+    "t": "Externship requests sent"
+   },
+   {
+    "cat": "Externships",
+    "done": false,
+    "due": "",
+    "id": "k13",
+    "t": "Externship dates confirmed"
+   },
+   {
+    "cat": "Externships",
+    "done": false,
+    "due": "",
+    "id": "kx-ksa",
+    "t": "Ask Kornberg Student Affairs about liability letters, affiliation agreements and dean-letter turnaround"
+   },
+   {
+    "cat": "Externships",
+    "done": false,
+    "due": "",
+    "id": "kx-igra",
+    "t": "Get an IGRA (QuantiFERON) and titers from Temple Student Health"
+   },
+   {
+    "cat": "Application",
+    "done": false,
+    "due": "",
+    "id": "k14",
+    "t": "PASS application opened"
+   },
+   {
+    "cat": "Application",
+    "done": false,
+    "due": "",
+    "id": "k15",
+    "t": "Program list finalized"
+   },
+   {
+    "cat": "Application",
+    "done": false,
+    "due": "",
+    "id": "k16",
+    "t": "PASS application submitted"
+   },
+   {
+    "cat": "Application",
+    "done": false,
+    "due": "",
+    "id": "k17",
+    "t": "Supplemental applications done"
+   },
+   {
+    "cat": "Application",
+    "done": false,
+    "due": "",
+    "id": "k18",
+    "t": "Registered for the Match (National Matching Services)"
+   },
+   {
+    "cat": "Interviews",
+    "done": false,
+    "due": "",
+    "id": "k19",
+    "t": "Interview suit and travel kit ready"
+   },
+   {
+    "cat": "Interviews",
+    "done": false,
+    "due": "",
+    "id": "k20",
+    "t": "Interview travel budget set"
+   },
+   {
+    "cat": "Interviews",
+    "done": false,
+    "due": "",
+    "id": "k21",
+    "t": "Thank-you notes sent"
+   },
+   {
+    "cat": "Match",
+    "done": false,
+    "due": "",
+    "id": "k22",
+    "t": "Rank list certified"
+   }
+  ],
+  "ckAdd2": 1,
+  "compare": [
+   "p072",
+   "p047",
+   "p111"
+  ],
+  "rank": [
+   "p072",
+   "p047",
+   "p111",
+   "p089",
+   "p076"
+  ],
+  "weights": {}
+ },
+ "version": 1
+}
