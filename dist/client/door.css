@@ -248,3 +248,5 @@ html.door-up,html.door-up body{overflow:hidden}
 @keyframes door-rise{from{opacity:0;transform:translateY(16px);filter:blur(6px)}}
 .door-in .sc-body>.sc-hi{animation:door-rise .9s var(--ease) .16s backwards,cslSheen 7s ease-in-out 1s infinite}
 @media (hover:none){#scrub .sc-hint{display:none}}
+/* Dark-mode browser extensions strip background images, so give the door a solid color they keep. */
+.sc-veil{background-color:#05070b}
