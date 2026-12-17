@@ -4,10 +4,19 @@
 // Command center, pulls back to the whole phone (52.25 s) and the fold closes on a soft click (53.65 s) before the end
 // card (54.6 s). Each low glide over a screen (drone.swift) has its own flyby: air that swells and passes, its pitch
 // rising and falling as the camera goes over, panned the way the camera travels.
+// The film has since grown a cold open and a MacBook (stage.swift, `res`): the times here are the earlier film's, and T()
+// places them on the film as it is now. The cold open (0-6.2 s) has its own sounds: a tick as the Touch ID sheet comes
+// up, a chime as the finger matches, the incision as a fine slice drawn across the stereo field the way the cut runs,
+// the halves parting, air rising as the camera pushes into the map, and a low boom on the cut into the film. After the
+// fold, a new chord carries the pull back to the Mac, a chime as it is found, and air into the lid's close.
 // Writes a 48 kHz stereo 16-bit WAV.  Usage: swiftc -O -swift-version 5 duo-score.swift -o duo-score && ./duo-score out.wav [narration-duo]
 import Foundation
 
-let rate = 48_000.0, duration = 59.4, beat = 0.7
+// The earlier film's first 10 frames give way to the 6.2 s cold open, so it runs 176 frames later; from the end card on,
+// it is 5.2 s later again (the MacBook).
+let lead = 176.0 / 30, macHold = 5.2
+func T(_ x: Double) -> Double { x < 54.4 ? x + lead : x + lead + macHold }
+let rate = 48_000.0, duration = T(59.4), beat = 0.7
 let n = Int(duration * rate)
 var L = [Double](repeating: 0, count: n), R = [Double](repeating: 0, count: n)
 var sendL = [Double](repeating: 0, count: n), sendR = [Double](repeating: 0, count: n)
@@ -17,7 +26,7 @@ var seed: UInt64 = 0x9E3779B97F4A7C15
 func noise() -> Double { seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Double(Int64(bitPattern: seed >> 1) % 2_000_001) / 1_000_000 - 1 }
 
 // Chords: start time, bass root, pad notes.
-let chords: [(Double, Double, [Double])] = [
+let chords: [(Double, Double, [Double])] = ([
     (0.0, 38, [57, 61, 64, 66]),   // Dmaj9: close on the map
     (4.8, 35, [57, 62, 66, 73]),   // Bm9: "114 programs. One map."
     (7.6, 31, [59, 62, 66, 69]),   // Gmaj9: it unfolds
@@ -36,9 +45,12 @@ let chords: [(Double, Double, [Double])] = [
     (47.9, 35, [57, 62, 66, 69]),  // Bm7: low over the Command center
     (52.1, 31, [59, 62, 66, 74]),  // Gmaj7: it folds; "Folded or open."
     (54.6, 38, [57, 61, 64, 69, 76]), // Dmaj9, held to the end
-]
+].map { (T($0.0), $0.1, $0.2) } + [
+    (0.0, 38, [50, 57, 64]),          // the cold open: open fifths, low, over the door
+    (60.5, 33, [61, 64, 66, 71]),     // A6/9: back from the phone to the Mac beside it
+]).sorted { $0.0 < $1.0 }
 func chordEnd(_ i: Int) -> Double { i + 1 < chords.count ? chords[i + 1].0 : duration }
-let pulseOn = 9.4, pulseOff = 54.2, hatsOn = 13.6, arpOn = 1.2
+let pulseOn = T(9.4), pulseOff = T(54.2), hatsOn = T(13.6), arpOn = T(1.2)
 
 // Sidechain: everything sustained dips a little after each kick.
 func duck(_ t: Double) -> Double {
@@ -126,7 +138,7 @@ while t < pulseOff - 0.01 {
 }
 // A chime as each title lands.
 for (at, notes) in [(4.75, [76.0, 81]), (9.45, [78.0, 85]), (17.75, [81.0, 86]), (31.75, [78.0, 85]), (37.35, [76.0, 81]), (41.55, [78.0, 83]), (45.05, [76.0, 81]), (52.05, [81.0, 86]), (55.4, [81.0, 88, 93])] {
-    for (k, m) in notes.enumerated() { bell(at + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
+    for (k, m) in notes.enumerated() { bell(T(at) + Double(k) * 0.06, m, 0.05, 1.1, 0.35 + 0.3 * Double(k) / Double(notes.count)) }
 }
 
 // A click: the hinge settling as the phone closes.
@@ -153,11 +165,11 @@ func air(_ at: Double, _ len: Double, _ gain: Double, rising: Bool) {
         L[j] += l; R[j] += r; sendL[j] += l * 0.8; sendR[j] += r * 0.8
     }
 }
-air(9.4, 1.8, 0.16, rising: true)      // the cover half swings open
-air(9.4, 1.4, 0.08, rising: false)
-air(53.65, 1.6, 0.12, rising: true)    // and closes again
-air(54.6, 1.2, 0.14, rising: true)     // into the end card
-air(55.25, 1.6, 0.09, rising: false)   // the orb opens into its wave
+air(T(9.4), 1.8, 0.16, rising: true)      // the cover half swings open
+air(T(9.4), 1.4, 0.08, rising: false)
+air(T(53.65), 1.6, 0.12, rising: true)    // and closes again
+air(T(54.6), 1.2, 0.14, rising: true)     // into the end card
+air(T(55.25), 1.6, 0.09, rising: false)   // the orb opens into its wave
 
 // Flyby: band-passed air that swells as the camera skims a screen and fades as it leaves. Its centre rises toward the
 // middle of the pass and falls after, like something passing close; it pans the way the camera travels, and a low
@@ -200,16 +212,16 @@ if let only = ProcessInfo.processInfo.environment["FLYBY_ONLY"] {
     try! out.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
     exit(0)
 }
-flyby(17.4, 20.8, 0.33, pan: (0.3, 0.7))              // along a program's training
-flyby(20.4, 23.6, 0.29, pan: (0.32, 0.68))             // across Compare
-flyby(23.2, 26.4, 0.29, pan: (0.45, 0.55), lift: 0.8)  // down Deadlines
-flyby(26.0, 29.2, 0.29, pan: (0.32, 0.66))             // over Externships
-flyby(28.8, 32.3, 0.29, pan: (0.45, 0.56), lift: 0.8)  // down the Rank list
-flyby(47.3, 51.2, 0.36, pan: (0.3, 0.72))              // low over the Command center
-air(52.25, 1.4, 0.13, rising: true)                    // the pull back to the whole phone
-air(52.25, 1.1, 0.05, rising: false)
+flyby(T(17.4), T(20.8), 0.33, pan: (0.3, 0.7))              // along a program's training
+flyby(T(20.4), T(23.6), 0.29, pan: (0.32, 0.68))             // across Compare
+flyby(T(23.2), T(26.4), 0.29, pan: (0.45, 0.55), lift: 0.8)  // down Deadlines
+flyby(T(26.0), T(29.2), 0.29, pan: (0.32, 0.66))             // over Externships
+flyby(T(28.8), T(32.3), 0.29, pan: (0.45, 0.56), lift: 0.8)  // down the Rank list
+flyby(T(47.3), T(51.2), 0.36, pan: (0.3, 0.72))              // low over the Command center
+air(T(52.25), 1.4, 0.13, rising: true)                    // the pull back to the whole phone
+air(T(52.25), 1.1, 0.05, rising: false)
 // A soft low thump as it lies flat, as it closes, and where the beat lets go.
-for (at, g) in [(9.4, 0.19), (53.65, 0.13), (54.6, 0.17)] {
+for (at, g) in [(T(9.4), 0.19), (T(53.65), 0.13), (T(54.6), 0.17), (6.2, 0.26)] {   // and the boom, on the cut into the film
     let j0 = Int(at * rate)
     for j in j0..<min(n, j0 + Int(1.2 * rate)) {
         let u = Double(j - j0) / rate
@@ -217,13 +229,38 @@ for (at, g) in [(9.4, 0.19), (53.65, 0.13), (54.6, 0.17)] {
         L[j] += x; R[j] += x
     }
 }
-click(53.65, 0.12); click(53.68, 0.06)
+click(T(53.65), 0.12); click(T(53.68), 0.06)
+
+// The cold open. A slice: band-passed noise whose centre climbs as the blade runs, panned from bottom left to top right.
+func slice(_ at: Double, _ len: Double, _ gain: Double) {
+    let j0 = Int(at * rate), j1 = min(n, j0 + Int(len * rate))
+    var low = 0.0, band = 0.0, lowR = 0.0, bandR = 0.0
+    for j in j0..<j1 {
+        let u = Double(j - j0) / Double(j1 - j0)
+        let env = pow(sin(Double.pi * min(1, u * 1.15)), 2) * (0.6 + 0.4 * u)
+        let fc = 2200 + 5200 * u, f = 2 * sin(Double.pi * fc / rate), q = 0.7
+        var hi = noise() - low - q * band; band += f * hi; low += f * band
+        hi = noise() - lowR - q * bandR; bandR += f * hi; lowR += f * bandR
+        let p = 0.2 + 0.6 * u
+        L[j] += band * env * gain * (1 - p) * 2; R[j] += bandR * env * gain * p * 2
+        sendL[j] += band * env * gain * 0.6; sendR[j] += bandR * env * gain * 0.6
+    }
+}
+click(2.15, 0.05); bell(2.15, 86, 0.018, 0.25, 0.5)            // the Touch ID sheet comes up
+bell(3.35, 81, 0.045, 0.9, 0.45); bell(3.41, 88, 0.035, 0.9, 0.55)   // the finger matches
+slice(3.6, 0.5, 0.09)                                          // the incision, corner to corner
+air(3.95, 1.3, 0.07, rising: false)                            // the halves part
+air(6.2, 1.15, 0.17, rising: true)                             // into the map, and cut
+// The ending, after the fold: back from the phone to find the Mac, a chime as it is there, air into the lid's close.
+air(61.9, 1.7, 0.09, rising: true); air(61.9, 1.3, 0.04, rising: false)
+for (k, m) in [81.0, 85, 88].enumerated() { bell(63.35 + Double(k) * 0.07, m, 0.035, 1.0, 0.35 + 0.15 * Double(k)) }
+air(65.45, 1.6, 0.09, rising: true); click(65.45, 0.1); click(65.48, 0.05)
 // The narration (duo-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the folder given as the
 // second argument. Missing clips are skipped, so the score builds without a voice too (journey.swift uses these shots
 // under its own narration). The music ducks under the voice.
 let VOICE: [(Double, String)] = [(1.0, "line-01.wav"), (9.7, "line-02.wav"), (18.1, "line-03.wav"), (23.7, "line-04.wav"),
     (29.2, "line-05.wav"), (34.5, "line-06.wav"), (37.7, "line-07.wav"), (45.5, "line-08.wav"), (51.95, "line-09.wav"),
-    (55.7, "line-10.wav")]
+    (55.7, "line-10.wav")].map { (T($0.0), $0.1) }
 var V = [Double](repeating: 0, count: n)
 func wavSamples(_ path: String) -> [Double] {
     let d = try! Data(contentsOf: URL(fileURLWithPath: path))
@@ -295,8 +332,9 @@ for j in 0..<n {
     let t = Double(j) / rate
     let fade = smooth(t / 0.4) * (1 - smooth((t - (duration - 1.6)) / 1.6))
     let vfade = smooth(t / 0.4) * (1 - smooth((t - (duration - 0.5)) / 0.5))   // the voice skips the long closing fade
-    L[j] = tanh(((L[j] + wetL[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
-    R[j] = tanh(((R[j] + wetR[j] * 0.55) * duckEnv[j] * musicGain * fade + V[j] * vfade) * 1.1)
+    let cold = 1 + 1.3 * (1 - smooth((t - 6.0) / 0.4))                  // the cold open has no voice to sit under
+    L[j] = tanh(((L[j] + wetL[j] * 0.55) * duckEnv[j] * musicGain * fade * cold + V[j] * vfade) * 1.1)
+    R[j] = tanh(((R[j] + wetR[j] * 0.55) * duckEnv[j] * musicGain * fade * cold + V[j] * vfade) * 1.1)
     peak = max(peak, abs(L[j]), abs(R[j]))
 }
 let scale = 0.89 / peak

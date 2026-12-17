@@ -215,13 +215,16 @@ func siriFace(_ t: Double) -> Face {
     return f
 }
 
-// The open screen over time: each change dissolves over 0.4 s, centred on its time.
+// The open screen over time: each change dips through the dark over 0.4 s, centred on its time, the old page out
+// before the new one in, so no two pages' words show at once.
 let innerSeq: [(Double, (Double) -> Face)] = [(0, { _ in mapAll }), (15.4, { _ in mapMine }), (17.8, { _ in program }), (20.6, { _ in compare }),
     (23.4, { _ in deadlines }), (26.2, { _ in externships }), (29.0, { _ in rank }), (siriAt, siriFace), (36.9, { _ in assistants }), (45.1, { _ in recent })]
 func innerAt(_ t: Double) -> [(Face, Double)] {
     let i = innerSeq.lastIndex(where: { $0.0 - 0.2 <= t }) ?? 0
-    let w = i == 0 ? 1 : smooth((t - (innerSeq[i].0 - 0.2)) / 0.4)
-    return w >= 1 ? [(innerSeq[i].1(t), 1)] : [(innerSeq[i - 1].1(t), 1), (innerSeq[i].1(t), w)]
+    if i == 0 { return [(innerSeq[0].1(t), 1)] }
+    let T = innerSeq[i].0
+    if t < T { return [(innerSeq[i - 1].1(t), max(0.001, 1 - smooth((t - (T - 0.2)) / 0.2)))] }
+    return [(innerSeq[i].1(t), max(0.001, smooth((t - T) / 0.2)))]
 }
 func coverAt(_ t: Double) -> Face { t < 20 ? coverStart : coverEnd }
 

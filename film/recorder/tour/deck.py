@@ -45,17 +45,19 @@ def starling():
             f"<text x='{px(150)}' y='{sy(70)}' {F} font-size='15' fill='#8ea1b4'>Baseline</text>"]
     return frame(body, "End-diastolic volume (mL)", "Stroke volume (mL)", [(v, px(v)) for v in (60, 100, 140, 180)], [(v, sy(v)) for v in (25, 50, 75, 100)])
 def wide(d):
-    # widen the figure's ground to the zoom view's shape (1184 x 704), so a zoomed figure has no paper margins
-    d = d.replace("viewBox='0 0 720 540'", "viewBox='-110 -10 940 560'")
-    d = d.replace("<rect width='720' height='540' rx='18' fill='url(#bg)'/>", "<rect x='-110' y='-10' width='940' height='560' rx='18' fill='url(#bg)'/>")
-    d = d.replace("<rect x='.5' y='.5' width='719' height='539' rx='17.5' fill='none' stroke='#2b3b4d'/>", "<rect x='-109.5' y='-9.5' width='939' height='559' rx='17.5' fill='none' stroke='#2b3b4d'/>")
-    assert "-110 -10 940 560" in d and "x='-110'" in d and "x='-109.5'" in d
+    # Fit the figure's ground to the zoom view's exact shape (1184 x 704 at the recording size), square-cornered and full
+    # bleed: the app's own image card (12 px corners, white behind, a cyan ring) makes the edge, as it does for a real
+    # slide. A ground of another shape, or one with its own rounded rim, lets the card's white show at the corners and sides.
+    d = d.replace("viewBox='0 0 720 540'", "viewBox='-110 -9.46 940 558.92'")
+    d = d.replace("<rect width='720' height='540' rx='18' fill='url(#bg)'/>", "<rect x='-120' y='-20' width='960' height='580' fill='url(#bg)'/>")
+    d = d.replace("<rect x='.5' y='.5' width='719' height='539' rx='17.5' fill='none' stroke='#2b3b4d'/>", "")
+    assert "-110 -9.46 940 558.92" in d and "x='-120'" in d and "stroke='#2b3b4d'/>" not in d.split("</defs>")[1][:200]
     return d
 def img(name, label, d):
     d = wide(d)
     open(f"{out}/../proof/{name}", "w").write(d)
     return {"src": name, "dataUri": "data:image/svg+xml;base64," + base64.b64encode(d.encode()).decode(), "idx": 0, "ord": 0,
-            "label": label, "ar": 940 / 560, "nw": 940, "rect": {"l": 54, "t": 22, "w": 40, "h": 56}}
+            "label": label, "ar": 1184 / 704, "nw": 940, "rect": {"l": 54, "t": 22, "w": 40, "h": 56}}
 C, R, P, A = "Cardiovascular physiology", "Respiratory physiology", "Renal physiology", "Autonomic pharmacology"
 rows = [
  {"key": "tour-cv-1", "title": "The pressure–volume loop", "system": C,

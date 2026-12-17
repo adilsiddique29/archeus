@@ -15,12 +15,13 @@ struct Plan {
     var flybys: [(Double, Double, Double, Double, Double, Double)]   // t0, t1, gain, pan from, pan to, lift
     var thumps: [(Double, Double)]; var clicks: [Double]
     var voice: [Double]                                  // start of line-01.wav, line-02.wav, ...
+    var ticks: [(Double, Double, Double, Double)] = []   // at, gain, pitch (Hz), pan: a soft haptic tick
 }
 let Dmaj9: [Double] = [57, 61, 64, 66], Bm9: [Double] = [57, 62, 66, 73], Gmaj9: [Double] = [59, 62, 66, 69]
 let A69: [Double] = [61, 64, 66, 71], Bm7: [Double] = [57, 62, 66, 69], Gmaj7: [Double] = [59, 62, 66, 74]
 let held: [Double] = [57, 61, 64, 69, 76]
 let plans: [String: Plan] = [
-    // Deck Tutor: search, teach, recall, ink (0 to 20.6 s); pull back, the Duo comes in (20.6); its cover syncs (25.6);
+    // Deck Tutor: search, teach, recall, ink (0 to 20.6 s); a slow, even pull back to the whole screen (20.6); its cover syncs (25.6);
     // the Mac (30.6); it opens on the ink (32.7 to 34.3); Today (37.4); both, the fold (44.2 to 45.5) and the lid
     // (45.4 to 47.3); end card (48.8).
     "dt": Plan(duration: 54.0,
@@ -28,28 +29,46 @@ let plans: [String: Plan] = [
                  (30.6, 33, A69), (32.4, 38, Dmaj9), (37.4, 35, Bm9), (42.6, 31, Gmaj9), (48.8, 38, held)],
         pulseOn: 5.0, pulseOff: 48.4, hatsOn: 11.4, arpOn: 0.8,
         chimes: [(4.95, [76, 81]), (11.35, [78, 85]), (25.55, [81, 86]), (34.25, [78, 85]), (37.35, [76, 81]), (49.55, [81, 88, 93])],
-        airs: [(20.6, 1.6, 0.15, true), (20.6, 1.4, 0.07, false), (34.3, 1.5, 0.13, true), (34.3, 1.0, 0.05, false),
+        airs: [(20.6, 2.4, 0.09, true), (20.6, 1.4, 0.05, false), (34.3, 1.5, 0.13, true), (34.3, 1.0, 0.05, false),
                (45.5, 1.2, 0.08, true), (47.3, 1.6, 0.11, true), (48.8, 1.2, 0.13, true), (49.45, 1.6, 0.09, false)],
-        flybys: [(0.6, 5.2, 0.22, 0.4, 0.6, 0.8), (16.0, 20.4, 0.25, 0.45, 0.55, 0.9), (22.8, 25.8, 0.3, 0.78, 0.6, 1.1),
+        flybys: [(0.6, 5.2, 0.22, 0.4, 0.6, 0.8), (16.0, 20.4, 0.25, 0.45, 0.55, 0.9), (20.8, 25.6, 0.1, 0.52, 0.48, 0.4),
                  (25.6, 30.6, 0.23, 0.4, 0.62, 0.9), (37.4, 42.6, 0.25, 0.32, 0.7, 1.0)],
-        thumps: [(5.0, 0.15), (20.6, 0.19), (34.3, 0.15), (45.5, 0.11), (47.3, 0.14), (48.8, 0.16)],
+        thumps: [(5.0, 0.15), (20.6, 0.12), (34.3, 0.15), (45.5, 0.11), (47.3, 0.14), (48.8, 0.16)],
         clicks: [34.3, 45.5, 47.3],
         voice: [0.8, 5.5, 11.8, 16.5, 22.4, 26.0, 33.0, 38.0, 43.4, 49.6]),
-    // OMFS: search, teach, record, the words as they are said, slides from the lecture (0 to 25.6 s); pull back, the
-    // open Duo comes in (25.6); it syncs and the recordings come over (30.4); the Mac (38); the lecture plays (39.8);
-    // both, the fold (48.4 to 49.7) and the lid (49.6 to 51.5); end card (53).
-    "omfs": Plan(duration: 58.2,
+    // OMFS: search, teach, record, the words as they are said, slides from the lecture (0 to 25.6 s); a slow, even
+    // pull back to the whole screen (25.6); it syncs and the recordings come over (30.4); the Mac (38); the lecture plays (39.8);
+    // Timefold (46.8 to 62.4): the folded phone lies back flat (to 49.6), opens (49.9 to 51.5) and the camera rises off its
+    // edge as the days scroll by (51.6 to 54.8), skims the cards as they turn over one by one (55.2 to 59.4), and a month
+    // turns like a page (61.1); both, the fold (64.0 to 65.3) and the lid (65.2 to 67.1); end card (68.6).
+    "omfs": Plan(duration: 73.8,
         chords: [(0, 38, Dmaj9), (5.0, 35, Bm9), (11.0, 31, Gmaj9), (13.8, 33, A69), (20.4, 35, Bm7), (25.6, 31, Gmaj7),
-                 (30.4, 33, A69), (38.0, 38, Dmaj9), (39.8, 35, Bm9), (46.8, 31, Gmaj9), (53.0, 38, held)],
-        pulseOn: 5.0, pulseOff: 52.6, hatsOn: 11.0, arpOn: 0.8,
-        chimes: [(4.95, [76, 81]), (10.95, [78, 85]), (20.35, [76, 81]), (30.35, [81, 86]), (34.55, [78, 85]), (39.75, [76, 81]), (53.75, [81, 88, 93])],
-        airs: [(25.6, 1.6, 0.15, true), (25.6, 1.4, 0.07, false), (49.7, 1.2, 0.08, true), (51.5, 1.6, 0.11, true),
-               (53.0, 1.2, 0.13, true), (53.65, 1.6, 0.09, false)],
-        flybys: [(0.6, 5.2, 0.22, 0.4, 0.6, 0.8), (13.8, 20.2, 0.24, 0.35, 0.68, 0.9), (27.4, 30.4, 0.3, 0.78, 0.6, 1.1),
-                 (30.4, 38.0, 0.23, 0.45, 0.55, 0.8), (39.8, 46.8, 0.24, 0.35, 0.65, 0.9)],
-        thumps: [(5.0, 0.15), (25.6, 0.19), (49.7, 0.11), (51.5, 0.14), (53.0, 0.16)],
-        clicks: [49.7, 51.5],
-        voice: [0.8, 5.5, 11.2, 14.3, 20.9, 27.0, 31.0, 40.3, 47.6, 53.8]),
+                 (30.4, 33, A69), (38.0, 38, Dmaj9), (39.8, 35, Bm9), (46.8, 31, Gmaj7), (49.8, 33, A69), (55.2, 35, Bm9),
+                 (59.4, 38, Dmaj9), (62.4, 31, Gmaj9), (68.6, 38, held)],
+        pulseOn: 5.0, pulseOff: 68.2, hatsOn: 11.0, arpOn: 0.8,
+        chimes: [(4.95, [76, 81]), (10.95, [78, 85]), (20.35, [76, 81]), (30.35, [81, 86]), (34.55, [78, 85]), (39.75, [76, 81]),
+                 (51.45, [81, 85, 88]), (59.35, [78, 85]), (69.35, [81, 88, 93])],
+        airs: [(25.6, 2.4, 0.09, true), (25.6, 1.4, 0.05, false), (49.6, 2.2, 0.07, true), (51.5, 1.6, 0.1, true),
+               (51.5, 1.2, 0.05, false), (60.95, 0.7, 0.07, true), (61.0, 0.9, 0.05, false),
+               (65.3, 1.2, 0.08, true), (67.1, 1.6, 0.11, true), (68.6, 1.2, 0.13, true), (69.25, 1.6, 0.09, false)],
+        flybys: [(0.6, 5.2, 0.22, 0.4, 0.6, 0.8), (13.8, 20.2, 0.24, 0.35, 0.68, 0.9), (25.8, 30.4, 0.1, 0.52, 0.48, 0.4),
+                 (30.4, 38.0, 0.23, 0.45, 0.55, 0.8), (39.8, 46.8, 0.24, 0.35, 0.65, 0.9),
+                 (51.4, 55.4, 0.2, 0.5, 0.5, 0.6), (55.0, 59.6, 0.24, 0.3, 0.7, 1.0)],
+        thumps: [(5.0, 0.15), (25.6, 0.12), (49.6, 0.09), (51.5, 0.1), (61.5, 0.07), (65.3, 0.11), (67.1, 0.14), (68.6, 0.16)],
+        clicks: [51.5, 65.3, 67.1],
+        voice: [0.8, 5.5, 11.2, 14.3, 20.9, 27.0, 31.0, 40.3, 63.2, 69.4, 50.9, 55.8, 59.9],
+        ticks: {
+            var k: [(Double, Double, Double, Double)] = []
+            // the days crossing as they scroll: the frames of the take (from 50.9 s) where each day passes the marker
+            for (i, f) in [13, 30, 41, 53, 65, 77, 89, 100, 113].enumerated() {
+                k.append((50.9 + Double(f) / 30, 0.05, 2600, 0.4 + 0.025 * Double(i)))
+            }
+            // each card turning over, one after another (frames 24 to 68 of the take, from 55.6 s): a little higher each time
+            for (i, f) in [25, 30, 35, 40, 45, 50, 55, 61, 67].enumerated() {
+                k.append((55.6 + Double(f) / 30, 0.055, 2300 * pow(2, Double(i) / 24), 0.3 + 0.4 * Double(i) / 8))
+            }
+            return k
+        }()),
 ]
 let film = CommandLine.arguments[1]
 guard let plan = plans[film] else { print("film is dt or omfs"); exit(1) }
@@ -218,6 +237,17 @@ for (at, g) in plan.thumps {
     }
 }
 for c in plan.clicks { click(c, 0.12); click(c + 0.03, 0.06) }
+// A haptic tick: a short glassy ping over a tiny felt knock, like the Taptic Engine under a picker as it crosses each row.
+for (at, g, f, pan) in plan.ticks {
+    let j0 = Int(at * rate)
+    for j in j0..<min(n, j0 + Int(0.12 * rate)) {
+        let u = Double(j - j0) / rate
+        let x = (sin(2 * .pi * f * u) * exp(-u * 55) + 0.5 * sin(2 * .pi * f * 2.76 * u) * exp(-u * 120)
+                 + 1.4 * sin(2 * .pi * 180 * u) * exp(-u * 90)) * min(1, u / 0.0008) * g
+        L[j] += x * (1 - pan) * 2; R[j] += x * pan * 2
+        sendL[j] += x * 0.6 * (1 - pan); sendR[j] += x * 0.6 * pan
+    }
+}
 // The narration (dt-narration.md, omfs-narration.md): one clip per line, 48 kHz mono WAV, loudness-matched, in the
 // folder given as the third argument. Missing clips are skipped, so the score builds without a voice too. The music
 // ducks under the voice.

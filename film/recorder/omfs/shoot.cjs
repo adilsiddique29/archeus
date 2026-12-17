@@ -36,7 +36,7 @@ const SCENES = {
     steps: [{glide: {t0: .2, t1: .9, from: [760, 600], to: 'play', arc: 16}}, {at: 1.0, click: 'play'}],
     where: {play: async ({rect}) => center(await rect('#btnPlay'))}},
   record: {dur: 11.0, show: [0.1, 9.6], lecture: true, rate: 2.2,   // the lecture runs ahead of the film so the transcript fills in
-    setup: async ctx => { await openIAN(ctx); ctx.base = 0; await ctx.tick(0); },
+    setup: async ctx => { await openIAN(ctx); await ctx.ev('LEC.toasted.keys = 1; LEC.toasted.ctx = 1'); ctx.base = 0; await ctx.tick(0); },
     steps: [
       {glide: {t0: .15, t1: .8, from: [700, 420], to: 'rec', arc: 16}}, {at: .9, click: 'rec'},
       {glide: {t0: 1.35, t1: 1.8, to: 'title', arc: 8}}, {at: 1.85, call: async ({page}) => { await page.click('#lecStTitle', {clickCount: 3}); }},
@@ -54,6 +54,9 @@ const SCENES = {
       ctx.base = 140; await page.click('#recPanelStop'); await run(500);
       if (await page.locator('#recPanelConfirmYes').isVisible()) await page.click('#recPanelConfirmYes');
       await run(300);
+      // The app's once-per-install toasts ("Ink, stickies… come to lecture slides later", "Rounds sees this slide's…")
+      // would land on the slide's title the moment the lecture opens. Anyone past their first lecture has seen them.
+      await ev('LEC.toasted.keys = 1; LEC.toasted.ctx = 1');
     },
     steps: [{glide: {t0: 3.2, t1: 4.1, from: [900, 520], to: 'add', arc: 20}}, {at: 4.3, click: 'add'}],
     where: {add: async ({rect}) => center(await rect('#lecRAdd'))}},

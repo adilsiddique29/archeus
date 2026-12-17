@@ -80,7 +80,7 @@ const SCENES = {
     const ctx = {page, ev, run, rect};
     let inkPts = null;
     ctx.inkPath = async () => { if (inkPts) return inkPts;
-      const r = await rect('#zoomImg'); const k = r[2] / 940, X = v => r[0] + (110 + 96 + v * 3.55) * k, Y = p => r[1] + (10 + 452 - p * 2.42) * k;
+      const r = await rect('#zoomImg'); const k = r[2] / 940, X = v => r[0] + (110 + 96 + v * 3.55) * k, Y = p => r[1] + (9.46 + 452 - p * 2.42) * k;
       const c = [X(65), Y(137.5)], rx = 46 * k, ry = 38 * k; inkPts = [];
       for (let i = 0; i <= 44; i++) { const a = -2.2 + i / 44 * Math.PI * 2.15; inkPts.push([c[0] + Math.cos(a) * rx * (1 + .05 * Math.sin(i / 5)), c[1] + Math.sin(a) * ry]); }
       return inkPts; };

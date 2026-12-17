@@ -400,7 +400,7 @@ let captions = [
     Caption(t0: 52.95, t1: 54.45, text: "Folded or open."),
 ]
 // Under a caption on a close shot, the screen darkens toward the bottom of the frame, so the words read on any page.
-let scrim = CGGradient(colorsSpace: space, colors: [rgb(0x020304, 0.94), rgb(0x020304, 0.78), rgb(0x020304, 0)] as CFArray, locations: [0, 0.42, 1])!
+let scrim = CGGradient(colorsSpace: space, colors: [rgb(0x020304, 0.97), rgb(0x020304, 0.9), rgb(0x020304, 0)] as CFArray, locations: [0, 0.5, 1])!
 
 func draw(_ ctx: CGContext, _ img: CIImage, alpha: Double) {
     let small = img.cropped(to: CGRect(x: 0, y: 0, width: Ws, height: Hs))
@@ -413,9 +413,12 @@ func shot(_ c: Cam, theta: Double, _ f: Face) -> CIImage { depthOfField(device(c
 func render(_ ctx: CGContext, _ t: Double) {
     drawBackdrop(ctx)
     if t < 40 {
-        // The glides, each dissolving into the next about its cut.
-        for (i, g) in glides.enumerated() where t >= g.t0 - 0.2 && t < g.t1 + 0.2 {
-            let a = i == 0 ? 1 : smooth((t - (g.t0 - 0.2)) / 0.4)
+        // The glides, each dipping through the dark into the next about its cut: never two screens at once.
+        for (i, g) in glides.enumerated() where t >= g.t0 - 0.25 && t < g.t1 + 0.25 {
+            let aIn = i == 0 ? 1 : smooth((t - g.t0) / 0.25)
+            let aOut = i + 1 < glides.count ? 1 - smooth((t - (glides[i + 1].t0 - 0.25)) / 0.25) : 1
+            let a = aIn * aOut
+            if a <= 0 { continue }
             draw(ctx, shot(glideCam(g, t), theta: 180, face(g.face)), alpha: a)
         }
     } else {
@@ -426,7 +429,7 @@ func render(_ ctx: CGContext, _ t: Double) {
     for cap in captions where t >= cap.t0 - 0.3 && t < cap.t1 + 0.3 && close && !noCaptions {
         let a = smooth((t - (cap.t0 - 0.3)) / 0.4) * (1 - smooth((t - (cap.t1 - 0.1)) / 0.4))
         ctx.saveGState(); ctx.setAlpha(a)
-        ctx.drawLinearGradient(scrim, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: 400), options: [])
+        ctx.drawLinearGradient(scrim, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: 460), options: [])
         ctx.restoreGState()
     }
     for cap in captions where t >= cap.t0 && t < cap.t1 && !noCaptions {

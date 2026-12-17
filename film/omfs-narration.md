@@ -17,8 +17,13 @@ voice runs alongside them. `stage-score.swift` takes the folder as its third arg
 | 27.0 | Pull back; the open Duo comes in | And it all comes with you. |
 | 31.0 | Sync; the recordings copied | Sync over your Wi-Fi, and your recordings come across too. |
 | 40.3 | The lecture plays | Play the lecture back on your iPhone, the transcript following along. |
-| 47.6 | Both; it folds, the lid closes | On your Mac, and in your pocket. |
-| 53.8 | End card | OMFS. On iPhone and Mac. |
+| 50.9 | Timefold: the phone lies flat, opens, the days scroll by (line-11) | Timefold lays out every slide you've studied, day by day. |
+| 55.8 | The cards turn over to the questions (line-12) | Hold and slide, and they turn over to the questions you asked. |
+| 59.9 | The calendar; a month turns like a page (line-13) | Or leaf back through the months. |
+| 63.2 | Both; it folds, the lid closes (line-09) | On your Mac, and in your pocket. |
+| 69.4 | End card (line-10) | OMFS. On iPhone and Mac. |
 
-Picture: `stage.swift` (omfs), from the Mac recordings and iPhone Duo screenshots in film/recorder/stage/. Rebuild everything
+Picture: `stage.swift` (omfs), from the Mac recordings and iPhone Duo screenshots in film/recorder/stage/. The Timefold
+shots come from the iPhone app's own Timefold, recorded on the iPhone Duo simulator with its made-up demo history and a film
+deck whose card pictures are Wikimedia Commons images (credited, with their licences, in the film's transcript on the site). Rebuild everything
 with `film/recorder/stage/build.sh omfs`.
