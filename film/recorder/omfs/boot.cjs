@@ -25,7 +25,7 @@ exports.boot = async function ({width = 1280, height = 800, dsf = 2, fakeClock =
   const server = spawn('/usr/bin/python3', ['-s', path.join(__dirname, 'serve.py')], {
     env: {...process.env, TUTOR_DECK_DIR: path.join(DIR, 'deck'), TUTOR_STATE_DIR: state, TUTOR_FONTS: APP + '/code/fonts',
           TUTOR_PORT: String(PORT), TUTOR_ASSETS: path.join(DIR, 'deck/omfs_assets'), OMFS_LEC_SELFTEST: '0'},
-    stdio: ['ignore', 'pipe', 'pipe']});
+    stdio: ['ignore', 'pipe', 'pipe'], detached: true});   // its own process group: the interpreter can hand off to a child
   let slog = ''; server.stdout.on('data', d => slog += d); server.stderr.on('data', d => slog += d);
   try { await portUp(); } catch (e) { console.log(slog); throw e; }
   const browser = await chromium.launch({executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -50,13 +50,16 @@ exports.boot = async function ({width = 1280, height = 800, dsf = 2, fakeClock =
       return real(resource, options);
     };
   });
-  if (fakeClock) await page.clock.install({time: new Date('2026-12-10T09:41:00')});
+  // the page paints its cached profile list (or, with none, its owner's name) until the server's arrives: cache Maya's
+  await page.addInitScript(() => { try { localStorage.setItem('deckTutor.profiles', JSON.stringify({v: 1, askAtLaunch: false,
+    profiles: [{id: 'default', name: 'Maya', accent: '#1FBCF5', created: null, opened: null}]})); } catch (e) {} });
+  if (fakeClock) await page.clock.install({time: new Date(process.env.FILM_NOW || '2026-12-10T09:41:00')});   // FILM_NOW: another film day
   await page.goto(ADDRESS, {waitUntil: 'domcontentloaded'});
   const go = page.locator('#scGo');
   await go.waitFor({state: 'visible', timeout: 7000}).catch(() => {});
   if (await go.isVisible()) await go.click();
   await page.locator('#scrub').waitFor({state: 'hidden', timeout: 8000}).catch(() => console.log('scrub still up'));
   await page.evaluate(async () => { await document.fonts.ready; applyTheme('dark'); });
-  const close = async () => { await browser.close(); server.kill(); };
+  const close = async () => { await browser.close(); try { process.kill(-server.pid); } catch (e) { server.kill(); } };
   return {page, browser, server, close, log: () => slog, wait};
 };

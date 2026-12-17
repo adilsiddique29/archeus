@@ -7,6 +7,9 @@ const fs = require('node:fs');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const SCENE = arg('scene'), DSF = +arg('dsf', 3), EVERY = +arg('every', 1), FPS = 30;
 const OUT = arg('out', process.env.OMFS_FILM_DIR + '/frames/' + SCENE);
+// --hold <file>: after the scene, keep the app running for the iPhone sync and take commands appended to <file>, one a line:
+// `js <code>` (its result goes to <file>.out), `shot <png>` (a still of the page), `quit`. The clock runs freely meanwhile.
+const HOLD = arg('hold', null);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
@@ -22,7 +25,7 @@ const SCENES = {
     steps: [
       {glide: {t0: 0.95, t1: 1.65, from: [760, 420], to: 'search', arc: 18}},
       {at: 1.75, click: 'search'},
-      {at: 2.05, type: 'alveolar nerve in mandibular', rate: .055, caret: '#hsInput'},
+      {at: 2.05, type: 'alveolar nerve in mandibular', rate: .055, caret: '#hsInput', join: [18, 20]},   // "man" lands at once: the search's highlighter breaks its own <mark> tags on a lone "m" or "ma"
       {glide: {t0: 4.0, t1: 4.65, to: 'hit', arc: 10}},
       {at: 4.8, click: 'hit'},
     ],
@@ -116,7 +119,7 @@ const SCENES = {
     await run(300);
     // resolve the timeline
     const steps = S.steps.map(s => Object.assign({}, s));
-    const typing = steps.filter(s => s.type).map(s => { const ts = []; let k = s.at; for (let i = 0; i < s.type.length; i++) { k += s.type[i] === ' ' ? s.rate * 1.5 : s.rate * (1 + .3 * ((i * 7) % 5) / 4); ts.push(k); } return Object.assign(s, {ts, i: 0}); });
+    const typing = steps.filter(s => s.type).map(s => { const ts = []; let k = s.at; for (let i = 0; i < s.type.length; i++) { k += s.type[i] === ' ' ? s.rate * 1.5 : s.rate * (1 + .3 * ((i * 7) % 5) / 4); ts.push(k); } if (s.join) for (let i = s.join[0]; i < s.join[1]; i++) ts[i] = ts[s.join[1]]; return Object.assign(s, {ts, i: 0}); });
     const pos = {}; const where = async k => { if (typeof k !== 'string') return k; if (!pos[k]) pos[k] = await S.where[k](ctx); return pos[k]; };
     let cx = 640, cy = 400, ca = 0, lastMouse = [-1, -1], caret = null, drawing = null, pressUntil = -1;
     const fired = new Set();
@@ -150,5 +153,27 @@ const SCENES = {
     log.pos = pos; log.stage = await rect('#stage');
     fs.writeFileSync(OUT + '/scene.json', JSON.stringify(log, null, 1));
     console.log(JSON.stringify(log));
+    if (HOLD) {
+      await page.evaluate(() => window.__paint({cx: 0, cy: 0, ca: 0, press: false, caret: null, t: 0}));
+      await page.clock.resume();
+      fs.writeFileSync(HOLD + '.out', 'ready\n');
+      for (let done = 0; ;) {
+        const lines = fs.existsSync(HOLD) ? fs.readFileSync(HOLD, 'utf8').split('\n') : [];
+        let quit = false;
+        while (done < lines.length - 1) {
+          const L = lines[done++]; const sp = L.indexOf(' '), cmd = sp < 0 ? L : L.slice(0, sp), rest = sp < 0 ? '' : L.slice(sp + 1);
+          let out;
+          try {
+            if (cmd === 'js') out = JSON.stringify(await page.evaluate(rest));
+            else if (cmd === 'shot') { await page.screenshot({path: rest, type: 'png'}); out = 'shot ' + rest; }
+            else if (cmd === 'quit') { quit = true; out = 'bye'; }
+            else out = 'unknown ' + cmd;
+          } catch (e) { out = 'error ' + String(e.message).slice(0, 300); }
+          fs.appendFileSync(HOLD + '.out', out + '\n');
+        }
+        if (quit) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+    }
   } finally { await b.close(); }
 })().catch(e => { console.error(String(e.stack || e).slice(0, 1800)); process.exit(1); });

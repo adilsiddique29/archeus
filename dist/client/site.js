@@ -347,8 +347,8 @@
   };
 })();
 (() => {
-  // The journey film, the Deck Tutor tour and the Residency film: the poster is the button; the film takes its place on the first tap.
-  for(const [button,film] of [['tour-play','tour-film'],['duo-play','duo-film'],['journey-play','journey-film-video']]) {
+  // The journey film, the Deck Tutor tour, and the Residency, Deck Tutor and OMFS films on iPhone Duo: the poster is the button; the film takes its place on the first tap.
+  for(const [button,film] of [['tour-play','tour-film'],['duo-play','duo-film'],['journey-play','journey-film-video'],['dt-duo-play','dt-duo-film'],['omfs-duo-play','omfs-duo-film']]) {
     const play=document.getElementById(button);
     const player=document.getElementById(film);
     if(!play||!player) continue;

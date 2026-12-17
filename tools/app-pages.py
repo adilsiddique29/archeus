@@ -58,7 +58,7 @@ APPS = {
             ('Ask archeus', 'Answers from your slides, with the source one tap away.')],
     features=[('lesson.webp', 'Slide reader', 'Listen to a lesson, add a note or ask archeus to explain a slide with references to your study material.'),
               ('today.webp', 'Today and progress', 'See your exam countdown, resume your last deck and return to bookmarked slides or your notes.')],
-    extras=['tour', 'ask', 'annotate'],
+    extras=['tour', 'ask', 'dtfilm', 'annotate'],
     siri='Explain this slide in archeus Deck Tutor.',
     sync='Pair your Mac with the iOS app over Wi-Fi and resume the same slide in Deck Tutor on the other device.',
     plans=['pre', 'all']),
@@ -103,7 +103,7 @@ APPS = {
     features=[('shift.webp', 'Today', 'Resume your last deck, bring over your lectures from Mac and ask archeus for an answer with slide citations.'),
               ('tmj.webp', 'Illustrated lessons', 'Explore the temporomandibular joint alongside the original illustration and its source. Listen to the slide or ask a follow-up question.'),
               ('decks.webp', 'Surgical library', 'Move between units, search across decks and see how much of each topic you’ve covered.')],
-    extras=['lecture', 'duo'],
+    extras=['omfsfilm', 'lecture', 'duo'],
     siri='Summarize my last lecture in archeus OMFS.',
     sync='Pair your Mac with the iOS app over Wi-Fi and resume the same slide in OMFS on the other device.',
     plans=['clinic', 'res', 'all']),
@@ -194,6 +194,12 @@ def extra(kind, a):
     if kind == 'duofilm':
         return film('film', 'Residency, folded or open.', 'Every program on one map, then the rest of the app, folded or open on iPhone Duo. Every screen is the app’s own, with a made-up list.',
                     'duo-film-poster.webp?v=20261210l', 'residency-duo.mp4?v=20261216a', 'Residency, folded or open', 'residency-film')
+    if kind == 'dtfilm':
+        return film('film', 'Deck Tutor, Mac to iPhone.', 'Search, teach, recall and ink on the Mac, then Sync, and the iPhone Duo opens on the same slide. Every screen is the app’s own, with a made-up deck.',
+                    'deck-tutor-duo-poster.webp?v=20261216a', 'deck-tutor-duo.mp4?v=20261216a', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
+    if kind == 'omfsfilm':
+        return film('film', 'OMFS, Mac to iPhone.', 'Record a lecture on the Mac and watch it become slides, then Sync, and play it back on iPhone Duo. Every screen is the app’s own, with a scripted lecture.',
+                    'omfs-duo-poster.webp?v=20261216a', 'omfs-duo.mp4?v=20261216a', 'OMFS, Mac to iPhone', 'omfs-film')
     if kind == 'ask':
         cards = [('Choose your model.', 'Connect Anthropic for Claude Haiku, Sonnet, Opus and Fable, or Groq for open models: GPT-OSS, Llama, Qwen and Kimi. Or leave it on Automatic.'),
                  ('Go beyond your slides.', 'Turn on Beyond and the question also goes to the web. Those answers are labeled as web, and your slides are still cited first.'),
@@ -303,7 +309,7 @@ def page(key):
     more = ''.join('<a class="pp-more-app" href="%s.html" style="--tint:%s"><img src="assets/%s.png" alt="" width="64" height="64"><strong>%s</strong><span>%s</span></a>'
                    % (k, APPS[k]['tint'], k, APPS[k]['name'], e(APPS[k]['head'])) for k in ORDER if k != key)
     sub_links = [('features', 'Features')] + [(k, t) for k, t in [('tour', 'Tour'), ('ask', 'Ask archeus'), ('film', 'Film'), ('assistants', 'Assistants'),
-                                                                     ('lecture', 'Lectures'), ('duo', 'iPhone Duo')] if k in (a.get('extras') or []) or (k == 'film' and 'duofilm' in (a.get('extras') or []))] \
+                                                                     ('lecture', 'Lectures'), ('duo', 'iPhone Duo')] if k in (a.get('extras') or []) or (k == 'film' and any(x.endswith('film') for x in (a.get('extras') or [])))] \
         + ([('all', 'Everything')] if key in ALL else []) + [('plans', 'Pricing')]   # in page order, so the bar marks the right one
     subnav = ''.join('<a href="#%s">%s</a>' % (k, t) for k, t in sub_links)
     desc = '%s by archeus: %s' % (n, a['lede'])

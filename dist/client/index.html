@@ -25,7 +25,7 @@
 <script defer src="orb.js?v=20261211a"></script>
 <script defer src="door.js?v=20261211a"></script>
 <script defer src="download-links.js?v=20261210f"></script>
-<script defer src="site.js?v=20261211a"></script>
+<script defer src="site.js?v=20261216b"></script>
 <script defer src="account.js?v=20261210f"></script>
 <script defer src="refresh.js?v=20261211g"></script>
 </head>
@@ -266,6 +266,31 @@
         <div class="tools" aria-label="Try the Deck Tutor selection tools" role="group"><button type="button" style="flex-grow:6" data-tool="Explain">Explain</button><button type="button" style="flex-grow:7.6" data-tool="High-yield?">High-yield?</button><button type="button" style="flex-grow:6.9" data-tool="Flashcard">Flashcard</button><button type="button" style="flex-grow:5" data-tool="Read">Read</button><button type="button" style="flex-grow:6.6" data-tool="Highlight">Highlight</button><button type="button" style="flex-grow:3.9" data-tool="Note">Note</button></div><div class="sticky-editor" hidden><div class="paper-colors"><button style="--color:#f6dd6d" data-paper="#f6dd6d" aria-label="yellow paper" aria-pressed="true"></button><button style="--color:#f8b889" data-paper="#f8b889" aria-label="peach paper" aria-pressed="false"></button><button style="--color:#f2a6c5" data-paper="#f2a6c5" aria-label="pink paper" aria-pressed="false"></button><button style="--color:#a1ebc8" data-paper="#a1ebc8" aria-label="mint paper" aria-pressed="false"></button><button style="--color:#95d6ff" data-paper="#95d6ff" aria-label="blue paper" aria-pressed="false"></button><button style="--color:#333b4a" data-paper="#333b4a" aria-label="graphite paper" aria-pressed="false"></button></div><textarea aria-label="Sample sticky note" spellcheck="false">Trace P → QRS → T before checking the labels.</textarea></div>
         </div>
       </div>
+    </section><section id="deck-tutor-film" class="ask-film tour-film" aria-labelledby="deck-tutor-film-title">
+     <div class="wrap">
+      <h2 id="deck-tutor-film-title"><span class="sheen">Deck Tutor, Mac to iPhone.</span></h2>
+      <p>Search, teach, recall and ink on the Mac, then Sync, and iPhone Duo opens on the same slide with the same ink. 54 seconds; every screen is the app’s own, with a made-up deck.</p>
+      <div class="film-stage">
+       <button type="button" id="dt-duo-play" class="poster-play" aria-label="Play the Deck Tutor on Mac and iPhone Duo film with sound">
+        <img src="assets/deck-tutor-duo-poster.webp?v=20261216a" alt="" width="1920" height="1200" loading="lazy">
+        <span class="film-prompt">Watch the film <span class="play"></span></span>
+       </button>
+       <video id="dt-duo-film" aria-label="Deck Tutor on Mac and iPhone Duo: a short film" width="1920" height="1200" controls playsinline preload="none" poster="assets/deck-tutor-duo-poster.webp?v=20261216a" hidden><source src="assets/deck-tutor-duo.mp4?v=20261216a" type="video/mp4"><track kind="captions" src="assets/deck-tutor-duo.vtt?v=20261216a" srclang="en" label="English"></video>
+      </div>
+      <details class="transcript"><summary>Read the film transcript</summary>
+       <p>Music plays throughout, with a soft rush of air as the camera glides, swells as it pulls back, and a soft click as the phone folds and the lid closes. The narrator is an AI voice made with ElevenLabs.</p>
+       <p>The film opens close on Deck Tutor’s home screen on a Mac: Good evening, 37 days to your exam. “right shift” goes into the search box, and the oxygen–hemoglobin dissociation curve comes up from the Physiology Review deck with a preview. Narrator: “Search every slide in your deck, and land on the one you need.” Caption: <strong>Search every slide in your deck.</strong></p>
+       <p>The slide opens and Deck Tutor teaches it aloud, lighting each line as it is read: the curve is sigmoid because binding is cooperative. Narrator: “It teaches each slide out loud, one line at a time.” Caption: <strong>It teaches each one, out loud.</strong></p>
+       <p>A Quick Recall card asks for the blank: P50 is the PO<sub>2</sub> at 50% saturation, about 27 mmHg, with Missed, Shaky and Got it to grade yourself. Narrator: “Recall asks it back, then brings it round again when it’s due.” Caption: <strong>Recall brings it back when it’s due.</strong></p>
+       <p>A pressure–volume loop fills the screen, and a yellow ring of ink is drawn where the loop meets the end-systolic pressure–volume line. Narrator: “Mark up any figure, right where it matters.” Caption: <strong>Mark up any figure in ink.</strong></p>
+       <p>The camera pulls back fast to the whole MacBook in the dark, a light sweeping across it, and a folded iPhone Duo glides in beside it. Narrator: “Then take it with you.”</p>
+       <p>On the phone’s cover screen, Deck Tutor’s settings show Maya’s MacBook Pro, not synced yet. Sync now, and it reads Synced now, listing what came over from the Mac: slides opened and studied, a pen mark, the plan and settings. On the Mac, iPhone Duo is listed as last synced just now. Narrator: “Press Sync, and your study moves over from your Mac, on your own Wi-Fi.” Caption: <strong>Your iPhone syncs with your Mac over Wi-Fi.</strong></p>
+       <p>The phone unfolds and the open screen shows the same slide, Afterload and ventricular emptying, with the same yellow ring on the figure. Narrator: “Open it up, and your ink is right where you left it.” Caption: <strong>The ink you drew is right there.</strong></p>
+       <p>Today on the open phone: 37 days to your exam, Continue Afterload and ventricular emptying, and Maya’s MacBook Pro, synced minutes ago. Narrator: “Today shows exactly where to pick up.” Caption: <strong>Pick up exactly where you left off.</strong></p>
+       <p>Both devices together: the phone folds to its cover and the Mac’s lid comes down. Narrator: “On your Mac, and in your pocket.”</p>
+       <p>End card: the archeus orb opens into a wave above the wordmark. Deck Tutor, iPhone and Mac. Narrator: “Deck Tutor. On iPhone and Mac.”</p>
+      </details>
+     </div>
     </section><section id="clinical" class="app " style="--tint:#71d7cc" data-name="Clinical" aria-label="Clinical">
      <div class="app-content wrap">
       <div class="app-intro">
@@ -443,7 +468,32 @@
       <button data-fold="1" aria-pressed="false">Unfolded</button>
     </div>
   </div>
-</section><section id="ortho" class="app reversed  desktop" style="--tint:#9ebdf5" data-name="ORTHO" aria-label="ORTHO">
+</section><section id="omfs-film" class="ask-film tour-film" aria-labelledby="omfs-film-title">
+     <div class="wrap">
+      <h2 id="omfs-film-title"><span class="sheen">OMFS, Mac to iPhone.</span></h2>
+      <p>Record a lecture on the Mac and watch it become slides, then Sync, and play it back on iPhone Duo. 58 seconds; every screen is the app’s own, with a scripted lecture.</p>
+      <div class="film-stage">
+       <button type="button" id="omfs-duo-play" class="poster-play" aria-label="Play the OMFS on Mac and iPhone Duo film with sound">
+        <img src="assets/omfs-duo-poster.webp?v=20261216a" alt="" width="1920" height="1200" loading="lazy">
+        <span class="film-prompt">Watch the film <span class="play"></span></span>
+       </button>
+       <video id="omfs-duo-film" aria-label="OMFS on Mac and iPhone Duo: a short film" width="1920" height="1200" controls playsinline preload="none" poster="assets/omfs-duo-poster.webp?v=20261216a" hidden><source src="assets/omfs-duo.mp4?v=20261216a" type="video/mp4"><track kind="captions" src="assets/omfs-duo.vtt?v=20261216a" srclang="en" label="English"></video>
+      </div>
+      <details class="transcript"><summary>Read the film transcript</summary>
+       <p>Music plays throughout, with a soft rush of air as the camera glides, swells as it pulls back, and a soft click as the phone folds and the lid closes. The narrator is an AI voice made with ElevenLabs.</p>
+       <p>The film opens close on OMFS on a Mac: Good evening, and a search box across every unit. “alveolar nerve in mandibular” goes in, and The Inferior Alveolar Nerve in Mandibular Surgery comes up from Unit 1, Anatomy, with its illustration in the preview. Narrator: “Search every slide, in every unit.” Caption: <strong>Search every slide of every unit.</strong></p>
+       <p>The slide opens and OMFS teaches it aloud, the illustration of the nerve’s course through the mandible beside the text. Narrator: “It teaches each one out loud, the figure right beside it.” Caption: <strong>It teaches each one, out loud.</strong></p>
+       <p>Record a lecture: the sheet takes a title, Nerves of the mandible, a new deck, Anatomy lectures, and its unit. Narrator: “Record a lecture on your Mac.” Caption: <strong>Record a lecture on your Mac.</strong></p>
+       <p>The recording runs beside the slide, each word of the lecture typed as it is said. Narrator: “Every word appears as it’s spoken, beside the slide you’re on.” Caption: <strong>Every word is typed as it’s said.</strong></p>
+       <p>Then the review: the lecture drafted into slides, each with its facts from the transcript, and added to the Anatomy lectures deck. Narrator: “Then it drafts slides from the lecture, ready to add to your deck.” Caption: <strong>Then it turns the lecture into slides.</strong></p>
+       <p>The camera pulls back fast to the whole MacBook, and an open iPhone Duo glides in beside it. Narrator: “And it all comes with you.”</p>
+       <p>On the phone, OMFS’s settings show Maya’s MacBook Pro, not synced yet; Sync now, and it reads Synced now, then All 1 recording is on this iPhone. The Mac lists iPhone Duo as last synced just now. Narrator: “Sync over your Wi-Fi, and your recordings come across too.” Captions: <strong>Sync your iPhone over Wi-Fi.</strong> <strong>Every recording comes over, transcript and all.</strong></p>
+       <p>Lectures on the phone: Nerves of the mandible, on this iPhone. It opens to its transcript, and plays, the line being spoken lit as it goes. Narrator: “Play the lecture back on your iPhone, the transcript following along.” Caption: <strong>Play it back on your iPhone.</strong></p>
+       <p>Both devices together: the phone folds to its cover and the Mac’s lid comes down. Narrator: “On your Mac, and in your pocket.”</p>
+       <p>End card: the archeus orb opens into a wave above the wordmark. OMFS, iPhone and Mac. Narrator: “OMFS. On iPhone and Mac.”</p>
+      </details>
+     </div>
+    </section><section id="ortho" class="app reversed  desktop" style="--tint:#9ebdf5" data-name="ORTHO" aria-label="ORTHO">
      <div class="app-content wrap">
       <div class="app-intro">
        <h2><img class="logo" src="assets/ortho.png" alt="" width="60" height="60">ORTHO</h2>

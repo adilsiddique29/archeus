@@ -6,6 +6,14 @@ import os, sys, urllib.parse
 sys.path.insert(0, os.path.expanduser('~/Library/Application Support/archeus OMFS/code'))
 sys.path.insert(0, os.environ['LECTURE_FAKE_DIR'])          # lecture_fake.py, the app's dev tool
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.environ.get('FILM_MAC_NAME'):           # the iPhone sync shots: the test link's Mac shows the film's name
+    import link_sync
+    _bind = link_sync.bind
+    def _named(*a, **k):
+        r = _bind(*a, **k)
+        link_sync.TEST_MAC_NAME = os.environ['FILM_MAC_NAME']
+        return r
+    link_sync.bind = _named
 import omfs_serve as app
 from lecture_fake import FakeRecorder
 from lecture_script import script

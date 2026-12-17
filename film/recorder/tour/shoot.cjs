@@ -7,6 +7,9 @@ const {execFileSync} = require('node:child_process');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const SCENE = arg('scene'), DSF = +arg('dsf', 3), EVERY = +arg('every', 1), FPS = 30;
 const OUT = arg('out', __dirname + '/frames/' + SCENE);
+// --hold <file>: after the scene, keep the app running for the iPhone sync and take commands appended to <file>, one a line:
+// `js <code>` (its result goes to <file>.out), `shot <png>` (a still of the page), `quit`. The clock runs freely meanwhile.
+const HOLD = arg('hold', null);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
@@ -180,5 +183,27 @@ const SCENES = {
     for (const e of log.events) if (e[0] === 'voice') e.push(lens[e[2]].file);   // the clip each line played
     fs.writeFileSync(OUT + '/scene.json', JSON.stringify(log, null, 1));
     console.log(JSON.stringify(log));
+    if (HOLD) {
+      await page.evaluate(() => window.__paint({cx: 0, cy: 0, ca: 0, press: false, caret: null, t: 0}));
+      await page.clock.resume();
+      fs.writeFileSync(HOLD + '.out', 'ready\n');
+      for (let done = 0; ;) {
+        const lines = fs.existsSync(HOLD) ? fs.readFileSync(HOLD, 'utf8').split('\n') : [];
+        let quit = false;
+        while (done < lines.length - 1) {
+          const L = lines[done++]; const sp = L.indexOf(' '), cmd = sp < 0 ? L : L.slice(0, sp), rest = sp < 0 ? '' : L.slice(sp + 1);
+          let out;
+          try {
+            if (cmd === 'js') out = JSON.stringify(await page.evaluate(rest));
+            else if (cmd === 'shot') { await page.screenshot({path: rest, type: 'png'}); out = 'shot ' + rest; }
+            else if (cmd === 'quit') { quit = true; out = 'bye'; }
+            else out = 'unknown ' + cmd;
+          } catch (e) { out = 'error ' + String(e.message).slice(0, 300); }
+          fs.appendFileSync(HOLD + '.out', out + '\n');
+        }
+        if (quit) break;
+        await new Promise(r => setTimeout(r, 250));
+      }
+    }
   } finally { await b.close(); }
 })().catch(e => { console.error(String(e.stack || e).slice(0, 1800)); process.exit(1); });
