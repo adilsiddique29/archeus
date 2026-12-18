@@ -79,6 +79,27 @@ func drawVignette(_ ctx: CGContext) {
     ctx.drawRadialGradient(vignette, startCenter: c, startRadius: 0, endCenter: c, endRadius: Wd * 0.66, options: [.drawsAfterEndLocation])
 }
 
+// Fine, still grain (a dither), the same as the suite film's (journey.swift), so every film shares its finish.
+let grain: CGImage = {
+    let n = 256
+    var px = [UInt8](repeating: 0, count: n * n * 4)
+    var seed: UInt64 = 0x9e3779b97f4a7c15
+    for i in 0..<(n * n) {
+        seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17
+        let light = seed & 1 == 0, a = UInt8((seed >> 8) % 6)
+        let v = light ? a : 0
+        px[i * 4] = v; px[i * 4 + 1] = v; px[i * 4 + 2] = v; px[i * 4 + 3] = a
+    }
+    let ctx = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: space,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    return ctx.makeImage()!
+}()
+func drawGrain(_ ctx: CGContext) {
+    ctx.saveGState(); ctx.interpolationQuality = .none
+    ctx.draw(grain, in: CGRect(x: 0, y: 0, width: 256, height: 256), byTiling: true)
+    ctx.restoreGState()
+}
+
 enum Fill { case white, soft, sheen }
 struct Line { let text: String; let font: CTFont; let fill: Fill; let y: Double; let delay: Double }
 
@@ -243,6 +264,7 @@ func render(_ ctx: CGContext, _ t: Double) {
         for l in c.lines { drawLine(ctx, l, age: age, out: out) }
     }
     drawVignette(ctx)
+    drawGrain(ctx)
     let fin = smooth(t / 0.5) * (1 - smooth((t - (duration - 0.9)) / 0.8))   // up from black, down to black
     if fin < 1 { ctx.setFillColor(rgb(0x000000, 1 - fin)); ctx.fill(full) }
 }

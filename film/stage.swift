@@ -86,6 +86,27 @@ func drawVignette(_ ctx: CGContext) {
     ctx.drawRadialGradient(vignette, startCenter: c, startRadius: 0, endCenter: c, endRadius: Wd * 0.66, options: [.drawsAfterEndLocation])
 }
 
+// Fine, still grain (a dither), the same as the suite film's (journey.swift), so every film shares its finish.
+let grain: CGImage = {
+    let n = 256
+    var px = [UInt8](repeating: 0, count: n * n * 4)
+    var seed: UInt64 = 0x9e3779b97f4a7c15
+    for i in 0..<(n * n) {
+        seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17
+        let light = seed & 1 == 0, a = UInt8((seed >> 8) % 6)
+        let v = light ? a : 0
+        px[i * 4] = v; px[i * 4 + 1] = v; px[i * 4 + 2] = v; px[i * 4 + 3] = a
+    }
+    let ctx = CGContext(data: &px, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4, space: space,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    return ctx.makeImage()!
+}()
+func drawGrain(_ ctx: CGContext) {
+    ctx.saveGState(); ctx.interpolationQuality = .none
+    ctx.draw(grain, in: CGRect(x: 0, y: 0, width: 256, height: 256), byTiling: true)
+    ctx.restoreGState()
+}
+
 // MARK: type
 enum Fill: Equatable { case white, soft, sheen, tint(UInt32) }
 struct Line { let text: String; let font: CTFont; let fill: Fill; let y: Double; let delay: Double; var x: Double? = nil; var track: Double? = nil }
@@ -1875,34 +1896,35 @@ func draw(_ ctx: CGContext, _ img: CIImage, alpha: Double) {
     let cg = ci.createCGImage(small, from: CGRect(x: 0, y: 0, width: Wo, height: Ho))!
     ctx.saveGState(); ctx.setAlpha(alpha); ctx.draw(cg, in: full); ctx.restoreGState()
 }
-let kickerFont = font("FKGroteskTrial-Medium.otf", 30), meetFont = font("FKGroteskTrial-Medium.otf", 132)
-let meetIcon: CGImage? = meet.map { loadImage(fontsDir + "/" + $0.icon) }
+let kickerFont = font("FKGroteskTrial-Medium.otf", 30), meetFont = font("FKGroteskTrial-Medium.otf", 124)
+// The 1024 px icons the suite film uses (the site's are 140 px, too small for a film).
+let appIconDir = ProcessInfo.processInfo.environment["APP_ICONS"] ?? (fontsDir + "/../../../film/recorder/app-icons")
+let meetIcon: CGImage? = meet.map { loadImage(appIconDir + "/" + $0.icon) }
 func drawCard(_ ctx: CGContext, _ m: Meet, _ t: Double) {
+    // The suite film's chapter card (journey.swift): the app's light washes the whole frame and drifts, the icon rises in.
     drawBackdrop(ctx)
-    let a = smooth(t / 0.7) * (1 - smooth((t - (cardLen - 0.55)) / 0.5))
-    ctx.saveGState(); ctx.setAlpha(a)
+    let out = (t - (cardLen - 0.55)) / 0.5
+    let wash = smooth((t + 0.6) / 1.2) * (1 - smooth(out))
+    func aura(_ a: Double) -> CGGradient {
+        CGGradient(colorsSpace: space, colors: [rgb(m.tint, a), rgb(m.tint, a * 0.35), rgb(m.tint, 0)] as CFArray, locations: [0, 0.45, 1])!
+    }
+    let c1 = CGPoint(x: Wd * (0.5 + 0.05 * sin(t * 0.21)), y: Hd * (0.42 + 0.03 * cos(t * 0.17)))
+    ctx.drawRadialGradient(aura(0.18 * wash), startCenter: c1, startRadius: 0, endCenter: c1, endRadius: Wd * 0.55, options: [])
+    let c2 = CGPoint(x: Wd * (0.18 + 0.04 * cos(t * 0.13)), y: Hd * (0.86 + 0.03 * sin(t * 0.19)))
+    ctx.drawRadialGradient(aura(0.18 * 0.55 * wash), startCenter: c2, startRadius: 0, endCenter: c2, endRadius: Wd * 0.42, options: [])
     if let icon = meetIcon {
-        let s = 168 * mix(0.9, 1, easeOutQuint(t / 1.3)), cy = Hd - 392 + 14 * (1 - easeOutQuint(t / 1.3))
-        let c = CGPoint(x: Wd / 2, y: cy)
-        let glow = CGGradient(colorsSpace: space, colors: [rgb(m.tint, 0.26), rgb(m.tint, 0)] as CFArray, locations: [0, 1])!
-        ctx.drawRadialGradient(glow, startCenter: c, startRadius: 0, endCenter: c, endRadius: s * 1.9, options: [])
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 40, color: rgb(0x000000, 0.6))
-        let r = CGRect(x: c.x - s / 2, y: c.y - s / 2, width: s, height: s)
-        ctx.addPath(CGPath(roundedRect: r, cornerWidth: s * 0.2237, cornerHeight: s * 0.2237, transform: nil))
-        ctx.setFillColor(rgb(0x000000, 1)); ctx.fillPath()
-        ctx.addPath(CGPath(roundedRect: r, cornerWidth: s * 0.2237, cornerHeight: s * 0.2237, transform: nil)); ctx.clip()
-        ctx.setShadow(offset: .zero, blur: 0, color: nil)
-        ctx.interpolationQuality = .high
-        ctx.draw(icon, in: r)
+        let a = smooth(t / 0.55) * (1 - smooth(out))
+        let size = 136.0 * mix(0.9, 1, easeOutQuint(t / 1.0)), cy = 420.0 + 24 * (1 - easeOutQuint(t / 1.0)) - 14 * smooth(out)
+        ctx.saveGState(); ctx.setAlpha(a); ctx.interpolationQuality = .high
+        ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 40, color: rgb(0x000000, 0.55))
+        ctx.draw(icon, in: CGRect(x: Wd / 2 - size / 2, y: Hd - cy - size / 2, width: size, height: size))
         ctx.restoreGState()
     }
-    ctx.restoreGState()
-    let out = (t - (cardLen - 0.55)) / 0.5
-    drawLine(ctx, Line(text: m.kicker, font: kickerFont, fill: .tint(m.tint), y: 548, delay: 0.45, track: 0.18), age: t, out: out)
-    drawLine(ctx, Line(text: m.title, font: meetFont, fill: .sheen, y: 652, delay: 0.7), age: t, out: out)
-    drawLine(ctx, Line(text: m.line, font: sub, fill: .soft, y: 772, delay: 1.25), age: t, out: out)
+    drawLine(ctx, Line(text: m.kicker, font: kickerFont, fill: .tint(m.tint), y: 560, delay: 0.3, track: 0.16), age: t, out: out)
+    drawLine(ctx, Line(text: m.title, font: meetFont, fill: .sheen, y: 660, delay: 0.42), age: t, out: out)
+    drawLine(ctx, Line(text: m.line, font: sub, fill: .soft, y: 772, delay: 0.62), age: t, out: out)
     drawVignette(ctx)
+    drawGrain(ctx)
     ctx.setFillColor(rgb(0x000000, 1 - smooth(t / 0.5))); ctx.fill(full)
 }
 // MARK: the wall
@@ -2163,6 +2185,7 @@ func render(_ ctx: CGContext, _ tt: Double) {
         drawLine(ctx, Line(text: "by archeus  \u{00B7}  iPhone and Mac", font: sub, fill: .soft, y: 812, delay: 1.35), age: age, out: 0)
     }
     drawVignette(ctx)
+    drawGrain(ctx)
     for (d0, len) in dips where t >= d0 - len && t < d0 + len {
         let a = 1 - smooth(abs(t - d0) / len)
         ctx.setFillColor(rgb(0x000000, a)); ctx.fill(full)
