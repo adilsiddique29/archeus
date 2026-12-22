@@ -199,7 +199,7 @@ def extra(kind, a):
                     'deck-tutor-duo-poster.webp?v=20261221a', 'deck-tutor-duo.mp4?v=20261221a', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
     if kind == 'omfsfilm':
         return film('film', 'OMFS, Mac to iPhone.', '4,375 slides already built in: search one, hear it taught, ask about it. It can record your lectures too, and play them back on iPhone Duo. Every screen is the app’s own, with a scripted lecture.',
-                    'omfs-duo-poster.webp?v=20261221a', 'omfs-duo.mp4?v=20261221a', 'OMFS, Mac to iPhone', 'omfs-film')
+                    'omfs-duo-poster.webp?v=20261221a', 'omfs-duo.mp4?v=20261222a', 'OMFS, Mac to iPhone', 'omfs-film')
     if kind == 'timefold':
         # the same band as the homepage's (refresh.css), for the two apps that have Timefold
         return ('<section id="timefold" class="tf-home" aria-labelledby="tf-home-title"><div class="tf-home-sky" aria-hidden="true"></div><div class="wrap tf-home-wrap">'
