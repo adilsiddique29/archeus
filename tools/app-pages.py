@@ -14,7 +14,7 @@ ALL = _feat.ALL
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'client'
 INDEX = (ROOT / 'index.html').read_text(encoding='utf-8')
-V = '20261216e'          # cache key for apps.css / app-page.js
+V = '20261221a'          # cache key for apps.css / app-page.js
 ORDER = ['classroom', 'deck-tutor', 'clinical', 'residency', 'omfs', 'ortho']
 e = html.escape
 
@@ -190,16 +190,16 @@ def film(key, title, sub, poster, src, label, transcript_from):
 def extra(kind, a):
     if kind == 'tour':
         return film('tour', 'Deck Tutor, start to finish.', 'See every system, hear a slide taught, mark up a figure, check what stuck and ask when you’re stuck. 43 seconds, recorded in the app.',
-                    'tour-poster.webp?v=20261217v', 'deck-tutor-tour.mp4?v=20261217v', 'Deck Tutor, start to finish', 'tour')
+                    'tour-poster.webp?v=20261221a', 'deck-tutor-tour.mp4?v=20261221a', 'Deck Tutor, start to finish', 'tour')
     if kind == 'duofilm':
         return film('film', 'Residency, folded or open.', 'Scrub in with Touch ID and fly down the incision as it opens, then every program on one map and the rest of the app, folded or open on iPhone Duo, and on the Mac. Every screen is the app’s own, with a made-up list.',
-                    'duo-film-poster.webp?v=20261217v', 'residency-duo.mp4?v=20261217v', 'Residency, folded or open', 'residency-film')
+                    'duo-film-poster.webp?v=20261221a', 'residency-duo.mp4?v=20261221a', 'Residency, folded or open', 'residency-film')
     if kind == 'dtfilm':
         return film('film', 'Deck Tutor, Mac to iPhone.', 'All 18 systems, and what’s high-yield in any line. Taught aloud, Recall and ink on the Mac; Sync, and the phone opens on the same slide with the same ink. Every screen is the app’s own, with a made-up deck.',
-                    'deck-tutor-duo-poster.webp?v=20261217v', 'deck-tutor-duo.mp4?v=20261217v', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
+                    'deck-tutor-duo-poster.webp?v=20261221a', 'deck-tutor-duo.mp4?v=20261221a', 'Deck Tutor, Mac to iPhone', 'deck-tutor-film')
     if kind == 'omfsfilm':
         return film('film', 'OMFS, Mac to iPhone.', '4,375 slides already built in: search one, hear it taught, ask about it. It can record your lectures too, and play them back on iPhone Duo. Every screen is the app’s own, with a scripted lecture.',
-                    'omfs-duo-poster.webp?v=20261217v', 'omfs-duo.mp4?v=20261217v', 'OMFS, Mac to iPhone', 'omfs-film')
+                    'omfs-duo-poster.webp?v=20261221a', 'omfs-duo.mp4?v=20261221a', 'OMFS, Mac to iPhone', 'omfs-film')
     if kind == 'timefold':
         # the same band as the homepage's (refresh.css), for the two apps that have Timefold
         return ('<section id="timefold" class="tf-home" aria-labelledby="tf-home-title"><div class="tf-home-sky" aria-hidden="true"></div><div class="wrap tf-home-wrap">'
@@ -216,7 +216,7 @@ def extra(kind, a):
                  ('Keep what matters.', 'Under every answer: Simpler, Deeper, Teach it back, Ask me tomorrow, Note, and Add to folder for the slides it cited.')]
         grid = ''.join('<li><h3>%s</h3><p>%s</p></li>' % (h, p) for h, p in cards)
         return (film('ask', 'Ask archeus.', 'Open the orb on a slide and ask what’s on your mind. Follow the answer back to its source.',
-                     'chat-poster.webp?v=20261217v', 'archeus-chat.mp4?v=20261217v', 'Ask archeus', 'ask')
+                     'chat-poster.webp?v=20261221a', 'archeus-chat.mp4?v=20261221a', 'Ask archeus', 'ask')
                 .replace('</div></section>', '<ul class="pp-cards">%s</ul></div></section>' % grid, 1))
     if kind == 'annotate':
         shots = [('mac-select.webp', 'Select text', 'Select any phrase to bring up its tools: Explain, High-yield?, Flashcard, Read, Highlight and Note.'),
@@ -285,6 +285,13 @@ def tabs(key, title, sub, shots):
             '<div class="pp-seg" role="tablist" aria-label="%s">%s</div><div class="pp-mac">%s</div></div></section>') % (key, title, sub, e(title), btns, panes)
 
 
+def unbroken(s):
+    """Words that must not split across lines: Wi-Fi, side-by-side, made-up (a word joiner after the hyphen) and iPhone Duo."""
+    j = '\u2060'
+    return re.sub(r'>[^<>]*', lambda m: m[0].replace('Wi-Fi', f'Wi-{j}Fi').replace('ide-by-side', f'ide-{j}by-{j}side')
+                  .replace('made-up', f'made-{j}up').replace('iPhone Duo', 'iPhone\u00a0Duo'), s)
+
+
 def page(key):
     a = APPS[key]
     n = a['name']
@@ -340,10 +347,10 @@ def page(key):
 <link rel="icon" type="image/png" href="assets/orb.png">
 <link rel="apple-touch-icon" href="assets/orb.png">
 <link rel="preload" href="assets/FKGroteskTrial-Regular.otf" as="font" type="font/otf" crossorigin>
-<link rel="stylesheet" href="motion.css?v=20261210f">
-<link rel="stylesheet" href="site.css?v=20261210f">
-<link rel="stylesheet" href="account.css?v=20261210i">
-<link rel="stylesheet" href="refresh.css?v=20261217v">
+<link rel="stylesheet" href="motion.css?v=20261221a">
+<link rel="stylesheet" href="site.css?v=20261221a">
+<link rel="stylesheet" href="account.css?v=20261221a">
+<link rel="stylesheet" href="refresh.css?v=20261221a">
 <link rel="stylesheet" href="apps.css?v={V}">
 <script>document.documentElement.classList.add('js')</script>
 <script defer src="orb.js?v=20261211a"></script>
@@ -404,5 +411,5 @@ def page(key):
 
 
 for k in ORDER:
-    (ROOT / (k + '.html')).write_text(page(k), encoding='utf-8')
+    (ROOT / (k + '.html')).write_text(unbroken(page(k)), encoding='utf-8')
     print('wrote', k + '.html')

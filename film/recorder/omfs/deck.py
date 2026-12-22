@@ -2,7 +2,7 @@
 """Builds the throwaway OMFS deck the journey film records: the app's own slides, units and text, with EVERY textbook
 picture taken out, and one original illustration (drawn here) on the slide the film opens.
 Usage: python3 deck.py <out dir>   (reads the installed app's deck; never writes to it)"""
-import base64, json, os, sys
+import re, base64, json, os, sys
 
 APP = os.path.expanduser('~/Library/Application Support/archeus OMFS/deck')
 out = sys.argv[1]
@@ -71,6 +71,7 @@ pic = mandible_svg()
 open(os.path.join(out, 'ian.svg'), 'w').write(pic)
 for r in rows:
     r['images'] = []                                    # no textbook picture anywhere in the film
+    r['title'] = re.sub(r'^Key paper — [^:]{1,60} \d{4}[a-z]?: ', 'Key paper: ', r['title'])   # nor an author's name
     if r['title'] == 'The Inferior Alveolar Nerve in Mandibular Surgery':
         # no researcher's name on film, and the closing question in words an ad can use
         r['facts'] = [f.replace("How they'll pimp you — ", "They'll ask you — ") for f in r['facts'] if 'Zisser' not in f]

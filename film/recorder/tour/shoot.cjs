@@ -2,6 +2,11 @@
 // timers and requestAnimationFrame run on a stepped clock and every CSS animation is held to film time.
 // Usage: node shoot.cjs --scene teach [--dsf 3] [--every 1] [--out dir]
 const {boot} = require('./boot.cjs');
+// A frame, drawn twice when the page is changing a lot: under load Chrome can leave a tile black in the first (see holes.py)
+let lastSize = 0;
+const settled = async page => { const shot = () => page.screenshot({type: 'jpeg', quality: 95}); let a = await shot();
+  if (Math.abs(a.length - lastSize) > lastSize * .01) { for (let k = 0; k < 6; k++) { await new Promise(r => setTimeout(r, 120)); const b = await shot(), same = b.equals(a); a = b; if (same) break; } }
+  lastSize = a.length; return a; };
 const fs = require('node:fs');
 const {execFileSync} = require('node:child_process');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
@@ -96,7 +101,7 @@ const SCENES = {
   const b = await boot({width: 1280, height: 800, dsf: DSF, fakeClock: true, voice: !!S.voice});
   const {page} = b;
   const ev = s => page.evaluate(s);
-  const now = await page.evaluate(() => Date.now()); await page.clock.pauseAt(now + 200);
+  const now = await page.evaluate(() => Date.now()); await page.clock.pauseAt(now + 2500);
   const run = ms => page.clock.runFor(ms);
   const rect = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(v => +v.toFixed(1)); }, sel);
   try {
@@ -157,6 +162,10 @@ const SCENES = {
       // WAV copy goes to the soundtrack. In the page each clip then "plays" on the film clock: the karaoke paces
       // itself on the clip's length and 'ended' fires that many film milliseconds later, as it does live.
       const segs = await page.evaluate(() => segsOf(SLIDES[idx]).map(x => x.text));
+      // FILM_VOICE: a folder holding voice-0.caf, voice-1.caf … of an earlier take of the same lines, so a new recording
+      // needs no Siri voice on hand
+      if (process.env.FILM_VOICE) await page.route('**/tts?*', (r, q) => { const n = segs.indexOf(new URL(q.url()).searchParams.get('t'));
+        return n < 0 ? r.abort() : r.fulfill({contentType: 'audio/x-caf', body: fs.readFileSync(process.env.FILM_VOICE + '/voice-' + n + '.caf')}); });
       fs.mkdirSync(OUT, {recursive: true});
       for (let n = 0; n < segs.length; n++) {
         const b64 = await page.evaluate(async text => { const r = await fetch('/tts?t=' + encodeURIComponent(text) + '&r=' + TTS_RATE);
@@ -214,7 +223,7 @@ const SCENES = {
           await page.evaluate(v => { window.__typing = v; }, typed || (s.i > 0 && s.i < s.ts.length)); if (s.i >= s.ts.length) { fired.add(s); log.events.push(['typed', t]); await page.evaluate(() => { window.__typing = false; }); } } }
       await page.evaluate(a => { window.__paint(a); window.__sync(a.t * 1000); }, {cx, cy, ca, press: t < pressUntil, caret, t});
       if (S.voice) for (const c of await page.evaluate(() => window.__clipsNew.splice(0))) log.events.push(['voice', t, c.text, c.dur]);
-      if (i % EVERY === 0) fs.writeFileSync(OUT + '/' + String(i).padStart(5, '0') + '.jpg', await page.screenshot({type: 'jpeg', quality: 95}));
+      if (i % EVERY === 0) fs.writeFileSync(OUT + '/' + String(i).padStart(5, '0') + '.jpg', await settled(page));
       if (i % 60 === 0) console.log(SCENE, 'frame', i, 'of', total, ((Date.now() - t0) / 1000).toFixed(0) + 's');
     }
     log.pos = pos; log.stage = await rect('#stage');
@@ -243,5 +252,6 @@ const SCENES = {
         await new Promise(r => setTimeout(r, 250));
       }
     }
-  } finally { await b.close(); }
+  } finally { await Promise.race([b.close(), new Promise(r => setTimeout(r, 6000))]); }   // a browser that will not close does not hold the recording up
+  process.exit(0);
 })().catch(e => { console.error(String(e.stack || e).slice(0, 1800)); process.exit(1); });

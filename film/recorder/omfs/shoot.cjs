@@ -3,6 +3,11 @@
 // and the lecture recorder's fake (serve.py) runs on the same film time.
 // Usage: OMFS_FILM_DIR=... LECTURE_FAKE_DIR=... node shoot.cjs --scene home [--dsf 3] [--every 1] [--out dir]
 const {boot} = require('./boot.cjs');
+// A frame, drawn twice when the page is changing a lot: under load Chrome can leave a tile black in the first (see holes.py)
+let lastSize = 0;
+const settled = async page => { const shot = () => page.screenshot({type: 'jpeg', quality: 95}); let a = await shot();
+  if (Math.abs(a.length - lastSize) > lastSize * .01) { for (let k = 0; k < 6; k++) { await new Promise(r => setTimeout(r, 120)); const b = await shot(), same = b.equals(a); a = b; if (same) break; } }
+  lastSize = a.length; return a; };
 const fs = require('node:fs');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const SCENE = arg('scene'), DSF = +arg('dsf', 3), EVERY = +arg('every', 1), FPS = 30;
@@ -88,7 +93,7 @@ const SCENES = {
   const b = await boot({width: 1280, height: 800, dsf: DSF, fakeClock: true});
   const {page} = b;
   const ev = s => page.evaluate(s);
-  const now = await page.evaluate(() => Date.now()); await page.clock.pauseAt(now + 200);
+  const now = await page.evaluate(() => Date.now()); await page.clock.pauseAt(now + 2500);
   const run = ms => page.clock.runFor(ms);
   const rect = sel => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(v => +v.toFixed(1)); }, sel);
   try {
@@ -177,7 +182,7 @@ const SCENES = {
         if (s.type) { caret = s.caret; let typed = false; while (s.i < s.ts.length && t >= s.ts[s.i]) { await page.keyboard.insertText(s.type[s.i]); s.i++; typed = true; }
           await page.evaluate(v => { window.__typing = v; }, typed || (s.i > 0 && s.i < s.ts.length)); if (s.i >= s.ts.length) { fired.add(s); log.events.push(['typed', t]); await page.evaluate(() => { window.__typing = false; }); } } }
       await page.evaluate(a => { window.__paint(a); window.__sync(a.t * 1000); }, {cx, cy, ca, press: t < pressUntil, caret, t});
-      if (i % EVERY === 0) fs.writeFileSync(OUT + '/' + String(i).padStart(5, '0') + '.jpg', await page.screenshot({type: 'jpeg', quality: 95}));
+      if (i % EVERY === 0) fs.writeFileSync(OUT + '/' + String(i).padStart(5, '0') + '.jpg', await settled(page));
       if (i % 60 === 0) console.log(SCENE, 'frame', i, 'of', total, ((Date.now() - t0) / 1000).toFixed(0) + 's');
     }
     log.pos = pos; log.stage = await rect('#stage');
@@ -206,5 +211,6 @@ const SCENES = {
       }
     }
     if (process.env.SLOG) console.log(b.log());
-  } finally { await b.close(); }
+  } finally { await Promise.race([b.close(), new Promise(r => setTimeout(r, 6000))]); }   // a browser that will not close does not hold the recording up
+  process.exit(0);
 })().catch(e => { console.error(String(e.stack || e).slice(0, 1800)); process.exit(1); });

@@ -57,7 +57,7 @@ def img(name, label, d):
     d = wide(d)
     open(f"{out}/../proof/{name}", "w").write(d)
     return {"src": name, "dataUri": "data:image/svg+xml;base64," + base64.b64encode(d.encode()).decode(), "idx": 0, "ord": 0,
-            "label": label, "ar": 1184 / 704, "nw": 940, "rect": {"l": 54, "t": 22, "w": 40, "h": 56}}
+            "label": label, "ar": 1184 / 704, "nw": 940, "rect": {"l": 61, "t": 22, "w": 36, "h": 56}}
 C, R, P, A = "Cardiovascular physiology", "Respiratory physiology", "Renal physiology", "Autonomic pharmacology"
 rows = [
  {"key": "tour-cv-1", "title": "The pressure–volume loop", "system": C,

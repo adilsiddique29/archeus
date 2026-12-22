@@ -5,7 +5,7 @@ const net = require('node:net');
 const path = require('node:path');
 const HOME = process.env.HOME;
 const APP = HOME + '/Library/Application Support/archeus Deck Tutor';
-const PORT = 18893, ADDRESS = 'http://127.0.0.1:' + PORT + '/';
+const PORT = +(process.env.FILM_PORT || 18893), ADDRESS = 'http://127.0.0.1:' + PORT + '/';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function portUp() {
   for (let i = 0; i < 80; i++) {
@@ -25,6 +25,7 @@ exports.boot = async function ({width = 1440, height = 900, dsf = 2, fakeClock =
           TUTOR_FONTS: APP + '/code/fonts', TUTOR_PORT: String(PORT), TUTOR_ASSETS: path.join(__dirname, 'app/tutor_assets'),
           ...(canned ? {ARCHEUS_CANNED: '1', HTTPS_PROXY: 'http://127.0.0.1:9', HTTP_PROXY: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', http_proxy: 'http://127.0.0.1:9', NO_PROXY: '127.0.0.1,localhost'} : {})},
     stdio: ['ignore', 'pipe', 'pipe']});
+  process.on('exit', () => { server.kill(); });   // however the recorder ends, its server ends too: the next run must not meet an old one
   let slog = ''; server.stdout.on('data', d => slog += d); server.stderr.on('data', d => slog += d);
   await portUp();
   const browser = await chromium.launch({executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',

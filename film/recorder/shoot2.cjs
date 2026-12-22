@@ -4,6 +4,11 @@
 // Records the real app on an exact 30 fps clock: timers and requestAnimationFrame run on a stepped clock,
 // and every CSS animation and transition is held to the same film time, so nothing depends on capture speed.
 const {boot} = require('./boot.cjs');
+// A frame, drawn twice when the page is changing a lot: under load Chrome can leave a tile black in the first (see holes.py)
+let lastSize = 0;
+const settled = async page => { const shot = () => page.screenshot({type: 'jpeg', quality: 95}); let a = await shot();
+  if (Math.abs(a.length - lastSize) > lastSize * .01) { for (let k = 0; k < 6; k++) { await new Promise(r => setTimeout(r, 120)); const b = await shot(), same = b.equals(a); a = b; if (same) break; } }
+  lastSize = a.length; return a; };
 const S = require('./script.cjs');
 const fs = require('node:fs');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
@@ -114,7 +119,7 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
     const geo = {clicks: []};
     let cx = 1040, cy = 560, ca = 0, last = [-1, -1], ci = 0, ti = 0, ei = 0, from = null, target = null, down = -1;
     const now = await page.evaluate(() => Date.now());
-    await page.clock.pauseAt(now + 400);
+    await page.clock.pauseAt(now + 2500);
     let fakeMs = 0; const total = Math.round(END * FPS); const t0 = Date.now();
     for (let i = 0; i <= total; i++) {
       const t = i / FPS;
@@ -157,10 +162,11 @@ const prog = (t, a, b) => clamp((t - a) / (b - a));
       if (Math.abs(t - 29.8) < .02) geo.pop = await rect('#fdPop');
       if (Math.abs(t - 31.3) < .02) geo.text = await page.evaluate(() => cslBody.innerText.slice(-400));
       await page.evaluate(a => { window.__paint(a); window.__sync(a.t * 1000); }, {cx, cy, ca, press, caret, t});
-      if (i % EVERY === 0) fs.writeFileSync(OUT + '/' + String(i).padStart(5, '0') + '.jpg', await page.screenshot({type: 'jpeg', quality: 95}));
+      if (i % EVERY === 0) fs.writeFileSync(OUT + '/' + String(i).padStart(5, '0') + '.jpg', await settled(page));
       if (i % 60 === 0) console.log('frame', i, 'of', total, ((Date.now() - t0) / 1000).toFixed(0) + 's');
     }
     geo.panel = await rect('#cslPanel');
     fs.writeFileSync(OUT + '/geo.json', JSON.stringify(geo, null, 1)); console.log(JSON.stringify(geo));
-  } finally { await b.close(); }
+  } finally { await Promise.race([b.close(), new Promise(r => setTimeout(r, 6000))]); }   // a browser that will not close does not hold the recording up
+  process.exit(0);
 })().catch(e => { console.error(String(e.stack || e).slice(0, 1800)); process.exit(1); });

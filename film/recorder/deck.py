@@ -49,7 +49,7 @@ def img(name, label, both):
     d = svg(both)
     open(f"{out}/../proof/{name}", "w").write(d)
     return {"src": name, "dataUri": "data:image/svg+xml;base64," + base64.b64encode(d.encode()).decode(), "idx": 0, "ord": 0,
-            "label": label, "ar": 720 / 540, "nw": 720, "rect": {"l": 54, "t": 22, "w": 40, "h": 56}}
+            "label": label, "ar": 720 / 540, "nw": 720, "rect": {"l": 61, "t": 22, "w": 36, "h": 56}}
 rows = [
  {"key": "film-pv-1", "title": "The pressure–volume loop", "system": "Cardiovascular physiology",
   "facts": ["One loop is one beat of the left ventricle.", "Its width is the stroke volume: EDV − ESV.",

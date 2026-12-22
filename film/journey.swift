@@ -12,7 +12,7 @@ let args = CommandLine.arguments
 let srcDir = args[1], fontsDir = args[2]
 let W = 1920, H = 1200, FPS = 30
 let Wd = Double(W), Hd = Double(H)
-let duration = 99.8
+let duration = 111.8
 
 // MARK: easing
 func clamp(_ x: Double, _ a: Double = 0, _ b: Double = 1) -> Double { min(b, max(a, x)) }
@@ -213,9 +213,9 @@ let cards = [
     chapter(8.4, 12.0, icon("icon-dt.png"), 0xb2acfa, "Boards", "Deck Tutor", "The CBSE to get in. Then Step 1, in residency."),
     chapter(31.2, 34.8, icon("icon-res.png"), 0xb6b5fc, "The Match", "Residency", "Programs, interviews and deadlines in one place."),
     chapter(58.2, 62.4, icon("icon-omfs.png"), 0x8edbfb, "The OR", "OMFS", "4,375 slides, and your own lectures."),
-    Card(t0: 91.6, t1: 95.0, lines: [Line(text: "From boards to the OR.", font: big, fill: .sheen, y: 600, delay: 0.15)], orb: nil, chapter: nil, fadeOut: 0.32),
+    Card(t0: 103.6, t1: 107.0, lines: [Line(text: "From boards to the OR.", font: big, fill: .sheen, y: 600, delay: 0.15)], orb: nil, chapter: nil, fadeOut: 0.32),
     // The orb opens into its speaking wave over the wordmark, then settles.
-    Card(t0: 95.0, t1: 99.8, lines: [Line(text: "archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
+    Card(t0: 107.0, t1: 111.8, lines: [Line(text: "archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
                                      Line(text: "Deck Tutor  \u{00B7}  Residency  \u{00B7}  OMFS", font: sub, fill: .soft, y: 812, delay: 1.35)],
          orb: (Clip("orb-end", ext: "png", digits: 4, base: 0), 0.35, 455, 190), chapter: nil, fadeOut: 0),
 ]
@@ -235,6 +235,9 @@ let shots = [
     Shot(clip: scene("omfs-122"), t0: 68.8, t1: 78.9, offset: 68.8, look: .film, fadeIn: 0, fadeOut: 0),
     Shot(clip: scene("omfs-223"), t0: 78.9, t1: 86.6, offset: 78.9, look: .film, fadeIn: 0, fadeOut: 0),
     Shot(clip: scene("omfs-317"), t0: 86.6, t1: 91.6, offset: 86.6, look: .film, fadeIn: 0, fadeOut: 0.35),
+    // Timefold: the phone lies down under its name, opens, and the days scroll by; then the cards turn over
+    Shot(clip: scene("omfs-471"), t0: 91.6, t1: 99.4, offset: 91.6, look: .film, fadeIn: 0, fadeOut: 0),
+    Shot(clip: scene("omfs-549"), t0: 99.4, t1: 103.6, offset: 99.4, look: .film, fadeIn: 0, fadeOut: 0.35),
 ]
 
 func drawChapterIcon(_ ctx: CGContext, _ c: Chapter, age: Double, out: Double) {
@@ -248,7 +251,7 @@ func drawChapterIcon(_ ctx: CGContext, _ c: Chapter, age: Double, out: Double) {
 }
 
 // Light behind the work, in each app's tint (the site's --tint), crossfading at the chapter cards and drifting slowly.
-let auras: [(t: Double, hex: UInt32)] = [(0, 0x1fbcf5), (8.4, 0xb2acfa), (31.2, 0xb6b5fc), (58.2, 0x8edbfb), (95.0, 0x1fbcf5)]
+let auras: [(t: Double, hex: UInt32)] = [(0, 0x1fbcf5), (8.4, 0xb2acfa), (31.2, 0xb6b5fc), (58.2, 0x8edbfb), (107.0, 0x1fbcf5)]
 func auraGradient(_ hex: UInt32, _ a: Double) -> CGGradient {
     CGGradient(colorsSpace: space, colors: [rgb(hex, a), rgb(hex, a * 0.35), rgb(hex, 0)] as CFArray, locations: [0, 0.45, 1])!
 }

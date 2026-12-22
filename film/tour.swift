@@ -220,7 +220,7 @@ func still(_ x: Double, _ y: Double, _ z: Double) -> [Key] { [Key(t: 0, x: x, y:
 let cards = [
     Card(t0: 0, t1: 2.4, lines: [Line(text: "Your slides.", font: mid, fill: .white, y: 548, delay: 0.3),
                                  Line(text: "Now they teach you back.", font: mid, fill: .soft, y: 666, delay: 0.8)], orb: nil, fadeOut: 0.3),
-    Card(t0: 30.4, t1: 32.0, lines: [Line(text: "Stuck? Ask archeus.", font: big, fill: .sheen, y: 742, delay: 0.15)],
+    Card(t0: 30.0, t1: 32.0, lines: [Line(text: "Stuck? Ask archeus.", font: big, fill: .sheen, y: 742, delay: 0.15)],
          orb: (orbIdle, 0.4, 470, 236), fadeOut: 0.28),
     // The orb opens into its speaking wave over the wordmark, then settles.
     Card(t0: 38.6, t1: 43.2, lines: [Line(text: "Deck Tutor", font: word, fill: .sheen, y: 700, delay: 0.75),
@@ -243,7 +243,7 @@ let appShots = [
     AppShot(clip: scene("recall"), t0: 21.6, t1: 25.8, offset: 21.2, keys: still(640, 340, NEAR), fadeIn: 0.3, fadeOut: 0.22),
     // Notes: the slide's own notes, typed beside it.
     AppShot(clip: scene("notes"), t0: 25.8, t1: 27.1, offset: 25.5, keys: still(640, 400, 1), fadeIn: 0.3, fadeOut: 0),
-    AppShot(clip: scene("notes"), t0: 27.1, t1: 30.4, offset: 25.5, keys: still(1005, 330, NEAR), fadeIn: 0, fadeOut: 0.22),
+    AppShot(clip: scene("notes"), t0: 27.1, t1: 30.0, offset: 25.5, keys: still(1005, 330, NEAR), fadeIn: 0, fadeOut: 0.22),
     // Ask: the Ask film's recording, from the question to the answer and its source.
     AppShot(clip: scene("ask"), t0: 32.0, t1: 33.1, offset: 26.8, keys: still(1005, 482, NEAR), fadeIn: 0.3, fadeOut: 0),
     AppShot(clip: scene("ask"), t0: 33.1, t1: 38.6, offset: 26.8, keys: still(1005, 360, NEAR), fadeIn: 0, fadeOut: 0.3),

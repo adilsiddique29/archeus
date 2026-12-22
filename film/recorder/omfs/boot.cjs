@@ -6,7 +6,7 @@ const {spawn} = require('node:child_process');
 const fs = require('node:fs'), net = require('node:net'), path = require('node:path');
 const HOME = process.env.HOME;
 const APP = HOME + '/Library/Application Support/archeus OMFS';
-const DIR = process.env.OMFS_FILM_DIR, PORT = 18894, ADDRESS = 'http://127.0.0.1:' + PORT + '/';
+const DIR = process.env.OMFS_FILM_DIR, PORT = +(process.env.FILM_PORT || 18894), ADDRESS = 'http://127.0.0.1:' + PORT + '/';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function portUp() {
   for (let i = 0; i < 80; i++) {
@@ -26,6 +26,7 @@ exports.boot = async function ({width = 1280, height = 800, dsf = 2, fakeClock =
     env: {...process.env, TUTOR_DECK_DIR: path.join(DIR, 'deck'), TUTOR_STATE_DIR: state, TUTOR_FONTS: APP + '/code/fonts',
           TUTOR_PORT: String(PORT), TUTOR_ASSETS: path.join(DIR, 'deck/omfs_assets'), OMFS_LEC_SELFTEST: '0'},
     stdio: ['ignore', 'pipe', 'pipe'], detached: true});   // its own process group: the interpreter can hand off to a child
+  process.on('exit', () => { try { process.kill(-server.pid); } catch (e) { server.kill(); } });   // however the recorder ends, its server ends too: the next run must not meet an old one
   let slog = ''; server.stdout.on('data', d => slog += d); server.stderr.on('data', d => slog += d);
   try { await portUp(); } catch (e) { console.log(slog); throw e; }
   const browser = await chromium.launch({executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -53,6 +54,10 @@ exports.boot = async function ({width = 1280, height = 800, dsf = 2, fakeClock =
   // the page paints its cached profile list (or, with none, its owner's name) until the server's arrives: cache Maya's
   await page.addInitScript(() => { try { localStorage.setItem('deckTutor.profiles', JSON.stringify({v: 1, askAtLaunch: false,
     profiles: [{id: 'default', name: 'Maya', accent: '#1FBCF5', created: null, opened: null}]})); } catch (e) {} });
+  // As the Mac app's shell does: the page is told it sits under the window's title bar, so its corner buttons drop below the
+  // window controls. FILM_MACWIN=0 leaves it a plain page (the tour, whose window has no controls).
+  if (process.env.FILM_MACWIN !== '0') await page.addInitScript(() => { const tag = () => { const e = document.documentElement; if (e) e.classList.add('macwin'); return !!e; };
+    if (!tag()) new MutationObserver((m, o) => { if (tag()) o.disconnect(); }).observe(document, {childList: true}); });
   if (fakeClock) await page.clock.install({time: new Date(process.env.FILM_NOW || '2026-12-10T09:41:00')});   // FILM_NOW: another film day
   await page.goto(ADDRESS, {waitUntil: 'domcontentloaded'});
   const go = page.locator('#scGo');

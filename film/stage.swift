@@ -102,6 +102,7 @@ let grain: CGImage = {
     return ctx.makeImage()!
 }()
 func drawGrain(_ ctx: CGContext) {
+    if ProcessInfo.processInfo.environment["STAGE_BARE"] != nil { return }     // the suite film (journey.swift) lays its own over these
     ctx.saveGState(); ctx.interpolationQuality = .none
     ctx.draw(grain, in: CGRect(x: 0, y: 0, width: 256, height: 256), byTiling: true)
     ctx.restoreGState()
@@ -731,6 +732,11 @@ func grad(_ stops: [(Double, UInt32, Double)]) -> CGGradient {
 let P = 3.0                                             // px per point
 let deskW = 1512 * P, deskH = 982 * P, menuH = 37 * P
 let winW = 3840.0, winH = 2400.0, winX = 116 * P, winY = 110 * P, winR = 12 * P
+// Deck Tutor and OMFS run full screen, as macOS shows an app on this display: no menu bar and no window controls (which would
+// sit on the apps' own top-left pills), a black band beside the notch, and the page over all the rest. The 16:10 page fits
+// that exactly: 1512 points across at 1.18 times, so its slides are that much larger too.
+var fullScreen: Bool { film == "dt" || film == "omfs" }
+let fullK = deskW / winW
 var macApp = "", macMenus: [String] = [], macTitle = ""
 func sysFont(_ size: Double, _ weight: NSFont.Weight) -> CTFont { NSFont.systemFont(ofSize: size, weight: weight) as CTFont }
 func sysText(_ c: CGContext, _ s: String, _ f: CTFont, _ color: CGColor, x: Double, midY: Double, align: Double = 0) -> Double {
@@ -817,6 +823,13 @@ let winShadow: CIImage = cgImage(Int(winW / 4 + 120), Int(winH / 4 + 120)) { c i
 func deskImage(_ m: Mac) -> CIImage {
     var out = wallArt.cropped(to: CGRect(x: 0, y: 0, width: deskW, height: deskH))
     let open = m.open
+    if fullScreen && !m.screen.isEmpty {
+        let page = CIImage(cgImage: macClip(m.screen).frame(m.at)).clampedToExtent()
+            .applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: fullK, kCIInputAspectRatioKey: 1])
+            .cropped(to: CGRect(x: 0, y: 0, width: deskW, height: winH * fullK))
+        out = page.composited(over: CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: deskW, height: deskH)))
+        return (m.on < 1 ? shade(out, m.on) : out).cropped(to: CGRect(x: 0, y: 0, width: deskW, height: deskH))
+    }
     if open > 0 && !m.screen.isEmpty {
         var page = CIImage(cgImage: macClip(m.screen).frame(m.at))
         if !m.screenB.isEmpty && m.mix > 0.001 {
@@ -1135,7 +1148,7 @@ func sweep(_ img: CIImage, _ s: Double, strength: Double) -> CIImage {
 
 // MARK: a moment of the film
 // What is on the stage at one instant. `light`: a sweep of light 0...1 across, if set.
-struct Moment { var cam: Cam; var mac: Mac? = nil; var duo: Duo? = nil; var light = -1.0; var lightK = 0.22
+struct Moment { var cam: Cam; var mac: Mac? = nil; var duo: Duo? = nil; var light = -1.0; var lightK = 0.22; var halo = 0.0   // halo: the Duo's screen lighting the air round it
                 var over: ((Cam) -> CIImage)? = nil }   // drawn over the Duo: the incision's cut walls
 func picture(_ m: Moment) -> CIImage {
     let c = m.cam
@@ -1148,6 +1161,12 @@ func picture(_ m: Moment) -> CIImage {
     if let duo = m.duo {
         var img = duoLayer(duo, c)
         if let o = m.over { img = o(c).composited(over: img) }
+        if m.halo > 0.003 {
+            // a soft copy under the phone, never over it: the screens stay sharp
+            let g = img.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.5, kCIInputBrightnessKey: 0, kCIInputContrastKey: 1])
+                .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 95 * SS])
+            img = img.composited(over: shade(g, 1.5, alpha: m.halo)).cropped(to: frameRect)
+        }
         let ctr = duoWorld(duo)(V3(x: hinge, y: duoCY, z: 0))
         layers.append((depth(ctr, c), img))
     }
@@ -1521,10 +1540,11 @@ func camMix(_ a: Cam, _ b: Cam, _ e: Double) -> Cam {
 // MARK: the films
 struct Caption { let t0, t1: Double; let text: String; var top = false }
 // Words beside the phone: what was typed to an assistant, as a message (`who` over it, `text` typed from t0 in a soft
-// bubble), then `reply` under it from `at`. x, y: the bubble's top left, w its width, in film px from the top left.
-struct Bubble { let t0, t1: Double; let who: String; let lines: [String]; let at: Double; let reply: String; let x, y, w: Double }
+// bubble), then `reply` under it from `at`. x, y: the bubble's top left (it is as wide as its words), in film px from the top left.
+struct Bubble { let t0, t1: Double; let who: String; let lines: [String]; let at: Double; let reply: String; let x, y: Double }
 var bubbles: [Bubble] = []
-struct Title { let t0, t1: Double; let text: String; let fill: Fill; let y: Double; let size: Double }
+struct Title { let t0, t1: Double; let text: String; let fill: Fill; let y: Double; let size: Double; var back = false }   // back: hung behind what is on the stage
+var sky: (Double, Double)? = nil
 struct Shot { let t0, t1: Double; let fadeIn: Double; let moment: (Double) -> Moment }
 var shots: [Shot] = []
 var captions: [Caption] = []
@@ -1543,8 +1563,10 @@ let mac0 = Mac(pos: V3(x: 0, y: 0, z: 0))
 let duoHome = V3(x: 3350, y: -1180, z: 700)
 // A point of the Mac's screen in its page's px (the app's 1280x800 page; the recording is 3x), and the camera distance
 // that shows `w` page px across the frame.
-func MP(_ x: Double, _ y: Double) -> V3 { macScreenPt(mac0, winX + 3 * x, winY + 3 * y) }
-func kPage(_ w: Double) -> Double { Wd / (3 * w) }
+func MP(_ x: Double, _ y: Double) -> V3 {
+    fullScreen ? macScreenPt(mac0, 3 * fullK * x, menuH + 3 * fullK * y) : macScreenPt(mac0, winX + 3 * x, winY + 3 * y)
+}
+func kPage(_ w: Double) -> Double { Wd / (3 * w * (fullScreen ? fullK : 1)) }
 // The same for the Duo's screens, in Simulator px: `w` Simulator px across.
 func kSim(_ w: Double, _ d: Duo) -> Double { Wd / (w * d.scale) }
 // The wide view of both, and its key.
@@ -1560,7 +1582,7 @@ func glide(_ t0: Double, _ t1: Double, fadeIn: Double = 0.3, _ keys: [Key], ease
 // (x, y) in the middle, `w` page px across, held still while the app is used.
 let UP = -78.0, SYNC_XY = "360|918"
 func whole(_ t0: Double, _ t1: Double, _ scene: String, _ from: Double, fadeIn: Double = 0) -> Shot {
-    glide(t0, t1, fadeIn: fadeIn, [K(t0, MP(640, 388), kPage(2110), -3, -2, oy: -62), K(t1, MP(640, 388), kPage(2060), -2, -2, oy: -62)]) { t, c in
+    glide(t0, t1, fadeIn: fadeIn, [K(t0, macScreenPt(mac0, winX + 1920, winY + 1164), Wd / 6330, -3, -2, oy: -62), K(t1, macScreenPt(mac0, winX + 1920, winY + 1164), Wd / 6180, -2, -2, oy: -62)]) { t, c in
         Moment(cam: c, mac: shows(scene, t, t0, from)) }
 }
 func close(_ t0: Double, _ t1: Double, _ scene: String, _ from: Double, _ x: Double, _ y: Double, _ w: Double, fadeIn: Double = 0) -> Shot {
@@ -1580,20 +1602,20 @@ if film == "dt" {
     var d0 = Duo(pos: V3(x: 3800, y: mbFloorY - duoCY * sR, z: 700), scale: sR, yaw: -18, theta: 0, inner: "dt-reader-ink", cover: "dt-cover-sync")
     d0.floor = mbFloorY
     // 1. Every system: the whole grid, close on it as it scrolls to the last, and Cardiovascular opened
-    shots.append(whole(0, 1.9, "library", 0, fadeIn: 0))
-    shots.append(close(1.9, 5.2, "library", 1.9, 640, 400, 1010))
-    shots.append(whole(5.2, 6.7, "library", 5.2))
+    shots.append(whole(0, 2.4, "library", 0, fadeIn: 0))
+    shots.append(close(2.4, 4.9, "library", 2.4, 640, 400, 1010))
+    shots.append(whole(4.9, 6.7, "library", 4.9))
     // 2. High-yield: the line selected and asked about, then the answer
-    shots.append(close(6.7, 9.5, "highyield", 0.8, 500, 330, 980))
+    shots.append(close(6.7, 9.5, "highyield", 0.8, 632, 444, 1210))
     shots.append(close(9.5, 15.9, "highyield", 3.6, 740, 341, 1080))
     // 3. Taught out loud
-    shots.append(whole(15.9, 17.7, "teach", 0.3, fadeIn: 0.5))
-    shots.append(close(17.7, 21.5, "teach", 2.1, 640, 410, 1230))
+    shots.append(whole(15.9, 18.1, "teach", 0.3, fadeIn: 0.5))
+    shots.append(close(18.1, 21.5, "teach", 2.5, 640, 402, 1080))
     // 4. Recall
     shots.append(close(21.5, 25.2, "recall", 0.95, 640, 330, 960))
     // 5. Ink
-    shots.append(whole(25.2, 26.6, "zoom", 0.5))
-    shots.append(close(26.6, 30.2, "zoom", 1.9, 640, 300, 960))
+    shots.append(whole(25.2, 27.0, "zoom", 0.5))
+    shots.append(close(27.0, 30.2, "zoom", 2.3, 640, 300, 960))
     // 6. On the folded Duo: Sync now, and it is all there; 7. it opens on the same slide, the same ink
     let k6 = [K(30.2, duoCoverPt(d0, 660, 690), kSim(2500, d0), 15, 1), K(34.1, duoCoverPt(d0, 660, 690), kSim(2480, d0), 15, 1), K(35.1, duoCoverPt(d0, 700, 1000), kSim(3700, d0), 11, 2, oy: UP)]
     shots.append(glide(30.2, 35.1, fadeIn: 0.5, k6) { t, c in
@@ -1615,11 +1637,11 @@ if film == "dt" {
         var d = d0; d.cover = "dt-cover-today"; d.theta = 180 * (1 - smoother((t - 42.1) / 1.3))
         return Moment(cam: c, mac: shows("zoom", t, 0, 5.8), duo: d, light: (t - 42.3) / 3.2, lightK: 0.1) })
     captions = [
-        Caption(t0: 0.2, t1: 1.8, text: "Every organ system."),
-        Caption(t0: 5.3, t1: 6.6, text: "All 18, in one deck."),
-        Caption(t0: 16.2, t1: 17.6, text: "Taught out loud."),
-        Caption(t0: 25.3, t1: 26.5, text: "Ink on any figure."),
-        Caption(t0: 36.5, t1: 38.4, text: "Same slide. Same ink."),
+        Caption(t0: 0.1, t1: 2.4, text: "Every organ system."),
+        Caption(t0: 4.95, t1: 6.7, text: "All 18, in one deck."),
+        Caption(t0: 16.15, t1: 18.1, text: "Taught out loud."),
+        Caption(t0: 25.2, t1: 27.0, text: "Ink on any figure."),
+        Caption(t0: 36.2, t1: 38.5, text: "Same slide. Same ink."),
         Caption(t0: 43.1, t1: 46.1, text: "On your Mac, and in your pocket."),
     ]
     endAt = 46.5; duration = endAt + 4.8
@@ -1638,21 +1660,21 @@ if film == "omfs" {
     // phone, Timefold, and both. Each Mac feature is two framings with a straight cut between: the whole machine with the
     // benefit under it, then the part being used, close and still, never past the recording's own pixels.
     // 1. The library and a search
-    shots.append(whole(0, 2.0, "home", 0, fadeIn: 0))
-    shots.append(close(2.0, 4.95, "home", 2.0, 640, 420, 960))
+    shots.append(whole(0, 2.5, "home", 0, fadeIn: 0))
+    shots.append(close(2.5, 4.95, "home", 2.5, 640, 420, 960))
     shots.append(whole(4.95, 6.4, "home", 4.95))
     // 2. It teaches the slide aloud
-    shots.append(close(6.4, 12.2, "teach", 0.6, 640, 415, 1250, fadeIn: 0))
+    shots.append(close(6.4, 12.2, "teach", 0.6, 640, 402, 1080, fadeIn: 0))
     // 3. Ask archeus: the question typed, a short answer, and the slide it came from opened
-    shots.append(whole(12.2, 13.9, "ask", 0.6, fadeIn: 0.5))
-    shots.append(close(13.9, 19.9, "ask", 3.5, 715, 356, 1130))
+    shots.append(whole(12.2, 14.3, "ask", 0.6, fadeIn: 0.5))
+    shots.append(close(14.3, 19.9, "ask", 3.9, 715, 356, 1130))
     shots.append(close(19.9, 22.3, "ask", 9.5, 640, 388, 1230))
     // 4. It can record a lecture: the sheet over that slide, then the words typed as they are said
     shots.append(whole(22.3, 24.9, "record", 1.4, fadeIn: 0.5))
     shots.append(close(24.9, 31.7, "record", 4.2, 760, 330, 1040))
     // 5. Three slides made from it
-    shots.append(whole(31.7, 33.5, "review", 0.5))
-    shots.append(close(33.5, 36.7, "review", 2.3, 640, 370, 1190))
+    shots.append(whole(31.7, 34.0, "review", 0.5))
+    shots.append(close(34.0, 36.7, "review", 2.8, 640, 370, 1190))
     // 6. The same lecture on the folded Duo: opened and playing, its transcript with it
     let k6 = [K(36.7, duoCoverPt(d0, 700, 1000), kSim(3900, d0), 22, 2, oy: UP), K(39.5, duoCoverPt(d0, 700, 1000), kSim(3750, d0), 17, 2, oy: UP)]
     func lecture(_ t: Double) -> String {
@@ -1677,7 +1699,7 @@ if film == "omfs" {
         let at = duoCoverPt(d, 699, 1017 + 260 * lay)
         let cam = Cam(at: at, k: kSim(mix(3900, 3700, e), d), yaw: mix(-24, -4, e), pitch: mix(-7, -13, smoother((t - T0 - 0.8) / 2.2)),
                       roll: mix(-1.5, 0, e), ox: 0, oy: mix(0, 20, e))
-        return Moment(cam: cam, duo: d) })
+        return Moment(cam: cam, duo: d, halo: 0.12) })
     var dF = dT; dF.tilt = 90
     let k8 = [K(T0 + 3, duoInnerPt(dF, 2040, 1500), kSim(3700, dF), -4, -13, oy: 20),
               K(T0 + 4.8, duoInnerPt(dF, 1640, 1350), kSim(3900, dF), -3, -22, oy: 30),
@@ -1686,19 +1708,19 @@ if film == "omfs" {
         var d = dF
         d.theta = 180 * smoother((t - T0 - 3.1) / 1.6)
         d.inner = take("tf-scroll", 0.63 * smooth((t - T0 - 4.5) / 3.2), 19)
-        return Moment(cam: c, duo: d) })
+        return Moment(cam: c, duo: d, halo: mix(0.12, 0.42, smooth((t - T0 - 3.2) / 1.6))) })
     var dO = dF; dO.theta = 180
     shots.append(glide(T0 + 7.8, T0 + 12.0, fadeIn: 0, [K(T0 + 7.8, duoInnerPt(dO, 1700, 1150), kSim(2900, dO), -6, -52),
                                                        K(T0 + 12.0, duoInnerPt(dO, 1700, 1100), kSim(2900, dO), -4, -56)]) { t, c in
         var d = dO
         // the turn as the app draws it, captured at a fifth of its speed and played at 0.6x, so the wave reads
         d.inner = take("tf-flip", t - T0 - 8.1, 135)
-        return Moment(cam: c, duo: d) })
+        return Moment(cam: c, duo: d, halo: mix(0.12, 0.42, smooth((t - T0 - 3.2) / 1.6))) })
     shots.append(glide(T0 + 12.0, T0 + 15.2, fadeIn: 0, [K(T0 + 12.0, duoInnerPt(dO, 1426, 1003), kSim(4100, dO), 0, -62, oy: UP),
                                                         K(T0 + 15.2, duoInnerPt(dO, 1426, 1003), kSim(4000, dO), 0, -66, oy: UP)]) { t, c in
         var d = dO
         d.inner = take("tf-book", 1.2 + (t - T0 - 12.0) * 0.6, 94)
-        return Moment(cam: c, duo: d) })
+        return Moment(cam: c, duo: d, halo: mix(0.12, 0.42, smooth((t - T0 - 3.2) / 1.6))) })
     // 11. Both on the desk, the phone still playing; then the lid comes down
     let E = T0 + 15.2
     let kE = [K(E, V3(x: 1250, y: -1000, z: 900), 0.222, -4, -7, oy: -60), K(E + 5.4, V3(x: 1250, y: -900, z: 1000), 0.212, -2, -11, oy: -60)]
@@ -1708,15 +1730,19 @@ if film == "omfs" {
         m.lid = 110 * (1 - smoother((t - E - 3.2) / 1.8)); m.on = smooth((m.lid - 6) / 34)
         return Moment(cam: c, mac: m, duo: d, light: (t - E - 0.4) / 3.0, lightK: 0.1) })
     captions = [
-        Caption(t0: 0.2, t1: 1.9, text: "4,375 slides. Already built in."),
-        Caption(t0: 12.6, t1: 13.8, text: "Ask archeus."),
-        Caption(t0: 22.7, t1: 24.8, text: "It records lectures, too."),
-        Caption(t0: 31.8, t1: 33.4, text: "Your lecture, now slides."),
+        Caption(t0: 0.1, t1: 2.5, text: "4,375 slides. Already built in."),
+        Caption(t0: 12.45, t1: 14.3, text: "Ask archeus."),
+        Caption(t0: 22.55, t1: 24.9, text: "It records lectures, too."),
+        Caption(t0: 31.75, t1: 34.0, text: "Your lecture, now slides."),
         Caption(t0: 37.1, t1: 40.3, text: "All of it on your iPhone."),
-        Caption(t0: T0 + 5.6, t1: T0 + 7.7, text: "Timefold. Every slide, day by day."),
+        Caption(t0: T0 + 5.2, t1: T0 + 7.75, text: "Every slide, day by day."),
         Caption(t0: T0 + 12.4, t1: T0 + 15.0, text: "Back through the months."),
         Caption(t0: E + 0.5, t1: E + 3.2, text: "On your Mac, and in your pocket."),
     ]
+    // Timefold has a sky of its own, the app's: the name hangs in it while the phone lies down, and the half that opens
+    // swings up in front of the letters
+    titles = [Title(t0: T0 + 1.95, t1: T0 + 4.95, text: "Timefold", fill: .sheen, y: 330, size: 210, back: true)]
+    sky = (T0, T0 + 15.2)
     endAt = E + 5.4; duration = endAt + 4.8
 }
 
@@ -1834,11 +1860,11 @@ if film == "res" {
     let Q = P + 18.6
     shots.append(glide(Q, Q + 7.0, fadeIn: 0.5, [K(Q, duoInnerPt(dc, 1750, 1003), kSim(4700, dc), 10, 1, ox: 430), K(Q + 7, duoInnerPt(dc, 1750, 1003), kSim(4600, dc), 8, 1, ox: 430)]) { t, c in
         var d = d1; d.inner = take("rl-assist", t - Q, 210); return Moment(cam: c, duo: d) })
-    bubbles = [Bubble(t0: Q + 0.4, t1: Q + 6.9, who: "Claude", lines: ["Remind me to email", "the Michigan coordinator", "by December 21."], at: Q + 3.2, reply: "Added to your to-dos.", x: 70, y: 440, w: 520)]
+    bubbles = [Bubble(t0: Q + 0.4, t1: Q + 6.9, who: "Claude", lines: ["Remind me to email", "the Michigan coordinator", "by December 21."], at: Q + 3.2, reply: "Added to your to-dos.", x: 70, y: 440)]
     // And on the Mac: asked, answered from the list
     let M = Q + 7.0
-    shots.append(whole(M, M + 1.5, "res-ask", 0.2, fadeIn: 0.5))
-    shots.append(close(M + 1.5, M + 7.2, "res-ask", 2.0, 640, 300, 960))
+    shots.append(whole(M, M + 2.1, "res-ask", 0.2, fadeIn: 0.5))
+    shots.append(close(M + 2.1, M + 7.2, "res-ask", 2.6, 640, 300, 960))
     // Both on the desk, then the lid
     let E = M + 7.2
     var dE = dc; dE.pos = V3(x: duoHome.x + 450, y: mbFloorY - duoCY * mmPx / 18.11, z: duoHome.z); dE.scale = mmPx / 18.11; dE.yaw = -18; dE.cover = "res-cover"; dE.floor = mbFloorY
@@ -1848,10 +1874,10 @@ if film == "res" {
         m.lid = 110 * (1 - smoother((t - E - 3.0) / 1.8)); m.on = smooth((m.lid - 6) / 34)
         return Moment(cam: c, mac: m, duo: dE, light: (t - E - 0.4) / 3.0, lightK: 0.1) })
     captions = [
-        Caption(t0: A + 0.1, t1: A + 1.6, text: "All 114 programs."),
-        Caption(t0: A + 3.0, t1: A + 4.7, text: "Your list, lit up."),
-        Caption(t0: P + 4.6, t1: P + 7.3, text: "Side by side."),
-        Caption(t0: M + 0.3, t1: M + 1.4, text: "Ask archeus."),
+        Caption(t0: A + 0.1, t1: A + 2.4, text: "All 114 programs."),
+        Caption(t0: A + 2.8, t1: A + 4.8, text: "Your list, lit up."),
+        Caption(t0: P + 4.5, t1: P + 7.4, text: "Side by side."),
+        Caption(t0: M + 0.25, t1: M + 2.1, text: "Ask archeus."),
         Caption(t0: E + 0.4, t1: E + 3.0, text: "On your Mac, too."),
     ]
     dips = [(0, 0.4)]
@@ -2098,15 +2124,20 @@ func drawWall(_ ctx: CGContext, _ w: Wall, _ t: Double) {
         case .name:
             let glow = grad([(0, tint, 0.3), (1, tint, 0.02)])
             ctx.drawRadialGradient(glow, startCenter: CGPoint(x: r.midX, y: r.midY), startRadius: 0, endCenter: CGPoint(x: r.midX, y: r.midY), endRadius: r.width * 0.62, options: [])
-            let attrs: [CFString: Any] = [kCTFontAttributeName: nameFont, kCTKernAttributeName: -0.035 * 84]
+            // a long name is set smaller, icon and all, so the tile keeps an even margin round it
+            func wide(_ size: Double) -> Double {
+                Double(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, meet!.title as CFString,
+                    [kCTFontAttributeName: font("FKGroteskTrial-Medium.otf", size), kCTKernAttributeName: -0.035 * size] as CFDictionary)), nil, nil, nil)) }
+            let nk = min(1, (r.width - 112) / (124 + wide(84))), ns = 84 * nk
+            let attrs: [CFString: Any] = [kCTFontAttributeName: nk == 1 ? nameFont : font("FKGroteskTrial-Medium.otf", ns), kCTKernAttributeName: -0.035 * ns]
             let l = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, meet!.title as CFString, attrs as CFDictionary))
-            let tw = Double(CTLineGetTypographicBounds(l, nil, nil, nil)), ic = 96.0, gap = 28.0
+            let tw = Double(CTLineGetTypographicBounds(l, nil, nil, nil)), ic = 96.0 * nk, gap = 28.0 * nk
             let x0 = r.midX - (ic + gap + tw) / 2
             if ic + gap + tw > r.width - 30 { FileHandle.standardError.write("name too wide\n".data(using: .utf8)!) }
             let ir = CGRect(x: x0, y: r.midY - ic / 2, width: ic, height: ic)
             ctx.saveGState(); ctx.addPath(rounded(ir, ic * 0.2237)); ctx.clip(); ctx.draw(meetIcon!, in: ir); ctx.restoreGState()
             ctx.saveGState()
-            ctx.textPosition = CGPoint(x: x0 + ic + gap, y: r.midY - 84 * 0.35)
+            ctx.textPosition = CGPoint(x: x0 + ic + gap, y: r.midY - ns * 0.35)
             ctx.setTextDrawingMode(.clip); CTLineDraw(l, ctx)
             let span = tw * 2.35, sh = (span - tw) * (0.12 + 0.55 * smooth((t - at) / 3.4))
             ctx.drawLinearGradient(sheen, start: CGPoint(x: x0 + ic + gap - sh, y: r.midY), end: CGPoint(x: x0 + ic + gap - sh + span, y: r.midY + span * 0.1),
@@ -2141,21 +2172,52 @@ func drawBubble(_ ctx: CGContext, _ b: Bubble, _ t: Double) {
     }
     line(b.who, whoFont, rgb(0x9aa6ba), b.x + 6, b.y - 22, 1)
     ctx.saveGState(); ctx.setAlpha(a)
-    let r = CGRect(x: b.x, y: Hd - b.y - h, width: b.w, height: h)
+    let w = b.lines.map { s in Double(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, s as CFString, [kCTFontAttributeName: sayFont] as CFDictionary)), nil, nil, nil)) }.max()! + 72
+    let r = CGRect(x: b.x, y: Hd - b.y - h, width: w, height: h)
     ctx.addPath(rounded(r, 34)); ctx.setFillColor(rgb(0x1b2230)); ctx.fillPath()
     ctx.addPath(rounded(r.insetBy(dx: 0.75, dy: 0.75), 33)); ctx.setStrokeColor(rgb(0xffffff, 0.12)); ctx.setLineWidth(1.5); ctx.strokePath()
     ctx.restoreGState()
     var left = max(0, Int((t - b.t0 - 0.3) * 34))                            // typed
     for (i, s) in b.lines.enumerated() where left > 0 {
-        line(String(s.prefix(left)), sayFont, rgb(0xf5f7fb), b.x + 32, b.y + 66 + Double(i) * lh, 1); left -= s.count
+        line(String(s.prefix(left)), sayFont, rgb(0xf5f7fb), b.x + 36, b.y + 66 + Double(i) * lh, 1); left -= s.count
     }
     let u = t - b.at
-    if u > 0 { line("\u{2713}  " + b.reply, sayFont, rgb(0x8fd8ff), b.x + 32, b.y + h + 62 - 10 * easeOutQuint(u / 0.6) + 10, smooth(u / 0.4)) }
+    if u > 0 { line("\u{2713}  " + b.reply, sayFont, rgb(0x8fd8ff), b.x + 36, b.y + h + 62 - 10 * easeOutQuint(u / 0.6) + 10, smooth(u / 0.4)) }
+}
+// Timefold's sky: the app's own aqua and violet light over a field of stars, drifting slowly.
+let skyStars: [(x: Double, y: Double, r: Double, a: Double, p: Double)] = {
+    var s: UInt64 = 0x51ab7c3d9e2f4417
+    func u() -> Double { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return Double(s % 1_000_003) / 1_000_003 }
+    return (0..<460).map { _ in let m = pow(u(), 5); return (u() * (Wd + 160) - 80, u() * (Hd + 80) - 40, 0.7 + 1.7 * m, 0.16 + 0.74 * m * (0.6 + 0.4 * u()) + 0.12 * u(), u() * 6.283) }
+}()
+func drawSky(_ ctx: CGContext, _ t: Double, _ a: Double) {
+    if a <= 0.002 { return }
+    ctx.saveGState(); ctx.setAlpha(a)
+    ctx.setBlendMode(.plusLighter)
+    for (x, y, rad, col, k, sp) in [(0.24, 0.80, 0.60, 0x1fbcf5 as UInt32, 0.17, 0.11), (0.80, 0.74, 0.62, 0x7d5cff, 0.22, 0.09), (0.52, 1.02, 0.55, 0x3a7bff, 0.15, 0.13), (0.50, 0.30, 0.50, 0x5a3fd0, 0.10, 0.07)] {
+        let c = CGPoint(x: Wd * (x + 0.035 * sin(t * sp * 2 + x * 9)), y: Hd * (y + 0.03 * cos(t * sp * 2 + y * 7)))
+        let g = CGGradient(colorsSpace: space, colors: [rgb(col, k), rgb(col, k * 0.42), rgb(col, k * 0.1), rgb(col, 0)] as CFArray, locations: [0, 0.35, 0.7, 1])!
+        ctx.drawRadialGradient(g, startCenter: c, startRadius: 0, endCenter: c, endRadius: Wd * rad, options: [])
+    }
+    for s in skyStars {
+        let tw = 0.8 + 0.2 * sin(t * 1.3 + s.p)
+        let x = s.x - t * 2.2 * s.r, y = s.y + t * 0.9 * s.r            // the near ones drift faster
+        ctx.setFillColor(rgb(s.p < 2 ? 0xcfe9ff : s.p < 3.4 ? 0xe2d8ff : 0xffffff, s.a * tw))
+        ctx.fillEllipse(in: CGRect(x: x - s.r, y: y - s.r, width: 2 * s.r, height: 2 * s.r))
+    }
+    ctx.restoreGState()
 }
 func render(_ ctx: CGContext, _ tt: Double) {
     if let m = meet, tt < cardLen { drawCard(ctx, m, tt); return }
     let t = tt - cardLen
     drawBackdrop(ctx)
+    if let (a, b) = sky, t > a - 0.1, t < b { drawSky(ctx, t - a, smooth((t - a) / 1.4) * (1 - smooth((t - (b - 0.25)) / 0.25))) }
+    func drawTitles(back: Bool) {
+        for ti in titles where ti.back == back && t >= ti.t0 && t < ti.t1 {
+            drawLine(ctx, Line(text: ti.text, font: font("FKGroteskTrial-Medium.otf", ti.size), fill: ti.fill, y: ti.y, delay: 0), age: t - ti.t0, out: (t - (ti.t1 - 0.5)) / 0.5)
+        }
+    }
+    drawTitles(back: true)
     for (i, s) in shots.enumerated() {
         let next = i + 1 < shots.count ? shots[i + 1] : nil
         // A change of shot dips through the dark stage: the old one fades out before its cut, the new one in after
@@ -2174,9 +2236,7 @@ func render(_ ctx: CGContext, _ tt: Double) {
         drawLine(ctx, Line(text: cap.text, font: capFont, fill: .white, y: cap.top ? 96 : 1108, delay: 0), age: t - cap.t0, out: (t - (cap.t1 - 0.35)) / 0.35)
     }
     for b in bubbles where t >= b.t0 && t < b.t1 { drawBubble(ctx, b, t) }
-    for ti in titles where t >= ti.t0 && t < ti.t1 {
-        drawLine(ctx, Line(text: ti.text, font: font("FKGroteskTrial-Medium.otf", ti.size), fill: ti.fill, y: ti.y, delay: 0), age: t - ti.t0, out: (t - (ti.t1 - 0.4)) / 0.4)
-    }
+    drawTitles(back: false)
     if let w = wall, t >= wallAt, t < endAt { drawWall(ctx, w, t - wallAt) }
     if t >= endAt {
         let age = t - endAt

@@ -9,7 +9,7 @@ Host facts were checked on December 17, 2026. Buttons and prices can change.
 
 You need:
 
-- This project on your Mac: `~/Documents/Codex/2026-12-05/all-right/work/archeus`
+- This project on your Mac: `~/Documents/archeus website/Website`
 - A card, to buy a domain. Cloudflare may also ask for one to turn on film storage.
 - These decisions: your domain, the name that publishes archeus, a public contact email, and the US state whose law applies.
 
@@ -45,19 +45,19 @@ Open `site-settings.json` and fill in all five. Leave out `https://`.
 }
 ```
 
-`films_domain` is needed because Cloudflare's website hosting refuses files over 25 MB, and three films are bigger. They go
+`films_domain` is needed because Cloudflare's website hosting refuses files over 25 MB, and the films are bigger. They go
 in Cloudflare's file storage (R2) instead, at full quality.
 
 ### 3. Make the upload folders
 
 ```bash
-cd ~/Documents/Codex/2026-12-05/all-right/work/archeus && python3 tools/publish.py
+cd ~/Documents/"archeus website"/Website && python3 tools/publish.py
 ```
 
 This makes two folders and lists anything still unfinished:
 
 - `publish/site`: the website (about 13 MB)
-- `publish/films`: the six films (about 210 MB)
+- `publish/films`: the six films (about 355 MB)
 
 Never edit these folders. They are made again each time.
 

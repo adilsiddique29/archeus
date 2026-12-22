@@ -27,7 +27,7 @@ def murmur():
       + lab(.31, "Murmur", "#8fdcff", 452, 19) + "</svg>")
 fig = murmur(); open(out + "/../proof/aortic-stenosis.svg", "w").write(fig)
 FIG = {"src": "aortic-stenosis.svg", "dataUri": "data:image/svg+xml;base64," + base64.b64encode(fig.encode()).decode(), "idx": 0, "ord": 0,
-       "label": "Heart sounds in aortic stenosis", "ar": 840 / 500, "nw": 840, "rect": {"l": 54, "t": 22, "w": 40, "h": 56}}
+       "label": "Heart sounds in aortic stenosis", "ar": 840 / 500, "nw": 840, "rect": {"l": 61, "t": 22, "w": 36, "h": 56}}
 DECK = {
 "Cardiovascular": [
  ("Aortic stenosis", ["Crescendo–decrescendo systolic murmur at the right upper sternal border.", "It radiates to the carotids.", "Pulses are weak and delayed: pulsus parvus et tardus.",

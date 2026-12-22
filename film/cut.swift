@@ -221,9 +221,9 @@ let NEAR = 1.48
 func still(_ x: Double, _ y: Double, _ z: Double) -> [Key] { [Key(t: 0, x: x, y: y, z: z), Key(t: 99, x: x, y: y, z: z)] }
 let cards = [
     Card(t0: 0, t1: 2.2, lines: [Line(text: "Stuck on a slide?", font: big, fill: .white, y: 600, delay: 0.3)], orb: nil, fadeOut: 0.3),
-    Card(t0: 19.3, t1: 21.1, lines: [Line(text: "Go beyond your slides.", font: big, fill: .white, y: 560, delay: 0.15),
-                                     Line(text: "Web answers, always labeled as web.", font: sub, fill: .soft, y: 680, delay: 0.45)], orb: nil, fadeOut: 0.28),
-    Card(t0: 31.7, t1: 33.0, lines: [Line(text: "Vignette me.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
+    Card(t0: 18.9, t1: 21.1, lines: [Line(text: "Go beyond your slides.", font: big, fill: .white, y: 560, delay: 0.15),
+                                     Line(text: "Web answers, always labeled as web.", font: sub, fill: .soft, y: 680, delay: 0.35)], orb: nil, fadeOut: 0.28),
+    Card(t0: 31.1, t1: 33.0, lines: [Line(text: "Vignette me.", font: big, fill: .white, y: 600, delay: 0.12)], orb: nil, fadeOut: 0.25),
     // The orb opens into its speaking wave over the wordmark, then settles.
     Card(t0: 40.2, t1: 44.8, lines: [Line(text: "Ask archeus", font: word, fill: .sheen, y: 700, delay: 0.75),
                                      Line(text: "In Deck Tutor, OMFS and Residency", font: sub, fill: .soft, y: 812, delay: 1.35)],
@@ -239,10 +239,10 @@ let appShots = [
     AppShot(t0: 7.6, t1: 13.1, offset: 1.3, keys: ANSWER, fadeIn: 0, fadeOut: 0),
     // The source, tapped (13.9 s): the cited slide; then a sticky note on it.
     AppShot(t0: 13.1, t1: 16.2, offset: 1.3, keys: still(640, 400, 1), fadeIn: 0, fadeOut: 0),
-    AppShot(t0: 16.2, t1: 19.3, offset: 1.3, keys: still(352, 440, NEAR), fadeIn: 0, fadeOut: 0.25),
+    AppShot(t0: 16.2, t1: 18.9, offset: 1.3, keys: still(411, 402, 1.77), fadeIn: 0, fadeOut: 0.25),
     // Beyond on, a question the slides only half answer (sent 24.0); the web's points are labeled, and their pages listed.
     AppShot(t0: 21.1, t1: 24.3, offset: 16.9, keys: BOX, fadeIn: 0.3, fadeOut: 0, clip: app2),
-    AppShot(t0: 24.3, t1: 31.7, offset: 16.9, keys: ANSWER, fadeIn: 0, fadeOut: 0.25, clip: app2),
+    AppShot(t0: 24.3, t1: 31.1, offset: 16.9, keys: ANSWER, fadeIn: 0, fadeOut: 0.25, clip: app2),
     // Vignette me (33.6): a board-style question from the slide, answered, graded.
     AppShot(t0: 33.0, t1: 34.0, offset: 17.4, keys: BOX, fadeIn: 0.3, fadeOut: 0, clip: app2),
     AppShot(t0: 34.0, t1: 40.2, offset: 17.4, keys: ANSWER, fadeIn: 0, fadeOut: 0.3, clip: app2),
