@@ -45,7 +45,7 @@ final class Clip {
     var cache: (Int, CGImage)? = nil
     init(_ dir: String, ext: String, digits: Int) {
         self.dir = dir; self.ext = ext; self.digits = digits
-        names = (try? FileManager.default.contentsOfDirectory(atPath: dir).filter { $0.hasSuffix("." + ext) }.sorted()) ?? []
+        names = (try? FileManager.default.contentsOfDirectory(atPath: dir).filter { $0.hasSuffix("." + ext) && !$0.contains(" ") }.sorted()) ?? []  // a space: iCloud's "00012 2.jpg" copies
         count = names.count
         if count == 0 { fatalError("no frames in " + dir) }
     }

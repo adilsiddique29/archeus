@@ -56,7 +56,7 @@ final class Clip {
     var cache: (Int, CGImage)? = nil
     init(_ name: String, ext: String, digits: Int, base: Int) {
         dir = srcDir + "/" + name; self.ext = ext; self.digits = digits; self.base = base
-        count = try! FileManager.default.contentsOfDirectory(atPath: dir).filter { $0.hasSuffix("." + ext) }.count
+        count = try! FileManager.default.contentsOfDirectory(atPath: dir).filter { $0.hasSuffix("." + ext) && !$0.contains(" ") }.count
     }
     func frame(_ t: Double) -> CGImage {
         let i = min(max(Int((t * Double(FPS)).rounded()), 0), count - 1) + base
