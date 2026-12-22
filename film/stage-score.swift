@@ -30,6 +30,15 @@ let A69: [Double] = [61, 64, 66, 71], Bm7: [Double] = [57, 62, 66, 69], Gmaj7: [
 func cardTurns(_ t: Double) -> [(Double, Double, Double, Double)] {
     [25, 30, 35, 40, 45, 50, 55, 61, 67].enumerated().map { i, f in (t + Double(f) / 30, 0.055, 2300 * pow(2, Double(i) / 24), 0.3 + 0.4 * Double(i) / 8) }
 }
+// The drum of months (film/recorder/omfs/months/plan.py): a tick as each comes to the middle, softer as it slows to today.
+func monthTurns(_ t0: Double) -> [(Double, Double, Double, Double)] {
+    (0..<11).map { i in
+        let want = (Double(i) + 0.5) / 11
+        var a = 0.0, b = 1.0
+        for _ in 0..<40 { let m = (a + b) / 2; if 6 * m * m - 8 * m * m * m + 3 * m * m * m * m < want { a = m } else { b = m } }
+        return (t0 + 0.25 + 5.5 * a, 0.05, 2100 * pow(2, Double(i) / 24), 0.3 + 0.35 * Double(i) / 10)
+    }
+}
 let held: [Double] = [57, 61, 64, 69, 76]
 let plans: [String: Plan] = [
     // Every time is on the film's own clock (stage.swift), after the card. Deck Tutor: every system (0 s), high-yield (6.7),
@@ -48,27 +57,27 @@ let plans: [String: Plan] = [
         beat: 0.62, transpose: 2, card: 3.2, meetVoice: 0.25,
         wallAt: 46.5, wallLen: 7.6, pull: 0.7, wallVoice: "line-12.wav"),
     // OMFS: the library and a search (0 s), taught aloud (6.4), asked (12.2, the source opened 19.9); a lecture recorded
-    // (22.3), its slides (31.7), the same lecture on the phone (36.7, opened 38.3); Timefold (43.9 to 59.1): it lies back
-    // flat (to 46.7), opens (47 to 48.6), its cards turn over (from 52), a month turns (55.9); both (59.1), the lid (62.3 to
-    // 64.1); the wall and the end card (64.5).
-    "omfs": Plan(duration: 69.3,
+    // (22.3), its slides (31.7), the same lecture on the phone (36.7, opened 38.3); Timefold (43.9 to 65.1): the months turn
+    // on its cover (to 49.7), it lies back flat (to 52.7), opens (53 to 54.6), its cards turn over (from 58), a month turns
+    // (61.9); both (65.1), the lid (68.3 to 70.1); the wall and the end card (70.5).
+    "omfs": Plan(duration: 75.3,
         chords: [(0, 38, Dmaj9), (6.4, 35, Bm9), (12.2, 31, Gmaj9), (19.9, 33, A69), (22.3, 35, Bm7), (31.7, 31, Gmaj7),
-                 (36.7, 33, A69), (40.5, 38, Dmaj9), (43.9, 31, Gmaj7), (46.9, 33, A69), (51.7, 35, Bm9), (55.9, 38, Dmaj9),
-                 (59.1, 31, Gmaj9), (64.5, 38, held)],
-        pulseOn: 2.5, pulseOff: 64.1, hatsOn: 12.2, arpOn: 0.4,
-        chimes: [(6.35, [76, 81]), (19.85, [78, 85]), (31.65, [76, 81]), (38.7, [78, 85]), (48.55, [81, 85, 88]),
-                 (56.5, [78, 85]), (65.25, [81, 88, 93])],
-        airs: [(46.8, 2.2, 0.07, true), (48.5, 1.4, 0.1, true), (48.5, 1.2, 0.05, false), (57.0, 0.7, 0.07, true),
-               (57.0, 0.9, 0.05, false), (64.1, 1.6, 0.1, true), (64.5, 1.2, 0.13, true), (65.15, 1.6, 0.09, false)],
-        flybys: [(43.9, 46.9, 0.16, 0.6, 0.45, 0.6), (48.0, 51.6, 0.2, 0.5, 0.5, 0.6), (51.7, 55.8, 0.2, 0.35, 0.65, 0.8),
-                 (59.1, 64.0, 0.2, 0.4, 0.6, 0.8)],
-        thumps: [(2.5, 0.12), (12.2, 0.1), (22.3, 0.1), (46.7, 0.09), (48.6, 0.11), (64.1, 0.14), (64.5, 0.16)],
-        clicks: [48.6, 64.1],
-        voice: [(0.8, 1), (6.8, 2), (12.8, 16), (22.7, 3), (28.0, 4), (32.3, 5), (37.0, 6), (39.6, 8), (46.8, 11), (51.9, 12),
-                (56.2, 13), (60.0, 9), (65.2, 10)], meet: 14,
-        ticks: [(38.3, 0.05, 2600, 0.5)] + cardTurns(52.0),   // each card turning over
+                 (36.7, 33, A69), (40.5, 38, Dmaj9), (43.9, 35, Bm9), (47, 38, Dmaj9), (49.9, 31, Gmaj7), (52.9, 33, A69), (57.7, 35, Bm9), (61.9, 38, Dmaj9),
+                 (65.1, 31, Gmaj9), (70.5, 38, held)],
+        pulseOn: 2.5, pulseOff: 70.1, hatsOn: 12.2, arpOn: 0.4,
+        chimes: [(6.35, [76, 81]), (19.85, [78, 85]), (31.65, [76, 81]), (38.7, [78, 85]), (54.55, [81, 85, 88]),
+                 (62.9, [78, 85]), (71.25, [81, 88, 93])],
+        airs: [(52.8, 2.2, 0.07, true), (54.5, 1.4, 0.1, true), (54.5, 1.2, 0.05, false), (62.1, 0.7, 0.07, true),
+               (62.1, 0.9, 0.05, false), (70.1, 1.6, 0.1, true), (70.5, 1.2, 0.13, true), (71.15, 1.6, 0.09, false)],
+        flybys: [(43.9, 49.9, 0.13, 0.7, 0.5, 0.9), (49.9, 52.9, 0.16, 0.6, 0.45, 0.6), (54, 57.6, 0.2, 0.5, 0.5, 0.6), (57.7, 61.8, 0.2, 0.35, 0.65, 0.8),
+                 (65.1, 70, 0.2, 0.4, 0.6, 0.8)],
+        thumps: [(2.5, 0.12), (12.2, 0.1), (22.3, 0.1), (52.7, 0.09), (54.6, 0.11), (70.1, 0.14), (70.5, 0.16)],
+        clicks: [54.6, 70.1],
+        voice: [(44.4, 17), (0.8, 1), (6.8, 2), (12.8, 16), (22.7, 3), (28.0, 4), (32.3, 5), (37.0, 6), (39.6, 8), (52.8, 11), (57.9, 12),
+                (62.2, 13), (66, 9), (71.2, 10)], meet: 14,
+        ticks: [(38.3, 0.05, 2600, 0.5)] + cardTurns(58.0) + monthTurns(43.9),   // each card turning over
         beat: 0.8, transpose: -5, card: 3.2, meetVoice: 0.2,
-        wallAt: 64.5, wallLen: 9.4, pull: 3.0, wallVoice: "line-15.wav", unitTicks: true),
+        wallAt: 70.5, wallLen: 9.4, pull: 3.0, wallVoice: "line-15.wav", unitTicks: true),
     // Residency: the door, Touch ID (touched 1.72, matched 3.3), the incision (the blade 4.5 to 6.7, open by 8.9); the Map
     // and the phone opening (10.3 to 11.9); a program (16.1), compare (20.5), dates (23.5), externships (27.7), the rank list
     // (30.5); Claude's to-do (34.7, lands 37.8); asked on the Mac (41.7); both (48.9), the lid (51.9 to 53.7); the end (54.1).
@@ -111,25 +120,25 @@ let plans: [String: Plan] = [
         ticks: [(7.5, 0.05, 2600, 0.4), (10.0, 0.05, 2600, 0.5), (32.8, 0.05, 2600, 0.6)],
         beat: 0.6, transpose: 0, bare: true, lines: [(10.0, "teach-0.wav"), (13.13, "teach-1.wav")]),
     // "From boards to the OR" (journey.swift): the three stages (0 to 5.4 s), one suite (5.4); Deck Tutor (card 8.4, shots from
-    // 12.0), Residency (31.2, 34.8), OMFS (58.2, 62.4), its Timefold (91.6 to 103.6, as in OMFS's own film); the line (103.6) and the end card (107.0).
-    "suite": Plan(duration: 111.8,
+    // 12.0), Residency (31.2, 34.8), OMFS (58.2, 62.4), its Timefold (91.6 to 109.6, as in OMFS's own film); the line (109.6) and the end card (113.0).
+    "suite": Plan(duration: 117.8,
         chords: [(0, 38, Dmaj9), (5.4, 31, Gmaj9), (8.4, 35, Bm9), (12.0, 38, Dmaj9), (16.9, 31, Gmaj9), (22.5, 33, A69), (26.2, 35, Bm7),
                  (31.2, 31, Gmaj7), (34.8, 38, Dmaj9), (42.0, 33, A69), (47.0, 35, Bm9), (51.2, 31, Gmaj9), (58.2, 33, A69),
-                 (62.4, 38, Dmaj9), (68.8, 35, Bm7), (78.9, 31, Gmaj7), (86.6, 33, A69), (91.6, 31, Gmaj7), (94.6, 33, A69), (99.4, 35, Bm9),
-                 (103.6, 31, Gmaj9), (107.0, 38, held)],
-        pulseOn: 12.0, pulseOff: 106.4, hatsOn: 34.8, arpOn: 0.3,
+                 (62.4, 38, Dmaj9), (68.8, 35, Bm7), (78.9, 31, Gmaj7), (86.6, 33, A69), (91.6, 35, Bm9), (94.7, 38, Dmaj9), (97.6, 31, Gmaj7), (100.6, 33, A69), (105.4, 35, Bm9),
+                 (109.6, 31, Gmaj9), (113, 38, held)],
+        pulseOn: 12.0, pulseOff: 112.4, hatsOn: 34.8, arpOn: 0.3,
         chimes: [(0.5, [76]), (1.4, [81]), (2.3, [85, 88]), (8.6, [81, 86]), (31.4, [81, 86]), (37.5, [78, 85]), (54.3, [81, 86]),
-                 (58.4, [81, 86]), (76.5, [78, 85]), (96.25, [81, 85, 88]), (103.75, [81, 85, 88]), (107.75, [81, 88, 93])],
+                 (58.4, [81, 86]), (76.5, [78, 85]), (102.25, [81, 85, 88]), (109.75, [81, 85, 88]), (113.75, [81, 88, 93])],
         airs: [(8.4, 1.0, 0.07, true), (12.0, 1.5, 0.11, true), (34.8, 1.4, 0.1, true), (62.4, 1.4, 0.1, true),
-               (94.5, 2.2, 0.07, true), (96.2, 1.4, 0.1, true), (96.2, 1.2, 0.05, false),
-               (107.0, 1.2, 0.13, true), (107.65, 1.6, 0.09, false)],
-        flybys: [(36.0, 38.4, 0.18, 0.4, 0.6, 0.8), (91.6, 94.6, 0.16, 0.6, 0.45, 0.6), (95.7, 99.3, 0.2, 0.5, 0.5, 0.6), (99.4, 103.5, 0.2, 0.35, 0.65, 0.8)],
-        thumps: [(12.0, 0.14), (34.8, 0.13), (37.8, 0.11), (62.4, 0.13), (94.4, 0.09), (96.3, 0.11), (107.0, 0.16)], clicks: [37.8, 96.3],
+               (100.5, 2.2, 0.07, true), (102.2, 1.4, 0.1, true), (102.2, 1.2, 0.05, false),
+               (113, 1.2, 0.13, true), (113.65, 1.6, 0.09, false)],
+        flybys: [(91.6, 97.6, 0.13, 0.7, 0.5, 0.9), (36.0, 38.4, 0.18, 0.4, 0.6, 0.8), (97.6, 100.6, 0.16, 0.6, 0.45, 0.6), (101.7, 105.3, 0.2, 0.5, 0.5, 0.6), (105.4, 109.5, 0.2, 0.35, 0.65, 0.8)],
+        thumps: [(12.0, 0.14), (34.8, 0.13), (37.8, 0.11), (62.4, 0.13), (100.4, 0.09), (102.3, 0.11), (113, 0.16)], clicks: [37.8, 102.3],
         voice: [(1.1, 1), (5.6, 2), (8.8, 4), (17.4, 6), (22.6, 7), (26.9, 8), (31.5, 9), (35.2, 10), (42.4, 11), (55.2, 12),
-                (58.7, 13), (62.8, 14), (79.4, 16), (82.8, 17), (87.0, 18), (103.7, 19), (107.8, 20)], meet: 0, ticks: cardTurns(99.7),
+                (58.7, 13), (62.8, 14), (79.4, 16), (82.8, 17), (87.0, 18), (109.7, 19), (113.8, 20)], meet: 0, ticks: cardTurns(105.7) + monthTurns(91.6),
         beat: 0.7, bare: true,
         lines: [(12.4, "../narration-dt/line-13.wav"), (51.4, "../narration-duo/line-07.wav"), (69.5, "../narration-omfs/line-16.wav"),
-                (94.5, "../narration-omfs/line-11.wav"), (99.6, "../narration-omfs/line-12.wav")]),
+                (92.1, "../narration-omfs/line-17.wav"), (100.5, "../narration-omfs/line-11.wav"), (105.6, "../narration-omfs/line-12.wav")]),
 ]
 let film = CommandLine.arguments[1]
 guard let base = plans[film] else { print("film is dt, omfs, res, ask, tour or suite"); exit(1) }

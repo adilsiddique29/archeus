@@ -15,7 +15,8 @@ OMFS = {1: "More than four thousand slides, already built in. Search any of them
         11: "Timefold lays out every slide you've studied, day by day.", 12: "Hold and slide, and they turn over to the questions you asked.",
         13: "Or leaf back through the months.", 14: "Meet OMFS, built for surgical training.",
         15: "Twelve units, from anatomy to reconstruction. And everything you need to learn them.",
-        16: "Stuck? Just ask. You get a short answer, and the slide it came from."}
+        16: "Stuck? Just ask. You get a short answer, and the slide it came from.",
+        17: "Slide through your whole year, one month at a time."}
 RES = {1: "Planning for the Match starts here.", 2: "Open it up, and the programs on your list stand out.",
        3: "See how each program trains, and weigh your top choices together.", 4: "Never miss a date, from applications to externships.",
        5: "And decide where you'd most like to train.", 7: "Ask an AI assistant to update it, from wherever you're working.",

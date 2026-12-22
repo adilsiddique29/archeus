@@ -1,17 +1,28 @@
 # Timefold shots in the OMFS film
 
-`stage.swift` (omfs, shots 11 to 14, 46.8 to 62.4 s) puts recorded takes of the iPhone app's own Timefold on the Duo.
+`stage.swift` (omfs, 47.1 to 68.3 s) puts recorded takes of the iPhone app's own Timefold on the Duo.
 Each take is a run of 30 fps frames in the film's phone assets folder (`<assets>/phone/`), named `<take>-000.jpg` on:
 
 | Take | Frames | From | What it shows |
 |------|--------|------|---------------|
-| `tf-cover.png` | 1 | cover screenshot | The folded month drum on the cover |
+| `tf-months` | 0 to 185 | 186 cover screenshots, one a film frame | The folded month drum turning from January up to December; the last frame stays on the cover as the phone lies down |
 | `tf-scroll` | 0 to 150 | `drive5.mov`, every 5th frame from 320 | The day cascade, swiped from 12.17 and coasting to 11.29 at its own speed (moving in frames 4 to 120) |
 | `tf-flip` | 0 to 135 | `drive6.mov`, every 3rd frame (1129 to 1150, then 1210 on) | Hold and slide: the cards turn over one by one to Questions (frames 24 to 68), at 0.6x |
-| `tf-book` | 0 to 94 | `book2.mov`, every 2nd frame from 475, then ramping to every 5th | The December calendar; the page turns back to November at 0.4x (frames 31 to 50), then real time as the month pill slides to Nov (60 to 68) |
+| `tf-book` | 0 to 94 | `book2.mov`, every 2nd frame from 475, then ramping to every 5th | The December calendar; the page turns back to November at 0.4x (frames 31 to 50), then real time as the month pill slides to Nov (60 to 68). The film plays it from frame 24, a take frame a film frame. In frames 0 to 35 December 3 has the app's plain colored cell in place of its picture, which showed a child's face |
 
 Recorded on the app's Timefold as of commit a8c801e (the switch's lens that follows the finger, one starfield, the
 tracing light on the scenes, the cleaner closed drum).
+
+## The months, a frame at a time
+
+`tf-months` isn't a recording: a film-only driver in the throwaway build (`-FilmMonths <folder>`, on the app at 90783e1)
+puts the app's own drum exactly where it belongs at each film frame, waits for it to draw, and that frame is
+screenshotted. So every film frame is a new picture at full sharpness, with nothing blended or repeated.
+`months/plan.py <frames.json>` writes the places: 11 months in 5.5 s, `11 (1 - (6u^2 - 8u^3 + 3u^4))`, quick off the mark
+(3.6 months a second at most) with a long soft landing, and the month's title swapped with the app's own timing. The driver
+reads `frames.json`, poses the frame number in `want` and writes it to `have` when drawn; `-FilmDay 2026-12-17` pins the
+made-up history's date, and the sky's clock steps with the frames. The month cards got Wikimedia Commons pictures the same
+way as the days'.
 
 ## Why slow motion
 
@@ -90,8 +101,8 @@ notch (186 x 32 pt) and the display's rounded top corners, and the hinge strip b
 keyboard well with the 14-inch's ANSI layout (a full-height function row with Touch ID, half-height arrows), the speaker
 grilles either side, and the 131 x 81 mm trackpad. The lid's back carries the polished Apple logo (the system font's U+F8FF glyph, about 27 mm tall), and the menu bar opens with the Apple menu. Both sit on one desk with their own soft shadows.
 
-In the close shots of the Duo (7 and 9) it stands on the desk to the MacBook's right. The ending (62.4 to 68.4 s) is
-both, from above and in front: the Duo lying beside the MacBook, still playing the lecture, folds shut (64.0 to 65.3)
-to its cover, then the lid comes down (65.3 to 67.1), the screen going dark as it nears the keys, on the score's two
+In the close shots of the Duo (7 and 9) it stands on the desk to the MacBook's right. The ending (68.3 to 73.7 s) is
+both, from above and in front: the Duo lying beside the MacBook, still playing the lecture, folds shut
+to its cover, then the lid comes down (71.5 to 73.3), the screen going dark as it nears the keys, on the score's two
 clicks. The Duo is drawn over the Mac by where it stands (in front of the Mac's screen), not by the depth of the two
 middles, which in the close, turned playback shot had put the Mac over the phone's left half.

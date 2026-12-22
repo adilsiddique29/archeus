@@ -18,12 +18,13 @@ voice runs alongside them. `stage-score.swift` takes the folder as its third arg
 | 35.50 | line-05.wav | Then it drafts slides from the lecture, ready to add to your deck. |
 | 40.20 | line-06.wav | And it all comes with you. |
 | 42.80 | line-08.wav | Play the lecture back on your iPhone, the transcript following along. |
-| 50.00 | line-11.wav | Timefold lays out every slide you've studied, day by day. |
-| 55.10 | line-12.wav | Hold and slide, and they turn over to the questions you asked. |
-| 59.40 | line-13.wav | Or leaf back through the months. |
-| 63.20 | line-09.wav | On your Mac, and in your pocket. |
-| 68.15 | line-15.wav | Twelve units, from anatomy to reconstruction. And everything you need to learn them. |
-| 77.80 | line-10.wav | archeus OMFS. On iPhone and Mac. |
+| 47.60 | line-17.wav | Slide through your whole year, one month at a time. |
+| 56.00 | line-11.wav | Timefold lays out every slide you've studied, day by day. |
+| 61.10 | line-12.wav | Hold and slide, and they turn over to the questions you asked. |
+| 65.40 | line-13.wav | Or leaf back through the months. |
+| 69.20 | line-09.wav | On your Mac, and in your pocket. |
+| 74.15 | line-15.wav | Twelve units, from anatomy to reconstruction. And everything you need to learn them. |
+| 83.80 | line-10.wav | archeus OMFS. On iPhone and Mac. |
 
 The film opens on the built-in slides; recording a lecture comes after, as one more thing it does. line-07 is no longer used.
 

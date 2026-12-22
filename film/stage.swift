@@ -1551,7 +1551,7 @@ struct Caption { let t0, t1: Double; let text: String; var top = false }
 // bubble), then `reply` under it from `at`. x, y: the bubble's top left (it is as wide as its words), in film px from the top left.
 struct Bubble { let t0, t1: Double; let who: String; let lines: [String]; let at: Double; let reply: String; let x, y: Double }
 var bubbles: [Bubble] = []
-struct Title { let t0, t1: Double; let text: String; let fill: Fill; let y: Double; let size: Double; var back = false }   // back: hung behind what is on the stage
+struct Title { let t0, t1: Double; let text: String; let fill: Fill; let y: Double; let size: Double; var back = false; var x: Double? = nil }   // back: hung behind what is on the stage
 var sky: (Double, Double)? = nil
 struct Shot { let t0, t1: Double; let fadeIn: Double; let moment: (Double) -> Moment }
 var shots: [Shot] = []
@@ -1695,26 +1695,29 @@ if film == "omfs" {
     shots.append(glide(40.5, 43.9, fadeIn: 0, [K(40.5, duoCoverPt(d0, 640, 900), kSim(2500, d0), 17, 2), K(43.9, duoCoverPt(d0, 640, 900), kSim(2480, d0), 17, 2)]) { t, c in
         var d = d0; d.cover = lecture(t); return Moment(cam: c, duo: d) })
     // Timefold, on the Duo alone, from the app's own takes (film/recorder/omfs/timefold.md), each used only where no
-    // face is in a picture: 7. folded, then flat on its back; 8. it opens and the days scroll by; 9. the cards turn over to
+    // face is in a picture: 7. folded, its drum of months turning from January up to today, then flat on its back; 8. it opens and the days scroll by; 9. the cards turn over to
     // the questions asked on them; 10. a month turned like a page
-    let T0 = 43.9
-    let dT = Duo(pos: V3(x: 0, y: 0, z: 0), scale: 0.9, yaw: 0, tilt: 0, theta: 0, inner: "tf-scroll-000", cover: "tf-cover")
+    let Y = 43.9, T0 = Y + 6.0           // the year on the cover, then the phone lies down
+    let dT = Duo(pos: V3(x: 0, y: 0, z: 0), scale: 0.9, yaw: 0, tilt: 0, theta: 0, inner: "tf-scroll-000", cover: "tf-months-185")
     // One camera move from the phone standing to the days on its open screen: the half starts to lift as the phone
     // settles on its back, so nothing stops or jumps between the two.
     var dF = dT; dF.tilt = 90
-    shots.append(Shot(t0: T0, t1: T0 + 7.8, fadeIn: 0.5) { t in
-        let s = t - T0
+    shots.append(Shot(t0: Y, t1: T0 + 7.8, fadeIn: 0.5) { t in
+        let s = t - T0, y = t - Y
         var d = dT
+        d.cover = take("tf-months", y, 185)                    // a frame of the take to a frame of the film
         let lay = smoother((s - 0.5) / 2.3)
         d.tilt = 90 * lay
         d.theta = 180 * smoother((s - 2.45) / 2.15)
         scrolled(&d, (s - 4.3) / 3.4)
-        let e = smoother(s / 3.0), over = smoother((s - 2.2) / 2.3), up = smoother((s - 2.5) / 5.1)
+        // in one arc past the phone, right of the words; then to the middle as it lies down
+        let arc = smoother(y / 9.0), back = smoother((y - 1.0) / 8.0), mid = smoother((s + 0.5) / 2.6)
+        let over = smoother((s - 2.2) / 2.3), up = smoother((s - 2.5) / 5.1)
         let folded = duoCoverPt(dT.tilted(90 * lay), 699, 1017 + 260 * lay)
         let cam = Cam(at: vmix(folded, duoInnerPt(dF, 1500, 1003), over),
-                      k: kSim(mix(mix(3900, 3700, e), 4000, over), d), yaw: mix(mix(-24, -4, e), -2, up),
-                      pitch: mix(mix(-7, -13, smoother((s - 0.8) / 2.2)), -66, up),
-                      roll: mix(-1.5, 0, e), ox: 0, oy: mix(mix(0, 20, e), UP, over))
+                      k: kSim(mix(mix(4080, 3740, back), 4000, over), d), yaw: mix(mix(24, -4, arc), -2, up),
+                      pitch: mix(mix(-3, -13, smoother((s + 1.2) / 4.2)), -66, up),
+                      roll: mix(1.2, 0, arc), ox: mix(330, 0, mid), oy: mix(8, UP, over))
         return Moment(cam: cam, duo: d, halo: mix(0.12, 0.42, smooth((s - 2.6) / 2.0))) })
     var dO = dF; dO.theta = 180
     shots.append(glide(T0 + 7.8, T0 + 12.0, fadeIn: 0, [K(T0 + 7.8, duoInnerPt(dO, 1700, 1150), kSim(2900, dO), -6, -52),
@@ -1726,7 +1729,7 @@ if film == "omfs" {
     shots.append(glide(T0 + 12.0, T0 + 15.2, fadeIn: 0, [K(T0 + 12.0, duoInnerPt(dO, 1426, 1003), kSim(4100, dO), 0, -62, oy: UP),
                                                         K(T0 + 15.2, duoInnerPt(dO, 1426, 1003), kSim(4000, dO), 0, -66, oy: UP)]) { t, c in
         var d = dO
-        d.inner = take("tf-book", 1.2 + (t - T0 - 12.0) * 0.6, 94)
+        d.inner = take("tf-book", 0.8 + t - T0 - 12.0, 94)      // a new frame of the take every film frame
         return Moment(cam: c, duo: d, halo: 0.42) })
     // 11. Both on the desk, the phone still playing; then the lid comes down
     let E = T0 + 15.2
@@ -1748,8 +1751,10 @@ if film == "omfs" {
     ]
     // Timefold has a sky of its own, the app's: the name hangs in it while the phone lies down, and the half that opens
     // swings up in front of the letters
-    titles = [Title(t0: T0 + 1.75, t1: T0 + 4.45, text: "Timefold", fill: .sheen, y: 330, size: 210, back: true)]
-    sky = (T0, T0 + 15.2)
+    titles = [Title(t0: T0 + 1.75, t1: T0 + 4.45, text: "Timefold", fill: .sheen, y: 330, size: 210, back: true),
+              Title(t0: Y + 0.45, t1: Y + 5.75, text: "Your whole year,", fill: .white, y: 546, size: 84, x: 104),
+              Title(t0: Y + 0.75, t1: Y + 5.75, text: "month by month.", fill: .sheen, y: 642, size: 84, x: 104)]
+    sky = (Y, T0 + 15.2)
     endAt = E + 5.4; duration = endAt + 4.8
 }
 
@@ -2221,7 +2226,7 @@ func render(_ ctx: CGContext, _ tt: Double) {
     if let (a, b) = sky, t > a - 0.1, t < b { drawSky(ctx, t - a, smooth((t - a) / 1.4) * (1 - smooth((t - (b - 0.25)) / 0.25))) }
     func drawTitles(back: Bool) {
         for ti in titles where ti.back == back && t >= ti.t0 && t < ti.t1 {
-            drawLine(ctx, Line(text: ti.text, font: font("FKGroteskTrial-Medium.otf", ti.size), fill: ti.fill, y: ti.y, delay: 0), age: t - ti.t0, out: (t - (ti.t1 - 0.5)) / 0.5)
+            drawLine(ctx, Line(text: ti.text, font: font("FKGroteskTrial-Medium.otf", ti.size), fill: ti.fill, y: ti.y, delay: 0, x: ti.x), age: t - ti.t0, out: (t - (ti.t1 - 0.5)) / 0.5)
         }
     }
     drawTitles(back: true)

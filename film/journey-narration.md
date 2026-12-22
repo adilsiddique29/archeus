@@ -30,10 +30,11 @@ With a voice the music sits 6 dB lower overall and dips 9 dB more under each lin
 | 79.40 | line-16.wav | In lecture, just hit record. |
 | 82.80 | line-17.wav | It types every word as it's said. |
 | 87.00 | line-18.wav | And when class ends, it turns the lecture into slides you keep. |
-| 94.50 | ../narration-omfs/line-11.wav | Timefold lays out every slide you've studied, day by day. |
-| 99.60 | ../narration-omfs/line-12.wav | Hold and slide, and they turn over to the questions you asked. |
-| 103.70 | line-19.wav | From the CBSE, to the Match, to the OR. |
-| 107.80 | line-20.wav | archeus is with you, every step of the way. |
+| 92.10 | ../narration-omfs/line-17.wav | Slide through your whole year, one month at a time. |
+| 100.50 | ../narration-omfs/line-11.wav | Timefold lays out every slide you've studied, day by day. |
+| 105.60 | ../narration-omfs/line-12.wav | Hold and slide, and they turn over to the questions you asked. |
+| 109.70 | line-19.wav | From the CBSE, to the Match, to the OR. |
+| 113.80 | line-20.wav | archeus is with you, every step of the way. |
 
 The same lines, with these times, are the film's captions: `dist/client/assets/omfs-journey.vtt`.
 
