@@ -341,6 +341,13 @@ func phoneFile(_ name: String) -> String {
 func take(_ name: String, _ t: Double, _ last: Int) -> String {
     name + "-" + String(format: "%03d", min(last, max(0, Int((t * 30).rounded()))))
 }
+// The days scrolling, `tf-scroll` 0 to 19 with nine in-between pictures to each step (film/recorder/omfs/timefold.md), so
+// every film frame moves. `x` 0 to 1; the scroll starts and lands softly (the take itself starts slowly: its way goes
+// as about the cube of its time).
+func scrolled(_ d: inout Duo, _ x: Double) {
+    let at = 190 * pow(smoother(x), 0.31), n = min(189, Int(at))
+    d.inner = String(format: "tf-fine-%03d", n); d.innerB = String(format: "tf-fine-%03d", n + 1); d.innerMix = at - Double(n)
+}
 // A screen between two of the app's own: "push:A>B@s" slides B in from the right over A, as a navigation push does
 // (the rail stays); "scroll:A>B@s" scrolls the lecture's transcript from where A has it to where B has it, under B's
 // player, as playback follows the lecture. Each is made per frame from the two screenshots, so nothing double-exposes.
@@ -403,7 +410,8 @@ let hingeShadow = CIFilter(name: "CILinearGradient", parameters: ["inputPoint0":
 // `tilt` lays it back (degrees about its own horizontal): 90 is flat on its back, the screen facing up.
 struct Duo { var pos: V3; var scale = 0.9; var yaw = 0.0; var roll = 0.0; var tilt = 0.0; var theta = 180.0
              var inner = ""; var innerB = ""; var innerMix = 0.0; var cover = ""; var coverB = ""; var coverMix = 0.0
-             var floor: Double? = nil }   // the world y of the desk it stands or lies on, if it does
+             var floor: Double? = nil   // the world y of the desk it stands or lies on, if it does
+             func tilted(_ a: Double) -> Duo { var d = self; d.tilt = a; return d } }
 func duoWorld(_ d: Duo) -> (V3) -> V3 {
     { p in rotY(rotX(rotZ(V3(x: p.x - hinge, y: p.y - duoCY, z: p.z) * d.scale, d.roll), d.tilt), d.yaw) + d.pos }
 }
@@ -1691,36 +1699,35 @@ if film == "omfs" {
     // the questions asked on them; 10. a month turned like a page
     let T0 = 43.9
     let dT = Duo(pos: V3(x: 0, y: 0, z: 0), scale: 0.9, yaw: 0, tilt: 0, theta: 0, inner: "tf-scroll-000", cover: "tf-cover")
-    shots.append(Shot(t0: T0, t1: T0 + 3, fadeIn: 0.5) { t in
-        var d = dT
-        let lay = smoother((t - T0 - 0.5) / 2.3)
-        d.tilt = 90 * lay
-        let e = smoother((t - T0) / 3.0)
-        let at = duoCoverPt(d, 699, 1017 + 260 * lay)
-        let cam = Cam(at: at, k: kSim(mix(3900, 3700, e), d), yaw: mix(-24, -4, e), pitch: mix(-7, -13, smoother((t - T0 - 0.8) / 2.2)),
-                      roll: mix(-1.5, 0, e), ox: 0, oy: mix(0, 20, e))
-        return Moment(cam: cam, duo: d, halo: 0.12) })
+    // One camera move from the phone standing to the days on its open screen: the half starts to lift as the phone
+    // settles on its back, so nothing stops or jumps between the two.
     var dF = dT; dF.tilt = 90
-    let k8 = [K(T0 + 3, duoInnerPt(dF, 2040, 1500), kSim(3700, dF), -4, -13, oy: 20),
-              K(T0 + 4.8, duoInnerPt(dF, 1640, 1350), kSim(3900, dF), -3, -22, oy: 30),
-              K(T0 + 7.2, duoInnerPt(dF, 1500, 1003), kSim(4000, dF), -2, -66, oy: UP)]
-    shots.append(glide(T0 + 3, T0 + 7.8, fadeIn: 0, k8, ease: 0.6) { t, c in
-        var d = dF
-        d.theta = 180 * smoother((t - T0 - 3.1) / 1.6)
-        d.inner = take("tf-scroll", 0.63 * smooth((t - T0 - 4.5) / 3.2), 19)
-        return Moment(cam: c, duo: d, halo: mix(0.12, 0.42, smooth((t - T0 - 3.2) / 1.6))) })
+    shots.append(Shot(t0: T0, t1: T0 + 7.8, fadeIn: 0.5) { t in
+        let s = t - T0
+        var d = dT
+        let lay = smoother((s - 0.5) / 2.3)
+        d.tilt = 90 * lay
+        d.theta = 180 * smoother((s - 2.45) / 2.15)
+        scrolled(&d, (s - 4.3) / 3.4)
+        let e = smoother(s / 3.0), over = smoother((s - 2.2) / 2.3), up = smoother((s - 2.5) / 5.1)
+        let folded = duoCoverPt(dT.tilted(90 * lay), 699, 1017 + 260 * lay)
+        let cam = Cam(at: vmix(folded, duoInnerPt(dF, 1500, 1003), over),
+                      k: kSim(mix(mix(3900, 3700, e), 4000, over), d), yaw: mix(mix(-24, -4, e), -2, up),
+                      pitch: mix(mix(-7, -13, smoother((s - 0.8) / 2.2)), -66, up),
+                      roll: mix(-1.5, 0, e), ox: 0, oy: mix(mix(0, 20, e), UP, over))
+        return Moment(cam: cam, duo: d, halo: mix(0.12, 0.42, smooth((s - 2.6) / 2.0))) })
     var dO = dF; dO.theta = 180
     shots.append(glide(T0 + 7.8, T0 + 12.0, fadeIn: 0, [K(T0 + 7.8, duoInnerPt(dO, 1700, 1150), kSim(2900, dO), -6, -52),
                                                        K(T0 + 12.0, duoInnerPt(dO, 1700, 1100), kSim(2900, dO), -4, -56)]) { t, c in
         var d = dO
         // the turn as the app draws it, captured at a fifth of its speed and played at 0.6x, so the wave reads
         d.inner = take("tf-flip", t - T0 - 8.1, 135)
-        return Moment(cam: c, duo: d, halo: mix(0.12, 0.42, smooth((t - T0 - 3.2) / 1.6))) })
+        return Moment(cam: c, duo: d, halo: 0.42) })
     shots.append(glide(T0 + 12.0, T0 + 15.2, fadeIn: 0, [K(T0 + 12.0, duoInnerPt(dO, 1426, 1003), kSim(4100, dO), 0, -62, oy: UP),
                                                         K(T0 + 15.2, duoInnerPt(dO, 1426, 1003), kSim(4000, dO), 0, -66, oy: UP)]) { t, c in
         var d = dO
         d.inner = take("tf-book", 1.2 + (t - T0 - 12.0) * 0.6, 94)
-        return Moment(cam: c, duo: d, halo: mix(0.12, 0.42, smooth((t - T0 - 3.2) / 1.6))) })
+        return Moment(cam: c, duo: d, halo: 0.42) })
     // 11. Both on the desk, the phone still playing; then the lid comes down
     let E = T0 + 15.2
     let kE = [K(E, V3(x: 1250, y: -1000, z: 900), 0.222, -4, -7, oy: -60), K(E + 5.4, V3(x: 1250, y: -900, z: 1000), 0.212, -2, -11, oy: -60)]
@@ -1741,7 +1748,7 @@ if film == "omfs" {
     ]
     // Timefold has a sky of its own, the app's: the name hangs in it while the phone lies down, and the half that opens
     // swings up in front of the letters
-    titles = [Title(t0: T0 + 1.95, t1: T0 + 4.95, text: "Timefold", fill: .sheen, y: 330, size: 210, back: true)]
+    titles = [Title(t0: T0 + 1.75, t1: T0 + 4.45, text: "Timefold", fill: .sheen, y: 330, size: 210, back: true)]
     sky = (T0, T0 + 15.2)
     endAt = E + 5.4; duration = endAt + 4.8
 }

@@ -49,6 +49,15 @@ ffmpeg -i drive5.mov -vf "fps=30,select='gte(n\,320)*not(mod(n-320\,5))',scale=2
   -fps_mode passthrough -frames:v 151 -q:v 2 -start_number 0 phone/tf-scroll-%03d.jpg
 ```
 
+The film uses only frames 0 to 19 of the scroll (the next card has a face), over 3.4 s, so it is played from
+`tf-fine-000` to `-190`: the same twenty with nine in-between pictures to each step, made in pieces of five steps and
+numbered on (piece k starts at frame k). Without them the days move six times a second, and it stutters:
+
+```bash
+ffmpeg -framerate 30 -start_number <k> -i phone/tf-scroll-%03d.jpg -frames:v 51 -q:v 2 -start_number 0 \
+  -vf "select='lt(n,7)',minterpolate=fps=300:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:me=epzs:vsbmc=1:scd=none" p<k>-%03d.jpg
+```
+
 ## The Duo
 
 The phone is drawn to Apple's published size (164.6 x 117.8 x 5.2 mm open, 84.1 x 117.8 x 11.3 mm folded) at the
